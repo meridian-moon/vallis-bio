@@ -10,8 +10,10 @@ match.
 The baseline came from a Release build of oehealth. Floating-point metrics
 differ in the last bits between optimized and unoptimized builds (oehealth's
 own Debug build gives the same ligand_planarity ``max_distance`` as a Debug
-vallis-chem, two units in the last place from the baseline), so floats are
-compared to within a few units in the last place; everything else is exact.
+vallis-chem, two units in the last place from the baseline) and between
+compilers and platforms (the Linux and Windows CI wheels give up to 136 units
+on the complex), so floats are compared to within a fixed number of units in
+the last place; everything else is exact.
 """
 
 import csv
@@ -56,8 +58,10 @@ DEFAULT_LEAVES = [
 ]
 
 # Largest difference, in units in the last place, accepted between a float in a
-# report and the baseline's.
-MAX_ULPS = 4
+# report and the baseline's. Builds differ by up to about a hundred units; 256
+# leaves room for other compilers while still demanding about 13 matching
+# significant digits.
+MAX_ULPS = 256
 
 
 @pytest.fixture
