@@ -23,9 +23,9 @@ Changes from the source:
   and CMake options use the `VALLIS_STRUCTUREHEALTH_*` and `VALLIS_BIO_*`
   prefixes, and the version macros are `VALLIS_BIO_VERSION_*` in
   `StructureHealth.h`.
-- The command line is `structurehealth` (`check` and `list`), built with
+- The command line is `structure_doctor` (`check` and `list`), built with
   vallis-chem's CLI factory. It offers the protein suites and checks and every
-  suite and assessment of `molhealth`, and its default is `protein_health`
+  suite and assessment of `mol_doctor`, and its default is `protein_health`
   then `ligand_geometry`, as `oehealth check` did. It alone offers
   `--completeness-severity`, the severity of `missing_atoms` and
   `chain_breaks` findings.

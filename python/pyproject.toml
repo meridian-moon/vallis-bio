@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.scripts]
-structurehealth = "vallis.bio.StructureHealth.cli:main"
+structure_doctor = "vallis.bio.StructureHealth.cli:main"
 
 [tool.setuptools]
 packages = [

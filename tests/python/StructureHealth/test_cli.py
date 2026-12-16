@@ -1,7 +1,7 @@
-"""Tests for the structurehealth command line (vallis.bio.StructureHealth.cli).
+"""Tests for the structure_doctor command line (vallis.bio.StructureHealth.cli).
 
 These are the protein cases of oehealth's CLI tests; the options and outputs
-the two command lines share are tested against ``molhealth`` in vallis-chem.
+the two command lines share are tested against ``mol_doctor`` in vallis-chem.
 """
 
 import csv
@@ -52,7 +52,7 @@ def _no_forced_terminal(monkeypatch):
 
 
 def run(*args):
-    """Invoke ``structurehealth`` in-process; stdout and stderr stay separate."""
+    """Invoke ``structure_doctor`` in-process; stdout and stderr stay separate."""
     return CliRunner().invoke(main, [str(arg) for arg in args])
 
 
@@ -79,7 +79,7 @@ def build(suites, assessments):
         suites,
         assessments,
         MolHealth.Severity_WARNING,
-        "structurehealth",
+        "structure_doctor",
     )
 
 
@@ -115,7 +115,7 @@ class TestList:
 class TestRoot:
     def test_default_root_holds_protein_health_then_ligand_geometry(self):
         root = build([], [])
-        assert root.GetName() == "structurehealth"
+        assert root.GetName() == "structure_doctor"
         assert [child.GetName() for child in root.GetChildren()] == [
             "protein_health",
             "ligand_geometry",
@@ -316,7 +316,7 @@ class TestEncoding:
             "check", bad, CRAMBIN, "--format", "jsonl", "-o", report, "--annotate", annotated
         )
         assert result.exit_code == 2, result.output
-        assert f"structurehealth: {bad}: molecule 0: " in result.stderr
+        assert f"structure_doctor: {bad}: molecule 0: " in result.stderr
         assert "Traceback" not in result.stderr
         # The molecule that could not be recorded is not written; the next one is.
         sources = [

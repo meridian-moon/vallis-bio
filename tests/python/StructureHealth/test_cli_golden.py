@@ -1,4 +1,4 @@
-"""Compare ``structurehealth check`` with the JSON oehealth 0.4.0 recorded for the same input.
+"""Compare ``structure_doctor check`` with the JSON oehealth 0.4.0 recorded for the same input.
 
 The baseline lives in vallis-chem's ``docs/migration/golden``, a sibling
 checkout. It was recorded with the current directory at the oehealth
@@ -99,12 +99,12 @@ def renamed_keys(node):
 
 
 def normalized_golden(name):
-    """Return a golden report as structurehealth would write it.
+    """Return a golden report as structure_doctor would write it.
 
     oehealth named the root suite ``oehealth``, wrote its own version and used
     ``oehealth_``-prefixed keys under schema version 2; the keys are renamed
     as vallis-chem names them, the schema version becomes 3, the root becomes
-    ``structurehealth`` and every ``health_version`` value becomes
+    ``structure_doctor`` and every ``health_version`` value becomes
     vallis-chem's version, which both the report writer and the library's
     ``to_json`` take from vallis-chem. Nothing else changes.
     """
@@ -115,9 +115,9 @@ def normalized_golden(name):
     for record in document["molecules"]:
         root = record["result"]
         assert root["assessment"] == "oehealth"
-        root["assessment"] = "structurehealth"
+        root["assessment"] = "structure_doctor"
         if "description" in root:
-            root["description"] = "Assessments chosen on the structurehealth command line."
+            root["description"] = "Assessments chosen on the structure_doctor command line."
         root["health_version"] = vallis.chem.__version__
     return document
 

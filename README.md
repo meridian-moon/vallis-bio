@@ -16,8 +16,8 @@ StructureHealth builds on vallis-chem's MolHealth framework. vallis-bio links
 the one shared `libvallis_chem` that vallis-chem ships and `%import`s its SWIG
 interfaces, so every result is a `vallis.chem.MolHealth.AssessmentResult`, and
 protein checks and vallis-chem's checks mix freely in one suite. The
-`structurehealth` command runs the protein suites together with everything the
-`molhealth` command offers.
+`structure_doctor` command runs the protein suites together with everything the
+`mol_doctor` command offers.
 
 vallis-bio starts at version 0.1.0 and is built from the protein half of
 oehealth 0.4.0. See [CHANGELOG.md](CHANGELOG.md).
@@ -117,7 +117,7 @@ ctest --test-dir build/debug --output-on-failure
 ```
 
 The golden command line tests (`tests/python/StructureHealth/test_cli_golden.py`)
-compare `structurehealth check` with reports oehealth 0.4.0 recorded. The
+compare `structure_doctor check` with reports oehealth 0.4.0 recorded. The
 reports live in vallis-chem's `docs/migration/golden`, so these tests need the
 vallis-chem checkout at `../vallis-chem`.
 
@@ -236,30 +236,30 @@ partner (role `AtomRole_PARTNER`) on `buried_unsatisfied_hbonds` findings.
 
 ## Command line
 
-Installing the package installs the `structurehealth` command. `python -m
+Installing the package installs the `structure_doctor` command. `python -m
 vallis.bio.StructureHealth.cli` runs the same command. It is vallis-chem's
-`molhealth` command with larger tables: `structurehealth list` names the
-protein suites and checks as well as every suite and assessment `molhealth`
-offers, and `structurehealth check` assesses every molecule of every file it is
+`mol_doctor` command with larger tables: `structure_doctor list` names the
+protein suites and checks as well as every suite and assessment `mol_doctor`
+offers, and `structure_doctor check` assesses every molecule of every file it is
 given, in any format OEChem reads.
 
 ```bash
-structurehealth list
-structurehealth check tests/data/1crn.pdb                       # summary table
-structurehealth check tests/data/1crn.pdb --findings            # and a table of findings
-structurehealth check tests/data/1IEP.pdb --format json -o report.json
-structurehealth check tests/data/1crn.pdb --suite protein_geometry
-structurehealth check tests/data/1crn.pdb --completeness-severity info
-structurehealth check tests/data/1crn.pdb --annotate annotated.pdb
+structure_doctor list
+structure_doctor check tests/data/1crn.pdb                       # summary table
+structure_doctor check tests/data/1crn.pdb --findings            # and a table of findings
+structure_doctor check tests/data/1IEP.pdb --format json -o report.json
+structure_doctor check tests/data/1crn.pdb --suite protein_geometry
+structure_doctor check tests/data/1crn.pdb --completeness-severity info
+structure_doctor check tests/data/1crn.pdb --annotate annotated.pdb
 ```
 
 By default each molecule runs `protein_health` and then `ligand_geometry` under
-one root suite named `structurehealth`, as `oehealth check` did. A suite with
+one root suite named `structure_doctor`, as `oehealth check` did. A suite with
 nothing to check reports NOT_APPLICABLE, so a protein, a ligand and a complex
-all work without flags. `--completeness-severity info`, which `molhealth` does
+all work without flags. `--completeness-severity info`, which `mol_doctor` does
 not offer, lists missing atoms and chain breaks without changing the status.
 The report formats, the other
-options and the exit status are those of `molhealth`, described in
+options and the exit status are those of `mol_doctor`, described in
 vallis-chem's README.
 
 ## Reference data

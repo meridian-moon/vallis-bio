@@ -1,7 +1,7 @@
-"""The ``structurehealth`` command line: run protein and ligand assessments.
+"""The ``structure_doctor`` command line: run protein and ligand assessments.
 
 The command is vallis-chem's :func:`~vallis.chem.MolHealth.cli.make_cli`
-over larger tables: every suite and assessment ``molhealth`` offers, plus the
+over larger tables: every suite and assessment ``mol_doctor`` offers, plus the
 two protein suites and the nine protein checks. With no names, ``check`` runs
 ``protein_health`` then ``ligand_geometry``, as ``oehealth check`` did.
 ``from vallis.bio import StructureHealth`` never imports this package.
@@ -54,9 +54,9 @@ ASSESSMENTS: dict[str, chem.Factory] = {
 DEFAULT_SUITES: tuple[str, ...] = ("protein_health", "ligand_geometry")
 
 # missing_atoms and chain_breaks read the completeness severity, so this
-# command line offers --completeness-severity; molhealth does not.
+# command line offers --completeness-severity; mol_doctor does not.
 main = make_cli(
-    "structurehealth",
+    "structure_doctor",
     vallis.bio.__version__,
     SUITES,
     ASSESSMENTS,
