@@ -1,0 +1,41 @@
+[[locations]]
+file = "pyproject.toml"
+type = "pyproject-version"
+
+[[locations]]
+file = "python/pyproject.toml"
+type = "pyproject-version"
+
+[[locations]]
+file = "python/vallisbio/__init__.py"
+type = "python-dunder"
+
+[[locations]]
+file = "python/vallisbio/__init__.py"
+type = "python-version-info"
+
+[[locations]]
+file = "CMakeLists.txt"
+type = "cmake-project"
+
+[[locations]]
+file = "include/vallisbio/vallisbio.h"
+type = "c-define"
+prefix = "VALLISBIO"
+
+[[locations]]
+file = "swig/vallisbio.i"
+type = "c-define"
+prefix = "VALLISBIO"
+
+[[locations]]
+file = "tests/python/test_vallisbio.py"
+type = "custom"
+template = 'vallisbio\.__version__ == "{version}"'
+label = "test-version-string"
+
+[[locations]]
+file = "tests/python/test_vallisbio.py"
+type = "custom"
+template = 'vallisbio\.__version_info__ == \({info_tuple}\)'
+label = "test-version-info"
