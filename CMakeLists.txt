@@ -87,10 +87,28 @@ execute_process(
     COMMAND_ERROR_IS_FATAL ANY
 )
 
-find_package(VallisChem 0.1.0 EXACT CONFIG REQUIRED
+# vallis-chem's config accepts only its own exact version. Asking the package
+# for it, instead of writing it here, keeps a vallis-chem version bump from
+# breaking this configure while still requiring the SDK to match the package
+# Python imports.
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" -c "import vallis.chem as c; print(c.__version__)"
+    OUTPUT_VARIABLE VALLIS_CHEM_PACKAGE_VERSION
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND_ERROR_IS_FATAL ANY
+)
+
+find_package(VallisChem ${VALLIS_CHEM_PACKAGE_VERSION} EXACT CONFIG
     PATHS "${VALLIS_CHEM_CMAKE_DIR}"
     NO_DEFAULT_PATH
 )
+if(NOT VallisChem_FOUND)
+    message(FATAL_ERROR
+        "vallis-chem's SDK in ${VALLIS_CHEM_CMAKE_DIR} does not provide VallisChem "
+        "${VALLIS_CHEM_PACKAGE_VERSION}, the version vallis.chem reports from "
+        "${Python3_EXECUTABLE}; rebuild vallis-chem (cmake --build) so its SDK "
+        "matches the installed package")
+endif()
 
 # libvallis_bio shares libvallis_chem's process with the openeye-toolkits
 # wheel that Python imports, so it must load the same shared OpenEye

@@ -86,14 +86,22 @@ uv pip install --config-settings editable_mode=compat -e python/
 ```
 
 Configuring runs `Python3_EXECUTABLE` to ask `vallis.chem.get_cmake_dir()`
-where vallis-chem's CMake package is, and finds `VallisChem 0.1.0` there with an
-exact version match. It fails with a message when `vallis.chem` cannot be
-imported from that interpreter. The build writes the extension
-(`_StructureHealth_ext`), its SWIG proxy and `libvallis_bio` into
-`python/vallis/bio/`. The editable install puts `python/` on the path, so build
-first. `editable_mode=compat` is required because scikit-build-core's default
-editable mode uses import hooks that do not work with compiled SWIG
-extensions.
+where vallis-chem's CMake package is and which version `vallis.chem` reports,
+and finds `VallisChem` there with an exact match to that version, so the SDK
+must come from the same build as the package. It fails with a message when
+`vallis.chem` cannot be imported from that interpreter or its SDK is stale.
+The build writes the extension (`_StructureHealth_ext`), its SWIG proxy and
+`libvallis_bio` into `python/vallis/bio/`. The editable install puts `python/`
+on the path, so build first.
+
+`editable_mode=compat` is required, for this package and for vallis-chem's,
+because `python/pyproject.toml` builds with setuptools, whose default editable
+mode installs an import-hook finder instead of a path entry. Python imports
+through that finder, but mypy and other static tools cannot follow it and do
+not find the PEP 420 `vallis` namespace package at all, so vallis-bio's type
+checking cannot see vallis-chem's types. Compat mode writes a plain `.pth`
+entry for each checkout's `python/`, which every tool reads, and the two
+directories then form the one `vallis` namespace.
 
 ### 3. Rebuild
 
@@ -248,8 +256,9 @@ structurehealth check tests/data/1crn.pdb --annotate annotated.pdb
 By default each molecule runs `protein_health` and then `ligand_geometry` under
 one root suite named `structurehealth`, as `oehealth check` did. A suite with
 nothing to check reports NOT_APPLICABLE, so a protein, a ligand and a complex
-all work without flags. `--completeness-severity info` lists missing atoms and
-chain breaks without changing the status. The report formats, the other
+all work without flags. `--completeness-severity info`, which `molhealth` does
+not offer, lists missing atoms and chain breaks without changing the status.
+The report formats, the other
 options and the exit status are those of `molhealth`, described in
 vallis-chem's README.
 

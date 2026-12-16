@@ -203,9 +203,7 @@ CMakeUserPresets.json
 
 # Worktrees
 .worktrees/
-.gitignore.tmp__
 
-python/vallis/bio/_sdk/
 python/vallis/bio/*.so
 python/vallis/bio/*.dylib
 python/vallis/bio/_*_ext*
