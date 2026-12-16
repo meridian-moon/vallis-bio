@@ -32,7 +32,8 @@ Changes from the source:
 - Reports and annotated files use vallis-chem's names: the JSON key
   `oehealth_version` is now `health_version`, and the annotation tags
   `oehealth_severity` and `oehealth_codes` are now `health_severity` and
-  `health_codes`.
+  `health_codes`. The report's `schema_version` is now 3 (oehealth wrote 2
+  with the old keys).
 - The regeneration test of the Engh & Huber table reads
   `VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF` instead of
   `OEHEALTH_STANDARD_GEOMETRY_CIF`.
