@@ -85,6 +85,7 @@ delocate-exclude = ["libvallis_chem"]
 expected-missing-libs = [
     "liboechem", "liboesystem", "liboeplatform",
     "liboemath", "libzstd", "libvallis_chem",
+    "liboebio", "liboegrid", "liboefizzchem",
 ]
 
 # Additional CMake defines passed during wheel build (beyond the standard ones)
