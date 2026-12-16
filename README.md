@@ -1,0 +1,329 @@
+# vallis-bio
+
+Protein structure health checks on the
+[OpenEye Toolkits](https://www.eyesopen.com/), as one C++ library
+(`libvallis_bio`) with Python bindings built with SWIG. Molecules created
+with `openeye.oechem` in Python pass to C++ without serialization.
+
+vallis-bio provides the **StructureHealth** module, `vallis.bio.StructureHealth`
+in Python and `Vallis::StructureHealth` in C++. Its checks compare bond lengths
+and bond angles with Engh & Huber (2001) targets, classify Ramachandran and
+peptide omega torsions, and report missing heavy atoms, chain breaks, CA atoms
+modeled in the D form, C-beta deviation and buried polar atoms that make no
+hydrogen bond.
+
+StructureHealth builds on vallis-chem's MolHealth framework. vallis-bio links
+the one shared `libvallis_chem` that vallis-chem ships and `%import`s its SWIG
+interfaces, so every result is a `vallis.chem.MolHealth.AssessmentResult`, and
+protein checks and vallis-chem's checks mix freely in one suite. The
+`structurehealth` command runs the protein suites together with everything the
+`molhealth` command offers.
+
+vallis-bio starts at version 0.1.0 and is built from the protein half of
+oehealth 0.4.0. See [CHANGELOG.md](CHANGELOG.md).
+
+## Prerequisites
+
+- A vallis-chem checkout, built, at `../vallis-chem` (see its README)
+- OpenEye C++ SDK (headers; the libraries come from the Python wheel below)
+- OpenEye Python Toolkits (`openeye-toolkits`), installed in the interpreter
+  that builds and runs vallis-bio. vallis-bio links the shared libraries that
+  wheel ships, and configuring fails when it is not found.
+- CMake >= 3.26
+- SWIG >= 4.4.1, the same SWIG vallis-chem was built with (4.5.1 here)
+- Python >= 3.11
+
+## Install and build
+
+### 1. Build vallis-chem
+
+Follow vallis-chem's README: create its `.venv`, configure through its
+`CMakeUserPresets.json`, build, and install it with
+`uv pip install --config-settings editable_mode=compat -e python/`. The build
+stages the SDK (headers, `.i` files and a CMake package) that vallis-bio
+compiles against.
+
+### 2. Create vallis-bio's environment and build it
+
+vallis-bio has its own virtual environment with the same packages, plus an
+editable install of vallis-chem from the sibling checkout:
+
+```bash
+uv venv --python 3.12
+uv pip install openeye-toolkits pytest click rich rich-click
+uv pip install --config-settings editable_mode=compat -e ../vallis-chem/python
+```
+
+Configure through a `CMakeUserPresets.json` (gitignored) that inherits a
+tracked preset and points `Python3_EXECUTABLE` at the virtual environment's
+interpreter. The tracked presets carry no machine paths; they read
+`OPENEYE_ROOT` and `Python3_EXECUTABLE` from the environment when the user
+presets do not set them.
+
+```json
+{
+    "version": 6,
+    "configurePresets": [
+        {
+            "name": "local",
+            "inherits": "debug",
+            "cacheVariables": {
+                "OPENEYE_ROOT": "/path/to/openeye/toolkits",
+                "Python3_EXECUTABLE": "${sourceDir}/.venv/bin/python"
+            }
+        }
+    ],
+    "buildPresets": [
+        { "name": "local", "configurePreset": "local" }
+    ]
+}
+```
+
+```bash
+cmake --preset local
+cmake --build --preset local
+uv pip install --config-settings editable_mode=compat -e python/
+```
+
+Configuring runs `Python3_EXECUTABLE` to ask `vallis.chem.get_cmake_dir()`
+where vallis-chem's CMake package is, and finds `VallisChem 0.1.0` there with an
+exact version match. It fails with a message when `vallis.chem` cannot be
+imported from that interpreter. The build writes the extension
+(`_StructureHealth_ext`), its SWIG proxy and `libvallis_bio` into
+`python/vallis/bio/`. The editable install puts `python/` on the path, so build
+first. `editable_mode=compat` is required because scikit-build-core's default
+editable mode uses import hooks that do not work with compiled SWIG
+extensions.
+
+### 3. Rebuild
+
+Rebuilding vallis-chem refreshes `libvallis_chem` and `_sdk/` in place, and
+vallis-bio picks up the new library at its next import. vallis-bio needs a
+rebuild only when vallis-chem's headers or `.i` files change.
+
+### Run the tests
+
+```bash
+ctest --test-dir build/debug --output-on-failure
+.venv/bin/python -m pytest tests/python -q
+```
+
+The golden command line tests (`tests/python/StructureHealth/test_cli_golden.py`)
+compare `structurehealth check` with reports oehealth 0.4.0 recorded. The
+reports live in vallis-chem's `docs/migration/golden`, so these tests need the
+vallis-chem checkout at `../vallis-chem`.
+
+`tests/python/StructureHealth/test_generate_engh_huber.py` regenerates the
+Engh & Huber table from the full `standard_geometry.cif` when it can find it
+(see [Reference data](#reference-data)), and is skipped otherwise.
+
+Lint and type checks (clang-tidy reads the build's `compile_commands.json`):
+
+```bash
+bash scripts/lint_cpp.sh build/debug
+ruff check .
+mypy --python-executable .venv/bin/python
+```
+
+### CMake options
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `VALLIS_BIO_BUILD_TESTS` | ON | Build the C++ tests |
+| `VALLIS_BIO_BUILD_PYTHON` | ON | Build the Python SWIG bindings |
+| `VALLIS_BIO_UNIVERSAL2` | OFF | Build a macOS universal2 binary |
+| `VALLIS_BIO_USE_STABLE_ABI` | ON | Use the Python stable ABI (abi3) |
+
+## StructureHealth
+
+Every check takes a molecule as given: nothing is added or changed. The valence
+check nested in the protein suites needs implicit hydrogen counts, which
+OpenEye's readers assign by default.
+
+```python
+from openeye import oechem
+from vallis.bio import StructureHealth
+from vallis.chem import MolHealth
+
+mol = oechem.OEGraphMol()
+oechem.OEReadMolecule(oechem.oemolistream("tests/data/1crn.pdb"), mol)
+
+result = StructureHealth.make_protein_health_suite().Run(mol)
+for child in result.children:
+    print(child.assessment, child.status, [(m.name, m.value) for m in child.metrics])
+
+report = result.to_dict()  # the same content as MolHealth.to_json(result)
+```
+
+The same in C++:
+
+```cpp
+#include "vallis/bio/StructureHealth/StructureHealth.h"
+#include "vallis/chem/MolHealth/MolHealth.h"
+
+OEChem::OEGraphMol mol;
+OEChem::oemolistream stream("tests/data/1crn.pdb");
+OEChem::OEReadMolecule(stream, mol);
+const Vallis::MolHealth::AssessmentResult result =
+    Vallis::StructureHealth::make_protein_health_suite()->Run(mol);
+std::cout << Vallis::MolHealth::to_json(result) << std::endl;
+```
+
+Each check also runs on its own, for example
+`StructureHealth.RamachandranAssessment().Run(mol)`, and takes an options
+struct where it has settings (`BondLengthOptions`, `BondAngleOptions`,
+`MissingAtomOptions`, `ChainBreakOptions`, `CbetaDeviationOptions`,
+`BuriedUnsatisfiedHBondOptions`). A `MolHealth.AssessmentSuite` built in Python
+can hold StructureHealth checks next to MolHealth's:
+
+```python
+suite = MolHealth.AssessmentSuite(
+    "my_checks", "Ramachandran and clashes",
+    [StructureHealth.RamachandranAssessment(), MolHealth.ClashAssessment()],
+)
+```
+
+`make_protein_geometry_suite()` runs `bond_lengths`, `bond_angles`, `clashes`,
+`valence` and `ramachandran`. `make_protein_health_suite()` runs that suite and
+then seven checks:
+
+- `missing_atoms`: heavy atoms missing from standard amino-acid residues, from
+  the atom names of the generated Engh & Huber tables.
+- `atom_integrity` (vallis-chem's): atoms closer than 0.5 angstroms, atom names
+  repeated within a residue, and non-finite coordinates, all errors.
+- `chain_breaks`: consecutive standard residues of a chain whose C and N are
+  2.5 angstroms or more apart.
+- `peptide_omega`: cis and twisted peptides, classified as MolProbity's
+  omegalyze does; a cis peptide before a proline is information.
+- `ca_chirality`: CA atoms with a negative signed chiral volume (D form), an
+  error.
+- `cbeta_deviation`: CB atoms 0.25 angstroms or more from the ideal position of
+  MolProbity's cbetadev construction.
+- `buried_unsatisfied_hbonds`: buried polar atoms of standard residues
+  (solvent-accessible area of 1.0 square angstrom or less, by the
+  Shrake-Rupley method with ProtOr radii and waters left out of the burial
+  calculation) that make no hydrogen bond under the HBPLUS criteria
+  (McDonald, I. K. & Thornton, J. M. (1994). Satisfying hydrogen bonding
+  potential in proteins. J. Mol. Biol. 238, 777-793). An atom with no bond
+  even under their relaxed criteria is a warning; one with only a relaxed bond
+  is listed as information. Waters in the file count as partners, so a
+  structure deposited without waters reports more atoms.
+
+Missing atoms and chain breaks are warnings by default, for screening a
+structure before docking or simulation.
+`make_protein_health_suite(MolHealth.Severity_INFO)` lists them without
+changing the status, for validating a model. A structure read from a file can
+be passed as is; after deleting atoms in memory, call
+`oechem.OEAssignMDLHydrogens` first, or the valence check reports the atom
+where a truncated side chain now ends. A measurement that cannot be computed,
+such as an angle at two coincident atoms or any value from a non-finite
+coordinate, is skipped and not counted; `atom_integrity` reports its cause.
+
+Findings, `FindingIndex`, `annotate_molecule` and the optional
+`vallis.chem.MolHealth.view` drawing module are vallis-chem's and work the same
+on protein results; vallis-chem's README describes them. Protein findings add
+`missing_atom_names` on `missing_atoms` findings, the ideal CB position as the
+point `ideal_cb` on `cbeta_deviation` findings, and the nearest candidate
+partner (role `AtomRole_PARTNER`) on `buried_unsatisfied_hbonds` findings.
+
+## Command line
+
+Installing the package installs the `structurehealth` command. `python -m
+vallis.bio.StructureHealth.cli` runs the same command. It is vallis-chem's
+`molhealth` command with larger tables: `structurehealth list` names the
+protein suites and checks as well as every suite and assessment `molhealth`
+offers, and `structurehealth check` assesses every molecule of every file it is
+given, in any format OEChem reads.
+
+```bash
+structurehealth list
+structurehealth check tests/data/1crn.pdb                       # summary table
+structurehealth check tests/data/1crn.pdb --findings            # and a table of findings
+structurehealth check tests/data/1IEP.pdb --format json -o report.json
+structurehealth check tests/data/1crn.pdb --suite protein_geometry
+structurehealth check tests/data/1crn.pdb --completeness-severity info
+structurehealth check tests/data/1crn.pdb --annotate annotated.pdb
+```
+
+By default each molecule runs `protein_health` and then `ligand_geometry` under
+one root suite named `structurehealth`, as `oehealth check` did. A suite with
+nothing to check reports NOT_APPLICABLE, so a protein, a ligand and a complex
+all work without flags. `--completeness-severity info` lists missing atoms and
+chain breaks without changing the status. The report formats, the other
+options and the exit status are those of `molhealth`, described in
+vallis-chem's README.
+
+## Reference data
+
+`src/StructureHealth/data/engh_huber_2001.cpp` is generated from
+`standard_geometry.cif` (NDB/wwPDB, distributed with CCP4 as
+`lib/data/standard_geometry.cif`), whose amino-acid values come from Engh, R.A.
+& Huber, R. (2001), International Tables for Crystallography, Vol. F. To
+regenerate it:
+
+```bash
+python3 scripts/generate_engh_huber.py /path/to/standard_geometry.cif src/StructureHealth/data/engh_huber_2001.cpp
+```
+
+The generated file records the SHA-256 of its source. The regeneration test in
+`tests/python/StructureHealth/test_generate_engh_huber.py` rebuilds the table
+and requires a byte-for-byte match. It reads the source from the file named by
+the `VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF` environment variable, or,
+when that is unset, from `$CCP4/lib/data/standard_geometry.cif`. It is skipped
+when neither gives a file or when the file's checksum differs from the recorded
+one, and it fails when `VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF` names a
+file that does not exist.
+
+`src/StructureHealth/data/protor_radii.cpp` holds the ProtOr radii (Tsai, J.,
+Taylor, R., Chothia, C. & Gerstein, M. (1999). The packing density in proteins:
+standard radii and volumes. J. Mol. Biol. 290, 253-266) of the 20 standard
+residues, copied from `lib/src/classifier_protor.c` of FreeSASA 2.2.1
+(Mitternacht, S. (2016). FreeSASA: An open source C library for solvent
+accessible surface area calculations. F1000Research 5, 189).
+`tests/data/freesasa_protor_radii.csv` and
+`tests/data/freesasa_protor_reference.csv` (per-atom areas of 1crn and 1A6M)
+come from FreeSASA itself; the C++ tests compare the table and the computed
+areas with them. To regenerate both files, in a throwaway virtual environment
+with `freesasa==2.2.1` and the FreeSASA 2.2.1 source unpacked:
+
+```bash
+python scripts/generate_freesasa_reference.py --protor-source freesasa-2.2.1/lib/src/classifier_protor.c
+```
+
+## Demo
+
+`examples/structurehealth_demo.py` is a [marimo](https://marimo.io/) notebook
+that walks through the checks, suites, findings and drawing on the structures
+in `tests/data`. It needs marimo and cnotebook in the environment:
+
+```bash
+uv pip install marimo cnotebook
+.venv/bin/marimo edit examples/structurehealth_demo.py
+```
+
+`.venv/bin/python examples/structurehealth_demo.py` runs every cell without
+opening the editor.
+
+## Design
+
+The layout of vallis-chem and vallis-bio, the shared-library link between them
+and the rename from oehealth are described in vallis-chem's
+`docs/hyperpowers/specs/2026-12-15-vallis-repository-layout-design.md`, which
+is not copied here. Decision records for the link, the module names and the
+protein checks are in `docs/hyperpowers/decisions/`.
+
+## Project layout
+
+```
+include/vallis/bio/StructureHealth/  Public headers (StructureHealth.h holds the version macros)
+src/StructureHealth/                 Checks, reference tables, geometry and hydrogen-bond helpers
+swig/StructureHealth.i               SWIG interface; %imports vallis-chem's MolHealth.i
+python/vallis/bio/                   The Python package and its build outputs
+tests/cpp/, tests/python/            GoogleTest and pytest suites
+scripts/                             Reference-data generators, C++ lint script
+examples/                            The marimo demo
+```
+
+## License
+
+MIT

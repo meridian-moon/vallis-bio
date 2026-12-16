@@ -9,6 +9,7 @@ the protein health suite give on crambin.
 import gc
 
 import pytest
+
 from vallis.bio import StructureHealth, _build_info
 from vallis.chem import MolHealth
 

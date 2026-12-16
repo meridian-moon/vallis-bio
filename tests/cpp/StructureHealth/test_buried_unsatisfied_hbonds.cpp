@@ -343,7 +343,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, CrambinPartnersSitAtTheNearestDistance) {
         EXPECT_EQ(finding.atoms[0].role, AtomRole::SUBJECT);
         if (finding.details.empty()) {
             EXPECT_EQ(finding.atoms.size(), 1U);
-            partners.push_back("none");
+            partners.emplace_back("none");
             continue;
         }
         ASSERT_EQ(finding.atoms.size(), 2U);

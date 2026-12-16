@@ -7,35 +7,20 @@ file = "python/pyproject.toml"
 type = "pyproject-version"
 
 [[locations]]
-file = "python/vallisbio/__init__.py"
+file = "python/vallis/bio/__init__.py"
 type = "python-dunder"
 
 [[locations]]
-file = "python/vallisbio/__init__.py"
+file = "python/vallis/bio/__init__.py"
 type = "python-version-info"
 
 [[locations]]
 file = "CMakeLists.txt"
 type = "cmake-project"
 
+# The one definition of the version macros; StructureHealth.i %includes this
+# header to wrap them.
 [[locations]]
-file = "include/vallisbio/vallisbio.h"
+file = "include/vallis/bio/StructureHealth/StructureHealth.h"
 type = "c-define"
-prefix = "VALLISBIO"
-
-[[locations]]
-file = "swig/vallisbio.i"
-type = "c-define"
-prefix = "VALLISBIO"
-
-[[locations]]
-file = "tests/python/test_vallisbio.py"
-type = "custom"
-template = 'vallisbio\.__version__ == "{version}"'
-label = "test-version-string"
-
-[[locations]]
-file = "tests/python/test_vallisbio.py"
-type = "custom"
-template = 'vallisbio\.__version_info__ == \({info_tuple}\)'
-label = "test-version-info"
+prefix = "VALLIS_BIO"

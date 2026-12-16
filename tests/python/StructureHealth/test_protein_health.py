@@ -9,6 +9,7 @@ import gc
 from pathlib import Path
 
 import pytest
+
 from vallis.bio import StructureHealth
 from vallis.chem import MolHealth
 
@@ -159,9 +160,8 @@ class TestBuriedUnsatisfiedHBonds:
         assert options.unsatisfied_severity == MolHealth.Severity_INFO
         options.max_buried_sasa = 0.0
         assert assessment.GetOptions().max_buried_sasa == pytest.approx(1.0)
-        assert StructureHealth.BuriedUnsatisfiedHBondAssessment(options).GetOptions().max_buried_sasa == (
-            pytest.approx(0.0)
-        )
+        copied = StructureHealth.BuriedUnsatisfiedHBondAssessment(options).GetOptions()
+        assert copied.max_buried_sasa == pytest.approx(0.0)
 
     def test_invalid_options_raise_value_error(self):
         options = StructureHealth.BuriedUnsatisfiedHBondOptions()

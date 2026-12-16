@@ -176,7 +176,9 @@ def find_full_source() -> Path | None:
         candidate = Path(override)
         # An explicit setting that is wrong is a configuration error, not a reason to skip.
         if not candidate.is_file():
-            pytest.fail(f"VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF names a missing file: {candidate}")
+            pytest.fail(
+                f"VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF names a missing file: {candidate}"
+            )
     elif os.environ.get("CCP4"):
         candidate = Path(os.environ["CCP4"]) / "lib" / "data" / "standard_geometry.cif"
     else:
@@ -188,8 +190,8 @@ def test_regeneration_reproduces_the_committed_table(tmp_path: Path) -> None:
     source = find_full_source()
     if source is None:
         pytest.skip(
-            "full standard_geometry.cif not found; set VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF "
-            "(or CCP4) to check the committed table"
+            "full standard_geometry.cif not found; set "
+            "VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF (or CCP4) to check the committed table"
         )
     committed = COMMITTED_TABLE.read_bytes()
     match = SHA256_LINE.search(committed.decode("utf-8"))

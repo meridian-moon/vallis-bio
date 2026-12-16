@@ -15,6 +15,7 @@ namespace {
 
 std::vector<std::string> codes(const std::vector<LocatedFinding>& found) {
     std::vector<std::string> names;
+    names.reserve(found.size());
     for (const LocatedFinding& located : found) {
         names.push_back(located.assessment + ":" + located.finding.code);
     }
@@ -38,6 +39,7 @@ void read_damaged_crambin(OEChem::OEGraphMol& mol) {
 
 std::vector<unsigned int> atom_indices(const std::vector<AtomSeverity>& severities) {
     std::vector<unsigned int> indices;
+    indices.reserve(severities.size());
     for (const AtomSeverity& entry : severities) {
         indices.push_back(entry.atom.atom_idx);
     }
@@ -62,6 +64,7 @@ float bfactor_of(const OEChem::OEAtomBase* atom) {
 
 std::vector<int> residue_numbers(const std::vector<ResidueSeverity>& severities) {
     std::vector<int> numbers;
+    numbers.reserve(severities.size());
     for (const ResidueSeverity& entry : severities) {
         numbers.push_back(entry.residue_number);
     }

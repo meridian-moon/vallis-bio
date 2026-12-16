@@ -8,6 +8,7 @@ cases here run the protein checks and the protein geometry suite.
 import gc
 
 import pytest
+
 from vallis.bio import StructureHealth
 from vallis.chem import MolHealth
 

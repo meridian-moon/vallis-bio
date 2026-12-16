@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 from openeye import oechem
+
 from vallis.bio.StructureHealth.cli import ASSESSMENTS, DEFAULT_SUITES, SUITES, main
 from vallis.chem import MolHealth
 from vallis.chem.MolHealth.cli.running import build_root

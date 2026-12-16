@@ -98,3 +98,61 @@ exclude = [
     "**/*.egg-info",
 ]
 
+
+# =============================================================================
+# Ruff (lint) and mypy (type check)
+# =============================================================================
+# Both cover the package, the scripts, and the tests. The SWIG-generated
+# proxy, the generated build info, and the shared scripts/build_python.py
+# (kept identical across projects) are excluded. The marimo demo in examples/
+# is left out because its cells end in bare expressions that marimo displays.
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+include = [
+    "python/vallis/**/*.py",
+    "scripts/**/*.py",
+    "tests/**/*.py",
+]
+extend-exclude = [
+    "python/vallis/bio/_StructureHealth.py",
+    "python/vallis/bio/_build_info.py",
+    "scripts/build_python.py",
+]
+force-exclude = true
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["vallis"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "python"
+namespace_packages = true
+explicit_package_bases = true
+files = ["python/vallis", "scripts", "tests"]
+exclude = [
+    '^python/vallis/bio/_StructureHealth\.py$',
+    '^python/vallis/bio/_build_info\.py$',
+    '^scripts/build_python\.py$',
+]
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+# The generated modules are not checked, and OpenEye ships no type information.
+[[tool.mypy.overrides]]
+module = [
+    "vallis.bio._StructureHealth",
+    "vallis.bio._build_info",
+    "openeye",
+    "openeye.*",
+]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+# cnotebook ships type information but is installed only with the view extra.
+[[tool.mypy.overrides]]
+module = ["cnotebook", "cnotebook.*"]
+ignore_missing_imports = true

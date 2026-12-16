@@ -28,4 +28,4 @@ packages = [
 ]
 
 [tool.setuptools.package-data]
-"vallis.bio" = ["*.so", "*.dylib"]
+"vallis.bio" = ["*.so", "*.dylib", "py.typed"]
