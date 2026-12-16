@@ -2,13 +2,27 @@
 requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
+# The editable development install: CMake builds the extension, libvallis_bio
+# and _build_info.py straight into vallis/bio/, and
+# `uv pip install --config-settings editable_mode=compat -e python/` puts this
+# directory on sys.path. vallis is a PEP 420 namespace package shared with
+# vallis-chem, so there is no vallis/__init__.py.
 [project]
-name = "vallisbio"
+name = "vallis-bio"
 version = "0.1.0"
 requires-python = ">=3.11"
+# Unpinned until wheels exist; then the exact vallis-chem version built
+# against.
 dependencies = [
-    "openeye-toolkits>=2026.1",
+    "vallis-chem",
 ]
 
 [tool.setuptools]
-packages = ["vallisbio"]
+packages = [
+    "vallis.bio",
+    "vallis.bio.StructureHealth",
+    "vallis.bio.StructureHealth.cli",
+]
+
+[tool.setuptools.package-data]
+"vallis.bio" = ["*.so", "*.dylib"]

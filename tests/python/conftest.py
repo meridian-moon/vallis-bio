@@ -1,4 +1,4 @@
-"""Shared fixtures and configuration for oehealth Python tests."""
+"""Shared fixtures and configuration for the vallis-bio Python tests."""
 
 from pathlib import Path
 

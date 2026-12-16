@@ -45,6 +45,18 @@ if(VALLIS_BIO_BUILD_PYTHON)
     # vallis-bio's modules %import vallis-chem's interfaces, so both
     # repositories need the same SWIG, and vallis-chem requires 4.4.1.
     find_package(SWIG 4.4.1)
+    # The bindings need SWIG, and wheel builds force VALLIS_BIO_BUILD_PYTHON
+    # ON, so a too-old SWIG would otherwise fail later with a less useful
+    # error. Fail here, as vallis-chem does.
+    if(NOT SWIG_FOUND)
+        message(FATAL_ERROR
+            "VALLIS_BIO_BUILD_PYTHON is ON but no suitable SWIG was found "
+            "(4.4.1 or newer is required, the same as vallis-chem; SWIG 4.4.0, "
+            "which Ubuntu 26.04 ships, is too old). Install a newer SWIG (pip "
+            "install swig==4.5.1) and pass -DSWIG_EXECUTABLE=<path>, deleting "
+            "CMakeCache.txt first if an older SWIG is cached, or configure "
+            "with -DVALLIS_BIO_BUILD_PYTHON=OFF for a C++-only build.")
+    endif()
 else()
     # vallis-chem is found through its Python package, and FindOpenEyePython
     # needs an interpreter, so even a C++-only build needs one.
@@ -157,21 +169,24 @@ list(REMOVE_DUPLICATES VALLIS_BIO_SOURCES)
 
 add_library(vallis_bio SHARED ${VALLIS_BIO_SOURCES})
 
-# In a wheel, libvallis_bio sits in site-packages/vallis/bio/, beside
-# vallis/chem/ and two levels below the openeye package. The absolute
-# vallis-chem package and OpenEye wheel directories keep build-tree binaries
-# (the tests) loadable before anything is installed.
+# In a wheel, libvallis_bio and the extension sit in site-packages/vallis/bio/,
+# beside vallis/chem/ and two levels below the openeye package. The editable
+# copies in python/vallis/bio/ also get the absolute vallis-chem package
+# directory after build (swig/CMakeLists.txt). The build-tree test executable
+# finds libvallis_chem and OpenEye through CMake's build RPATH on itself.
 if(APPLE)
     set(_VALLIS_BIO_ORIGIN "@loader_path")
 else()
     set(_VALLIS_BIO_ORIGIN "$ORIGIN")
 endif()
+set(VALLIS_BIO_PACKAGE_RPATH
+    "${_VALLIS_BIO_ORIGIN};${_VALLIS_BIO_ORIGIN}/../chem;${_VALLIS_BIO_ORIGIN}/../../openeye/libs/${OpenEyePython_PLATFORM}")
 
 set_target_properties(vallis_bio PROPERTIES
     OUTPUT_NAME vallis_bio
     POSITION_INDEPENDENT_CODE ON
     INSTALL_NAME_DIR "@rpath"
-    INSTALL_RPATH "${_VALLIS_BIO_ORIGIN}/../chem;${_VALLIS_BIO_ORIGIN}/../../openeye/libs/${OpenEyePython_PLATFORM};${VALLIS_CHEM_LIBRARY_DIR};${OPENEYE_RUNTIME_LIB_DIR}"
+    INSTALL_RPATH "${VALLIS_BIO_PACKAGE_RPATH}"
     BUILD_WITH_INSTALL_RPATH TRUE
 )
 

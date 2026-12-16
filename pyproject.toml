@@ -1,11 +1,11 @@
 [build-system]
-requires = ["scikit-build-core>=0.8", "swig>=4.0"]
+requires = ["scikit-build-core>=0.8", "swig>=4.4.1"]
 build-backend = "scikit_build_core.build"
 
 [project]
-name = "vallisbio"
+name = "vallis-bio"
 version = "0.1.0"
-description = "A C++/Python library using OpenEye Toolkits"
+description = "Protein structure health checks on the OpenEye Toolkits"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
@@ -20,8 +20,10 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: C++",
 ]
+# Unpinned until wheels exist; then the exact vallis-chem version built
+# against.
 dependencies = [
-    "openeye-toolkits>=2026.1",
+    "vallis-chem",
 ]
 
 [project.optional-dependencies]
@@ -31,12 +33,15 @@ dev = ["pytest>=7.0", "vrzn>=0.1.0"]
 testpaths = ["tests/python"]
 python_files = ["test_*.py"]
 addopts = "-v"
+markers = [
+    "slow: runs an external tool such as cmake; takes seconds rather than milliseconds",
+]
 
 [tool.scikit-build]
 cmake.version = ">=3.21"
 cmake.build-type = "Release"
 build-dir = "build/{wheel_tag}"
-build.targets = ["vallisbio_python"]
+build.targets = ["_StructureHealth_python"]
 wheel.install-dir = "."
 logging.level = "INFO"
 strict-config = false
@@ -44,11 +49,11 @@ wheel.py-api = "cp311"
 wheel.exclude = ["**.pyc", "**/__pycache__", "*.a", "CMakeFiles/**"]
 
 [tool.scikit-build.cmake.define]
-VALLISBIO_BUILD_TESTS = "OFF"
-VALLISBIO_BUILD_PYTHON = "ON"
+VALLIS_BIO_BUILD_TESTS = "OFF"
+VALLIS_BIO_BUILD_PYTHON = "ON"
 OPENEYE_USE_SHARED = "ON"
-VALLISBIO_USE_STABLE_ABI = "ON"
-VALLISBIO_UNIVERSAL2 = "OFF"
+VALLIS_BIO_USE_STABLE_ABI = "ON"
+VALLIS_BIO_UNIVERSAL2 = "OFF"
 
 # =============================================================================
 # TOML-driven build configuration for scripts/build_python.py
@@ -56,8 +61,8 @@ VALLISBIO_UNIVERSAL2 = "OFF"
 # This section is read by build_python.py to parameterize the build.
 # The script itself is identical across all projects — only this config changes.
 [tool.oe-build]
-package-name = "vallisbio"
-cmake-test-flag = "VALLISBIO_BUILD_TESTS"
+package-name = "vallis_bio"
+cmake-test-flag = "VALLIS_BIO_BUILD_TESTS"
 rpath-strategy = "platform"  # "platform" = @loader_path/../openeye/libs/{platform}, "simple" = @loader_path
 
 # OpenEye libraries that are expected to be missing from delocate
