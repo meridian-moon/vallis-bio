@@ -27,7 +27,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0", "vrzn>=0.1.0"]
+# cnotebook runs the viewer tests (vallis-chem's view extra).
+dev = ["pytest>=7.0", "vrzn>=0.1.0", "cnotebook>=4.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]
@@ -35,6 +36,11 @@ python_files = ["test_*.py"]
 addopts = "-v"
 markers = [
     "slow: runs an external tool such as cmake; takes seconds rather than milliseconds",
+]
+# OpenEye's own SWIG modules (not vallis-bio's) raise this when imported
+# under Python 3.12+; there is nothing to fix on this side.
+filterwarnings = [
+    "ignore:builtin type (SwigPyPacked|SwigPyObject|swigvarlink) has no __module__ attribute:DeprecationWarning",
 ]
 
 [tool.scikit-build]

@@ -108,13 +108,23 @@ find_package(OpenEye REQUIRED)
 # Library
 #
 # Each check in VALLIS_BIO_CHECKS contributes the sources listed in
-# VALLIS_BIO_<check>_SOURCES. The list starts with chain_breaks alone so the
-# cross-repository link is proven before the other eight checks are enabled;
-# their sources are already renamed and listed here.
-set(VALLIS_BIO_CHECKS chain_breaks)
+# VALLIS_BIO_<check>_SOURCES. The protein suites (suites.cpp) nest every
+# check, so the list must name all nine.
+set(VALLIS_BIO_CHECKS
+    chain_breaks
+    bond_lengths
+    bond_angles
+    ramachandran
+    peptide_omega
+    cbeta_deviation
+    ca_chirality
+    missing_atoms
+    buried_unsatisfied_hbonds
+)
 
 set(VALLIS_BIO_COMMON_SOURCES
     src/StructureHealth/detail/peptide.cpp
+    src/StructureHealth/suites.cpp
 )
 
 set(VALLIS_BIO_bond_lengths_SOURCES

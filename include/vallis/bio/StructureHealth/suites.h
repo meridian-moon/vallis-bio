@@ -13,8 +13,8 @@ namespace Vallis::StructureHealth {
 std::shared_ptr<Vallis::MolHealth::AssessmentSuite> make_protein_geometry_suite();
 
 /// \brief The protein health suite: the protein geometry suite, then missing
-/// atoms, atom integrity, chain breaks, peptide omega, CA chirality, and
-/// C-beta deviation.
+/// atoms, atom integrity, chain breaks, peptide omega, CA chirality, C-beta
+/// deviation, and buried unsatisfied hydrogen bonds.
 ///
 /// \p completeness_severity is the finding severity of the missing-atom and
 /// chain-break checks: WARNING to screen a structure before use, INFO to list

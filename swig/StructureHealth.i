@@ -64,16 +64,32 @@ using namespace Vallis::StructureHealth;
 // ============================================================================
 // Wrapped API
 // ============================================================================
-// Each enabled protein check is held by shared_ptr, like MolHealth's checks,
-// so it can be a child of an AssessmentSuite.
+// Each protein check is held by shared_ptr, like MolHealth's checks, so it
+// can be a child of an AssessmentSuite.
+%shared_ptr(Vallis::StructureHealth::BondLengthAssessment)
+%shared_ptr(Vallis::StructureHealth::BondAngleAssessment)
+%shared_ptr(Vallis::StructureHealth::RamachandranAssessment)
+%shared_ptr(Vallis::StructureHealth::MissingAtomAssessment)
 %shared_ptr(Vallis::StructureHealth::ChainBreakAssessment)
+%shared_ptr(Vallis::StructureHealth::PeptideOmegaAssessment)
+%shared_ptr(Vallis::StructureHealth::CaChiralityAssessment)
+%shared_ptr(Vallis::StructureHealth::CbetaDeviationAssessment)
+%shared_ptr(Vallis::StructureHealth::BuriedUnsatisfiedHBondAssessment)
 
 // MolHealth.i ignores Assessment::Assess, and the ignore reaches each
 // override. With Assessment under %import, SWIG then takes the ignored
 // override as missing and wraps the check as abstract, with no constructor
 // (MolHealth's own checks, wrapped in full, are not affected). The checks
 // are concrete in C++.
+%feature("notabstract") Vallis::StructureHealth::BondLengthAssessment;
+%feature("notabstract") Vallis::StructureHealth::BondAngleAssessment;
+%feature("notabstract") Vallis::StructureHealth::RamachandranAssessment;
+%feature("notabstract") Vallis::StructureHealth::MissingAtomAssessment;
 %feature("notabstract") Vallis::StructureHealth::ChainBreakAssessment;
+%feature("notabstract") Vallis::StructureHealth::PeptideOmegaAssessment;
+%feature("notabstract") Vallis::StructureHealth::CaChiralityAssessment;
+%feature("notabstract") Vallis::StructureHealth::CbetaDeviationAssessment;
+%feature("notabstract") Vallis::StructureHealth::BuriedUnsatisfiedHBondAssessment;
 
 // Return options by copy: a reference into a temporary assessment would
 // dangle once Python collects it.
@@ -82,7 +98,20 @@ using namespace Vallis::StructureHealth;
     $result = SWIG_NewPointerObj(new TYPE(*$1), $descriptor(TYPE*), SWIG_POINTER_OWN);
 }
 %enddef
+STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::BondLengthOptions)
+STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::BondAngleOptions)
+STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::MissingAtomOptions)
 STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::ChainBreakOptions)
+STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::CbetaDeviationOptions)
+STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::BuriedUnsatisfiedHBondOptions)
 
+%include "vallis/bio/StructureHealth/assessments/bond_lengths.h"
+%include "vallis/bio/StructureHealth/assessments/bond_angles.h"
+%include "vallis/bio/StructureHealth/assessments/ramachandran.h"
+%include "vallis/bio/StructureHealth/assessments/missing_atoms.h"
 %include "vallis/bio/StructureHealth/assessments/chain_breaks.h"
-
+%include "vallis/bio/StructureHealth/assessments/peptide_omega.h"
+%include "vallis/bio/StructureHealth/assessments/ca_chirality.h"
+%include "vallis/bio/StructureHealth/assessments/cbeta_deviation.h"
+%include "vallis/bio/StructureHealth/assessments/buried_unsatisfied_hbonds.h"
+%include "vallis/bio/StructureHealth/suites.h"

@@ -1,28 +1,37 @@
-"""Tests for the protein health assessments and suite in the Python bindings."""
+"""Tests for the protein health assessments and suite in the Python bindings.
+
+AtomIntegrityAssessment is vallis-chem's; its own cases live in vallis-chem's
+tests/python/MolHealth/test_atom_integrity.py, and here it appears only as a
+child of the protein health suite.
+"""
 
 import gc
 from pathlib import Path
 
 import pytest
-
-import oehealth
+from vallis.bio import StructureHealth
+from vallis.chem import MolHealth
 
 HEALTH_ASSESSMENTS = [
-    (oehealth.MissingAtomAssessment, "missing_atoms"),
-    (oehealth.AtomIntegrityAssessment, "atom_integrity"),
-    (oehealth.ChainBreakAssessment, "chain_breaks"),
-    (oehealth.PeptideOmegaAssessment, "peptide_omega"),
-    (oehealth.CaChiralityAssessment, "ca_chirality"),
-    (oehealth.CbetaDeviationAssessment, "cbeta_deviation"),
+    (StructureHealth.MissingAtomAssessment, "missing_atoms"),
+    (StructureHealth.ChainBreakAssessment, "chain_breaks"),
+    (StructureHealth.PeptideOmegaAssessment, "peptide_omega"),
+    (StructureHealth.CaChiralityAssessment, "ca_chirality"),
+    (StructureHealth.CbetaDeviationAssessment, "cbeta_deviation"),
 ]
 
 SUITE_CHILDREN = [
     "protein_geometry",
-    *(name for _, name in HEALTH_ASSESSMENTS),
+    "missing_atoms",
+    "atom_integrity",
+    "chain_breaks",
+    "peptide_omega",
+    "ca_chirality",
+    "cbeta_deviation",
     "buried_unsatisfied_hbonds",
 ]
 
-CRAMBIN_PDB = Path(__file__).resolve().parents[1] / "data" / "1crn.pdb"
+CRAMBIN_PDB = Path(__file__).resolve().parents[2] / "data" / "1crn.pdb"
 
 
 def crambin_without(residue_number, atom_name):
@@ -58,7 +67,7 @@ class TestHealthAssessments:
     def test_run_on_crambin(self, crambin, factory, name):
         result = factory().Run(crambin)
         assert result.assessment == name
-        assert result.status == oehealth.Status_PASS
+        assert result.status == MolHealth.Status_PASS
         assert len(result.findings) == 0
         assert len(result.metrics) > 0
 
@@ -66,12 +75,11 @@ class TestHealthAssessments:
         def metrics(assessment):
             return {m.name: m.value for m in assessment.Run(crambin).metrics}
 
-        assert metrics(oehealth.MissingAtomAssessment())["n_residues_checked"] == 46
-        assert metrics(oehealth.AtomIntegrityAssessment())["n_atoms_checked"] == 327
-        assert metrics(oehealth.ChainBreakAssessment())["n_links_checked"] == 45
-        assert metrics(oehealth.PeptideOmegaAssessment())["n_peptides"] == 45
-        assert metrics(oehealth.CaChiralityAssessment())["n_assessed"] == 42
-        assert metrics(oehealth.CbetaDeviationAssessment())["n_assessed"] == 42
+        assert metrics(StructureHealth.MissingAtomAssessment())["n_residues_checked"] == 46
+        assert metrics(StructureHealth.ChainBreakAssessment())["n_links_checked"] == 45
+        assert metrics(StructureHealth.PeptideOmegaAssessment())["n_peptides"] == 45
+        assert metrics(StructureHealth.CaChiralityAssessment())["n_assessed"] == 42
+        assert metrics(StructureHealth.CbetaDeviationAssessment())["n_assessed"] == 42
 
 
 class TestHealthOptions:
@@ -80,27 +88,27 @@ class TestHealthOptions:
     @pytest.mark.parametrize(
         ("factory", "options_type"),
         [
-            (oehealth.MissingAtomAssessment, oehealth.MissingAtomOptions),
-            (oehealth.ChainBreakAssessment, oehealth.ChainBreakOptions),
+            (StructureHealth.MissingAtomAssessment, StructureHealth.MissingAtomOptions),
+            (StructureHealth.ChainBreakAssessment, StructureHealth.ChainBreakOptions),
         ],
     )
     def test_finding_severity(self, factory, options_type):
-        assert factory().GetOptions().finding_severity == oehealth.Severity_WARNING
+        assert factory().GetOptions().finding_severity == MolHealth.Severity_WARNING
         options = options_type()
-        options.finding_severity = oehealth.Severity_INFO
+        options.finding_severity = MolHealth.Severity_INFO
         assessment = factory(options)
         returned = assessment.GetOptions()
         gc.collect()
         assert returned.this.own()
-        assert returned.finding_severity == oehealth.Severity_INFO
-        returned.finding_severity = oehealth.Severity_ERROR
-        assert assessment.GetOptions().finding_severity == oehealth.Severity_INFO
+        assert returned.finding_severity == MolHealth.Severity_INFO
+        returned.finding_severity = MolHealth.Severity_ERROR
+        assert assessment.GetOptions().finding_severity == MolHealth.Severity_INFO
 
     @pytest.mark.parametrize(
         ("factory", "options_type"),
         [
-            (oehealth.MissingAtomAssessment, oehealth.MissingAtomOptions),
-            (oehealth.ChainBreakAssessment, oehealth.ChainBreakOptions),
+            (StructureHealth.MissingAtomAssessment, StructureHealth.MissingAtomOptions),
+            (StructureHealth.ChainBreakAssessment, StructureHealth.ChainBreakOptions),
         ],
     )
     def test_invalid_severity_raises_value_error(self, factory, options_type):
@@ -110,42 +118,28 @@ class TestHealthOptions:
             factory(options)
 
     def test_cbeta_deviation_options(self):
-        assessment = oehealth.CbetaDeviationAssessment()
+        assessment = StructureHealth.CbetaDeviationAssessment()
         options = assessment.GetOptions()
         assert options.this.own()
         assert options.warning_deviation == pytest.approx(0.25)
         options.warning_deviation = 0.3
         assert assessment.GetOptions().warning_deviation == pytest.approx(0.25)
-        assert oehealth.CbetaDeviationAssessment(options).GetOptions().warning_deviation == (
+        assert StructureHealth.CbetaDeviationAssessment(options).GetOptions().warning_deviation == (
             pytest.approx(0.3)
         )
         options.warning_deviation = 0.0
         with pytest.raises(ValueError):
-            oehealth.CbetaDeviationAssessment(options)
-
-    def test_atom_integrity_options(self):
-        assessment = oehealth.AtomIntegrityAssessment()
-        options = assessment.GetOptions()
-        assert options.this.own()
-        assert options.coincident_distance == pytest.approx(0.5)
-        options.coincident_distance = 0.3
-        assert assessment.GetOptions().coincident_distance == pytest.approx(0.5)
-        assert oehealth.AtomIntegrityAssessment(options).GetOptions().coincident_distance == (
-            pytest.approx(0.3)
-        )
-        options.coincident_distance = 0.0
-        with pytest.raises(ValueError):
-            oehealth.AtomIntegrityAssessment(options)
+            StructureHealth.CbetaDeviationAssessment(options)
 
 
 class TestBuriedUnsatisfiedHBonds:
     """The buried hydrogen-bond check runs from Python and keeps its options by value."""
 
     def test_run_on_crambin(self, crambin):
-        result = oehealth.BuriedUnsatisfiedHBondAssessment().Run(crambin)
+        result = StructureHealth.BuriedUnsatisfiedHBondAssessment().Run(crambin)
         assert result.assessment == "buried_unsatisfied_hbonds"
         # Crambin's file has no waters: five buried backbone atoms find no partner.
-        assert result.status == oehealth.Status_WARN
+        assert result.status == MolHealth.Status_WARN
         metrics = {m.name: m.value for m in result.metrics}
         assert metrics == {
             "n_polar_atoms": 114,
@@ -156,45 +150,45 @@ class TestBuriedUnsatisfiedHBonds:
         assert {finding.code for finding in result.findings} == {"buried_highly_unsatisfied"}
 
     def test_options(self):
-        assessment = oehealth.BuriedUnsatisfiedHBondAssessment()
+        assessment = StructureHealth.BuriedUnsatisfiedHBondAssessment()
         options = assessment.GetOptions()
         assert options.this.own()
         assert options.max_buried_sasa == pytest.approx(1.0)
         assert options.relaxed_max_hydrogen_acceptor_distance == pytest.approx(3.0)
-        assert options.highly_unsatisfied_severity == oehealth.Severity_WARNING
-        assert options.unsatisfied_severity == oehealth.Severity_INFO
+        assert options.highly_unsatisfied_severity == MolHealth.Severity_WARNING
+        assert options.unsatisfied_severity == MolHealth.Severity_INFO
         options.max_buried_sasa = 0.0
         assert assessment.GetOptions().max_buried_sasa == pytest.approx(1.0)
-        assert oehealth.BuriedUnsatisfiedHBondAssessment(options).GetOptions().max_buried_sasa == (
+        assert StructureHealth.BuriedUnsatisfiedHBondAssessment(options).GetOptions().max_buried_sasa == (
             pytest.approx(0.0)
         )
 
     def test_invalid_options_raise_value_error(self):
-        options = oehealth.BuriedUnsatisfiedHBondOptions()
+        options = StructureHealth.BuriedUnsatisfiedHBondOptions()
         options.relaxed_min_hbond_angle = 120.0
         with pytest.raises(ValueError):
-            oehealth.BuriedUnsatisfiedHBondAssessment(options)
-        options = oehealth.BuriedUnsatisfiedHBondOptions()
-        options.highly_unsatisfied_severity = oehealth.Severity_INFO
-        options.unsatisfied_severity = oehealth.Severity_WARNING
+            StructureHealth.BuriedUnsatisfiedHBondAssessment(options)
+        options = StructureHealth.BuriedUnsatisfiedHBondOptions()
+        options.highly_unsatisfied_severity = MolHealth.Severity_INFO
+        options.unsatisfied_severity = MolHealth.Severity_WARNING
         with pytest.raises(ValueError):
-            oehealth.BuriedUnsatisfiedHBondAssessment(options)
+            StructureHealth.BuriedUnsatisfiedHBondAssessment(options)
 
 
 class TestProteinHealthSuite:
     """make_protein_health_suite nests protein_geometry and the seven checks."""
 
     def test_children(self):
-        suite = oehealth.make_protein_health_suite()
+        suite = StructureHealth.make_protein_health_suite()
         assert suite.GetName() == "protein_health"
         assert [child.GetName() for child in suite.GetChildren()] == SUITE_CHILDREN
 
-    @pytest.mark.parametrize("severity", [oehealth.Severity_WARNING, oehealth.Severity_INFO])
+    @pytest.mark.parametrize("severity", [MolHealth.Severity_WARNING, MolHealth.Severity_INFO])
     def test_run_on_crambin(self, crambin, severity):
-        result = oehealth.make_protein_health_suite(severity).Run(crambin)
+        result = StructureHealth.make_protein_health_suite(severity).Run(crambin)
         assert [child.assessment for child in result.children] == SUITE_CHILDREN
-        assert all(child.status == oehealth.Status_PASS for child in result.children[1:-1])
-        assert result.children[-1].status == oehealth.Status_WARN
+        assert all(child.status == MolHealth.Status_PASS for child in result.children[1:-1])
+        assert result.children[-1].status == MolHealth.Status_WARN
         assert result.status == result.children[0].status
         data = result.to_dict()
         assert len(data["children"]) == 8
@@ -202,7 +196,7 @@ class TestProteinHealthSuite:
 
     def test_info_severity_reaches_missing_atoms(self):
         mol = crambin_without(1, "OG1")
-        result = oehealth.make_protein_health_suite(oehealth.Severity_INFO).Run(mol)
+        result = StructureHealth.make_protein_health_suite(MolHealth.Severity_INFO).Run(mol)
         (missing,) = (child for child in result.children if child.assessment == "missing_atoms")
-        assert missing.status == oehealth.Status_PASS
-        assert [finding.severity for finding in missing.findings] == [oehealth.Severity_INFO]
+        assert missing.status == MolHealth.Status_PASS
+        assert [finding.severity for finding in missing.findings] == [MolHealth.Severity_INFO]

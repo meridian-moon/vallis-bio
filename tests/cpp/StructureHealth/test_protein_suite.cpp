@@ -14,12 +14,6 @@
 
 namespace Vallis::StructureHealth::test {
 
-TEST(Version, MacrosDefined) {
-    EXPECT_GE(VALLIS_BIO_VERSION_MAJOR, 0);
-    EXPECT_GE(VALLIS_BIO_VERSION_MINOR, 0);
-    EXPECT_GE(VALLIS_BIO_VERSION_PATCH, 0);
-}
-
 TEST(ProteinGeometrySuite, HasTheFiveAssessmentsInOrder) {
     const auto suite = make_protein_geometry_suite();
     EXPECT_EQ(suite->GetName(), "protein_geometry");

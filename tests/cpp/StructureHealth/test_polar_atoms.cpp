@@ -101,36 +101,6 @@ unsigned roles(const OEChem::OEAtomBase* atom, char view = ' ') {
 
 } // namespace
 
-TEST(CommonHelpers, AlternateLocationsAndBondDistance) {
-    OEChem::OEGraphMol mol;
-    // A chain a-b-c-d-e: d is three bonds from a, e is four.
-    std::vector<OEChem::OEAtomBase*> chain;
-    for (int i = 0; i < 5; ++i) {
-        chain.push_back(
-            add(mol, OEChem::OEElemNo::C, "C" + std::to_string(i), "LIG", {1.5 * i, 0.0, 0.0}));
-        if (i > 0) {
-            bond(mol, chain[i - 1], chain[i]);
-        }
-    }
-    EXPECT_TRUE(within_three_bonds(chain[0], chain[0]));
-    EXPECT_TRUE(within_three_bonds(chain[0], chain[1]));
-    EXPECT_TRUE(within_three_bonds(chain[0], chain[2]));
-    EXPECT_TRUE(within_three_bonds(chain[0], chain[3]));
-    EXPECT_TRUE(within_three_bonds(chain[3], chain[0]));
-    EXPECT_FALSE(within_three_bonds(chain[0], chain[4]));
-
-    set_altloc(chain[1], 'A');
-    EXPECT_EQ(alternate_location(chain[1]), 'A');
-    EXPECT_TRUE(is_blank_altloc(alternate_location(chain[0])));
-    EXPECT_TRUE(is_blank_altloc(' '));
-    EXPECT_TRUE(is_blank_altloc('\0'));
-    EXPECT_FALSE(is_blank_altloc('A'));
-    EXPECT_TRUE(altlocs_compatible(' ', 'A'));
-    EXPECT_TRUE(altlocs_compatible('B', '\0'));
-    EXPECT_TRUE(altlocs_compatible('A', 'A'));
-    EXPECT_FALSE(altlocs_compatible('A', 'B'));
-}
-
 TEST(PolarAtoms, ClassifiesEveryRowOfTheRolesTable) {
     struct Row {
         const char* residue;

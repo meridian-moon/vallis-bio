@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "generate_engh_huber.py"
 EXCERPT = ROOT / "tests" / "data" / "standard_geometry_excerpt.cif"
-COMMITTED_TABLE = ROOT / "src" / "data" / "engh_huber_2001.cpp"
+COMMITTED_TABLE = ROOT / "src" / "StructureHealth" / "data" / "engh_huber_2001.cpp"
 SHA256_LINE = re.compile(r"^// Source SHA-256: ([0-9a-f]{64})$", re.MULTILINE)
 
 # Excerpt rows that the error-path tests modify.
@@ -171,12 +171,12 @@ def test_committed_table_records_a_checksum() -> None:
 
 def find_full_source() -> Path | None:
     """Locate the full standard_geometry.cif, or return None if it is not installed."""
-    override = os.environ.get("OEHEALTH_STANDARD_GEOMETRY_CIF")
+    override = os.environ.get("VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF")
     if override:
         candidate = Path(override)
         # An explicit setting that is wrong is a configuration error, not a reason to skip.
         if not candidate.is_file():
-            pytest.fail(f"OEHEALTH_STANDARD_GEOMETRY_CIF names a missing file: {candidate}")
+            pytest.fail(f"VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF names a missing file: {candidate}")
     elif os.environ.get("CCP4"):
         candidate = Path(os.environ["CCP4"]) / "lib" / "data" / "standard_geometry.cif"
     else:
@@ -188,7 +188,7 @@ def test_regeneration_reproduces_the_committed_table(tmp_path: Path) -> None:
     source = find_full_source()
     if source is None:
         pytest.skip(
-            "full standard_geometry.cif not found; set OEHEALTH_STANDARD_GEOMETRY_CIF "
+            "full standard_geometry.cif not found; set VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF "
             "(or CCP4) to check the committed table"
         )
     committed = COMMITTED_TABLE.read_bytes()

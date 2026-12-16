@@ -3,7 +3,6 @@
 #include "geometry/targets.h"
 #include "test_helpers.h"
 #include "vallis/bio/StructureHealth/detail/peptide.h"
-#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <array>
 #include <limits>
@@ -380,16 +379,6 @@ TEST(Targets, DisulfideSweepSkipsNonFiniteCoordinates) {
     EXPECT_EQ(geometry::residue_variant(ctx, 1), "SH");
     EXPECT_EQ(geometry::residue_variant(ctx, 2), "SS");
     EXPECT_EQ(geometry::residue_variant(ctx, 3), "SS");
-}
-
-TEST(Measure, TorsionOfPlanarTransIsPositive180) {
-    // This zigzag made atan2 return -180.0 (y == -0.0, x < 0) before the result was normalized.
-    OEChem::OEGraphMol mol;
-    const auto* a = add_atom(mol, OEChem::OEElemNo::C, "C1", "UNK", 1, 1.0, 1.0, 0.0);
-    const auto* b = add_atom(mol, OEChem::OEElemNo::C, "C2", "UNK", 1, 0.0, 0.0, 0.0);
-    const auto* c = add_atom(mol, OEChem::OEElemNo::C, "C3", "UNK", 1, 1.5, 0.0, 0.0);
-    const auto* d = add_atom(mol, OEChem::OEElemNo::C, "C4", "UNK", 1, 2.5, -1.0, 0.0);
-    EXPECT_EQ(MolHealth::geometry::torsion_degrees(mol, a, b, c, d), 180.0);
 }
 
 TEST(Targets, ProlineWithoutPredecessorHasNoCNCDTerm) {
