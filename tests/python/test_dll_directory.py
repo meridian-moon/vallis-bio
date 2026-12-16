@@ -1,0 +1,91 @@
+"""The Windows DLL search-path hook that lets ``_StructureHealth_ext`` find ``vallis_chem.dll``.
+
+Nothing here tests Windows DLL resolution, which needs a Windows host. It tests the
+Python-level contract the resolution depends on: the hook registers the directory of the
+``vallis.chem`` package, stays inert elsewhere, and runs before the extension loads.
+"""
+
+import ast
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import vallis.bio
+import vallis.chem
+
+GOLDEN_TEST = Path(__file__).resolve().parent / "StructureHealth" / "test_cli_golden.py"
+
+
+@pytest.mark.parametrize("platform", ["darwin", "linux"])
+def test_inert_off_windows(monkeypatch, platform):
+    """Off Windows the extension resolves vallis-chem through RPATH, not a DLL directory.
+
+    The platform is patched rather than read so the test also passes on a Windows runner.
+    """
+    registered = []
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setattr(
+        os, "add_dll_directory", lambda path: registered.append(path), raising=False
+    )
+    monkeypatch.setattr(vallis.bio, "_CHEM_DLL_DIRECTORIES", [])
+
+    vallis.bio._add_chem_dll_directory()
+
+    assert registered == []
+
+
+def test_registers_vallis_chem_directory(monkeypatch):
+    """On Windows the directory holding ``vallis_chem.dll`` is registered once."""
+    registered = []
+    handles: list = []
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(
+        os,
+        "add_dll_directory",
+        lambda path: (registered.append(path), object())[1],
+        raising=False,
+    )
+    monkeypatch.setattr(vallis.bio, "_CHEM_DLL_DIRECTORIES", handles)
+
+    vallis.bio._add_chem_dll_directory()
+
+    assert registered == [str(Path(vallis.chem.__file__).parent)]
+    # The handle has to outlive the call; releasing it unregisters the directory.
+    assert len(handles) == 1
+
+
+def test_registered_before_extension_loads():
+    """Registration after the extension loads would be too late: Windows resolves DLLs eagerly.
+
+    Checked against the source because the hook is a no-op on other platforms, so no runtime
+    observation can distinguish a correct order from one that never mattered.
+    """
+    tree = ast.parse(Path(vallis.bio.__file__).read_text(encoding="utf-8"))
+
+    def call_line(name):
+        return next(
+            node.lineno
+            for node in tree.body
+            if isinstance(node, ast.Expr)
+            and isinstance(node.value, ast.Call)
+            and getattr(node.value.func, "id", None) == name
+        )
+
+    assert call_line("_add_chem_dll_directory") < call_line("_prepare")
+
+
+def test_golden_skips_without_checkout(tmp_path):
+    """Without a vallis-chem checkout the golden tests skip and name the missing directory."""
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", str(GOLDEN_TEST), "-q", "-rs"],
+        env={**os.environ, "VALLIS_CHEM_CHECKOUT": str(tmp_path)},
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "no vallis-chem checkout at" in result.stdout
+    assert " passed" not in result.stdout

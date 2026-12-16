@@ -1,7 +1,8 @@
 """Compare ``structure_doctor check`` with the JSON oehealth 0.4.0 recorded for the same input.
 
-The baseline lives in vallis-chem's ``docs/migration/golden``, a sibling
-checkout. It was recorded with the current directory at the oehealth
+The baseline lives in vallis-chem's ``docs/migration/golden``. The checkout is
+``VALLIS_CHEM_CHECKOUT``, defaulting to the sibling directory ``vallis-chem``; the
+tests skip when it is absent. It was recorded with the current directory at the oehealth
 repository root and the input named ``tests/data/<file>``, so the CLI runs
 from vallis-bio's root with the same relative path and the ``source`` fields
 match.
@@ -16,6 +17,7 @@ compared to within a few units in the last place; everything else is exact.
 import csv
 import json
 import math
+import os
 from pathlib import Path
 
 import pytest
@@ -25,7 +27,15 @@ import vallis.chem
 from vallis.bio.StructureHealth.cli import main
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-GOLDEN_DIR = REPO_ROOT.parent / "vallis-chem" / "docs" / "migration" / "golden"
+CHEM_CHECKOUT = Path(os.environ.get("VALLIS_CHEM_CHECKOUT", REPO_ROOT.parent / "vallis-chem"))
+GOLDEN_DIR = CHEM_CHECKOUT / "docs" / "migration" / "golden"
+
+# Without the vallis-chem checkout there is nothing to compare against; a skip
+# beats a collection error for a user who has only vallis-bio.
+pytestmark = pytest.mark.skipif(
+    not GOLDEN_DIR.is_dir(),
+    reason=f"no vallis-chem checkout at {CHEM_CHECKOUT}; set VALLIS_CHEM_CHECKOUT",
+)
 
 # Leaf assessments of oehealth's default root, depth first.
 DEFAULT_LEAVES = [
