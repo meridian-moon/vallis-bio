@@ -172,8 +172,9 @@ add_library(vallis_bio SHARED ${VALLIS_BIO_SOURCES})
 # In a wheel, libvallis_bio and the extension sit in site-packages/vallis/bio/,
 # beside vallis/chem/ and two levels below the openeye package. The editable
 # copies in python/vallis/bio/ also get the absolute vallis-chem package
-# directory after build (swig/CMakeLists.txt). The build-tree test executable
-# finds libvallis_chem and OpenEye through CMake's build RPATH on itself.
+# directory after build (swig/CMakeLists.txt). On macOS the build-tree test
+# executable finds libvallis_chem and OpenEye through CMake's build RPATH on
+# itself, because dyld searches every LC_RPATH in the load chain; Linux is untested.
 if(APPLE)
     set(_VALLIS_BIO_ORIGIN "@loader_path")
 else()
