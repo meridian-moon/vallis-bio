@@ -45,7 +45,7 @@ def _add_chem_dll_directory() -> None:
     _CHEM_DLL_DIRECTORIES.append(handle)
 
 
+_add_chem_dll_directory()
 # Extension modules not built yet (or absent from this installation) are
 # skipped by prepare.
-_add_chem_dll_directory()
 _prepare(__name__, Path(__file__).parent, ["_StructureHealth_ext"])
