@@ -7,3 +7,10 @@
 - Test `chain_breaks` under `--completeness-severity`: the bio command line test covers `missing_atoms` only. Add a case on crambin minus a residue that expects an INFO chain-break finding under `--completeness-severity info` and a WARNING under `warning`, with a new disposition entry
 - Test the bio command line's entry points: nothing runs `python -m vallis.bio.StructureHealth.cli`, and nothing checks that each key of the bio `SUITES` and `ASSESSMENTS` tables equals the `GetName()` of the suite or assessment it builds
 - `scripts/generate_engh_huber.py` (its usage text and the command it writes) and the header of the committed `src/StructureHealth/data/engh_huber_2001.cpp` still name the old output path `src/data/engh_huber_2001.cpp`. Update both together; the regeneration test compares the table byte for byte
+- Replace the placeholder author email `you@example.com` in `pyproject.toml` before publishing wheels
+- The configure probe for `vallis.chem` (`CMakeLists.txt`, `execute_process` with `ERROR_QUIET`) reports any import failure as "not importable ... install vallis-chem"; include the probe's stderr in the message
+- Linux: the `libvallis_bio` build-tree RPATH lacks the absolute vallis-chem and OpenEye directories, so with `--as-needed` the test binary may not resolve them; re-check in the CI round
+- The post-build `install_name_tool -add_rpath` step prints two code-signature warnings per build; `codesign --remove-signature` first, or re-sign after, would quiet them
+- `VALLIS_BIO_CHECKS` in `CMakeLists.txt` is now a vestigial selector, because `suites.cpp` needs all nine checks; remove it
+- The `dev` extra pins `cnotebook>=4.0` on its own instead of depending on `vallis-chem[view]`
+- `tests/python/StructureHealth/test_cli_golden.py`: the root `description` substitution branch never runs (no golden root has one); keep it in step with vallis-chem's golden test or drop both
