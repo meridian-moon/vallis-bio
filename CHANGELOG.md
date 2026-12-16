@@ -42,3 +42,9 @@ Changes from the source:
   reference data, and vallis-chem's records for the shared-library link and the
   module names, are in `docs/hyperpowers/decisions/`.
 - Versions are managed with vrzn (`vrzn.toml`).
+- The wheel (`cp311-abi3`) holds `libvallis_bio`, the `_StructureHealth_ext`
+  extension, its proxy, the pure-Python package and `py.typed` under
+  `vallis/bio/`, and the `structure_doctor` console script. It contains no
+  vallis-chem or OpenEye library: it pins `vallis-chem==0.1.0` exactly, in
+  `build-system.requires` and `project.dependencies`, and finds
+  `libvallis_chem` through `../chem` at runtime.

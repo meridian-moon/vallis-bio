@@ -100,3 +100,19 @@ foreach(_copy IN LISTS _VALLIS_BIO_EDITABLE_COPIES)
         )
     endif()
 endforeach()
+
+# Wheel contents. The proxy is installed from the build tree under its final
+# name; the editable copies in python/vallis/bio are not used.
+install(TARGETS _StructureHealth_python
+    LIBRARY DESTINATION vallis/bio COMPONENT python
+    RUNTIME DESTINATION vallis/bio COMPONENT python
+)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/__StructureHealth.py"
+    DESTINATION vallis/bio
+    RENAME "_StructureHealth.py"
+    COMPONENT python
+)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_build_info.py"
+    DESTINATION vallis/bio
+    COMPONENT python
+)

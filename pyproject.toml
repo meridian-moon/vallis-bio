@@ -1,5 +1,5 @@
 [build-system]
-requires = ["scikit-build-core>=0.8", "swig>=4.4.1"]
+requires = ["scikit-build-core>=0.8", "swig>=4.4.1", "vallis-chem==0.1.0"]
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -10,7 +10,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [
-    { name = "Scott Johnson", email = "you@example.com" },
+    { name = "Scott Johnson", email = "scott@meridianmoon.llc" },
 ]
 keywords = ["chemistry", "openeye", "swig"]
 classifiers = [
@@ -20,11 +20,14 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: C++",
 ]
-# Unpinned until wheels exist; then the exact vallis-chem version built
-# against.
+# The exact vallis-chem version built against; edited by hand, because vrzn
+# does not track it (the build-system pin above names the same version).
 dependencies = [
-    "vallis-chem",
+    "vallis-chem==0.1.0",
 ]
+
+[project.scripts]
+structure_doctor = "vallis.bio.StructureHealth.cli:main"
 
 [project.optional-dependencies]
 # cnotebook runs the viewer tests (vallis-chem's view extra).
@@ -44,10 +47,12 @@ filterwarnings = [
 ]
 
 [tool.scikit-build]
-cmake.version = ">=3.21"
+cmake.version = ">=3.26"
 cmake.build-type = "Release"
 build-dir = "build/{wheel_tag}"
 build.targets = ["_StructureHealth_python"]
+install.components = ["python"]
+wheel.packages = []
 wheel.install-dir = "."
 logging.level = "INFO"
 strict-config = false
@@ -69,13 +74,17 @@ VALLIS_BIO_UNIVERSAL2 = "OFF"
 [tool.oe-build]
 package-name = "vallis_bio"
 cmake-test-flag = "VALLIS_BIO_BUILD_TESTS"
-rpath-strategy = "platform"  # "platform" = @loader_path/../openeye/libs/{platform}, "simple" = @loader_path
+rpath-strategy = "none"  # the CMake install rules set the RPATH
+
+# libvallis_chem is found through ../chem at runtime and belongs to the
+# vallis-chem wheel, so delocate must not copy it into this wheel.
+delocate-exclude = ["libvallis_chem"]
 
 # OpenEye libraries that are expected to be missing from delocate
 # (they are provided at runtime by openeye-toolkits, not bundled in the wheel)
 expected-missing-libs = [
     "liboechem", "liboesystem", "liboeplatform",
-    "liboemath", "libzstd",
+    "liboemath", "libzstd", "libvallis_chem",
 ]
 
 # Additional CMake defines passed during wheel build (beyond the standard ones)
