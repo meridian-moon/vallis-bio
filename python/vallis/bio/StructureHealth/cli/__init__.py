@@ -53,4 +53,13 @@ ASSESSMENTS: dict[str, chem.Factory] = {
 
 DEFAULT_SUITES: tuple[str, ...] = ("protein_health", "ligand_geometry")
 
-main = make_cli("structurehealth", vallis.bio.__version__, SUITES, ASSESSMENTS, DEFAULT_SUITES)
+# missing_atoms and chain_breaks read the completeness severity, so this
+# command line offers --completeness-severity; molhealth does not.
+main = make_cli(
+    "structurehealth",
+    vallis.bio.__version__,
+    SUITES,
+    ASSESSMENTS,
+    DEFAULT_SUITES,
+    completeness_option=True,
+)

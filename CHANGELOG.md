@@ -26,7 +26,13 @@ Changes from the source:
 - The command line is `structurehealth` (`check` and `list`), built with
   vallis-chem's CLI factory. It offers the protein suites and checks and every
   suite and assessment of `molhealth`, and its default is `protein_health`
-  then `ligand_geometry`, as `oehealth check` did.
+  then `ligand_geometry`, as `oehealth check` did. It alone offers
+  `--completeness-severity`, the severity of `missing_atoms` and
+  `chain_breaks` findings.
+- Reports and annotated files use vallis-chem's names: the JSON key
+  `oehealth_version` is now `health_version`, and the annotation tags
+  `oehealth_severity` and `oehealth_codes` are now `health_severity` and
+  `health_codes`.
 - The regeneration test of the Engh & Huber table reads
   `VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF` instead of
   `OEHEALTH_STANDARD_GEOMETRY_CIF`.

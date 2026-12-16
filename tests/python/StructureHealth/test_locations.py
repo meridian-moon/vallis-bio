@@ -126,7 +126,7 @@ class TestAnnotateMolecule:
         result = StructureHealth.make_protein_health_suite().Run(crambin)
         MolHealth.annotate_molecule(crambin, result)
         atom = atom_named(crambin, 45, "N")
-        assert atom.GetIntData("oehealth_severity") == 2
-        assert atom.GetStringData("oehealth_codes") == (
+        assert atom.GetIntData("health_severity") == 2
+        assert atom.GetStringData("health_codes") == (
             "bond_angle_outlier,buried_highly_unsatisfied"
         )
