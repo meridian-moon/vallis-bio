@@ -1,10 +1,10 @@
-#ifndef OEHEALTH_SRC_GEOMETRY_IDEAL_CBETA_H
-#define OEHEALTH_SRC_GEOMETRY_IDEAL_CBETA_H
+#ifndef VALLIS_STRUCTUREHEALTH_SRC_GEOMETRY_IDEAL_CBETA_H
+#define VALLIS_STRUCTUREHEALTH_SRC_GEOMETRY_IDEAL_CBETA_H
 
 #include <array>
 #include <string>
 
-namespace OEHEALTH::geometry {
+namespace Vallis::StructureHealth::geometry {
 
 /// \brief The ideal C-beta position of a residue, given its backbone.
 ///
@@ -18,6 +18,6 @@ std::array<double, 3> ideal_cbeta(const std::string& residue_name,
                                   const std::array<double, 3>& alpha,
                                   const std::array<double, 3>& carbon);
 
-} // namespace OEHEALTH::geometry
+} // namespace Vallis::StructureHealth::geometry
 
-#endif // OEHEALTH_SRC_GEOMETRY_IDEAL_CBETA_H
+#endif // VALLIS_STRUCTUREHEALTH_SRC_GEOMETRY_IDEAL_CBETA_H

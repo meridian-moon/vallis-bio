@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "common.h"
 #include "hbond/polar_atoms.h"
 #include "test_helpers.h"
+#include "vallis/chem/MolHealth/detail/common.h"
 
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
@@ -583,4 +583,4 @@ TEST(PolarAtoms, CalculatedHydrogensMatchDepositedOnesIn1IGT) {
     }
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

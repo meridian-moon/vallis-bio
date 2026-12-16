@@ -1,8 +1,14 @@
 #include "geometry/ideal_cbeta.h"
 
-#include "geometry/measure.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
-namespace OEHEALTH::geometry {
+namespace Vallis::StructureHealth::geometry {
+
+using namespace Vallis::MolHealth;
+
+// vallis-chem's measurement helpers live in its own geometry namespace,
+// which this file's namespace would otherwise hide.
+using Vallis::MolHealth::geometry::place_atom;
 
 namespace {
 
@@ -43,4 +49,4 @@ std::array<double, 3> ideal_cbeta(const std::string& residue_name,
             (from_carbon[2] + from_nitrogen[2]) / 2.0};
 }
 
-} // namespace OEHEALTH::geometry
+} // namespace Vallis::StructureHealth::geometry

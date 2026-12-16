@@ -1,9 +1,9 @@
-#ifndef OEHEALTH_ASSESSMENTS_PEPTIDE_OMEGA_H
-#define OEHEALTH_ASSESSMENTS_PEPTIDE_OMEGA_H
+#ifndef VALLIS_STRUCTUREHEALTH_ASSESSMENTS_PEPTIDE_OMEGA_H
+#define VALLIS_STRUCTUREHEALTH_ASSESSMENTS_PEPTIDE_OMEGA_H
 
-#include "oehealth/assessment.h"
+#include "vallis/chem/MolHealth/assessment.h"
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
 
 /// \brief Classifies peptide omega torsions as trans, cis, or twisted.
 ///
@@ -15,15 +15,16 @@ namespace OEHEALTH {
 /// is twisted. A cis peptide before a proline is an INFO finding
 /// ("cis_proline"), any other cis peptide a WARNING ("cis_peptide"), and a
 /// twisted peptide an ERROR ("twisted_peptide").
-class PeptideOmegaAssessment : public Assessment {
+class PeptideOmegaAssessment : public Vallis::MolHealth::Assessment {
 public:
     PeptideOmegaAssessment();
 
     std::string GetName() const override;
     std::string GetDescription() const override;
-    AssessmentResult Assess(const StructureContext& ctx) const override;
+    Vallis::MolHealth::AssessmentResult Assess(
+        const Vallis::MolHealth::StructureContext& ctx) const override;
 };
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth
 
-#endif // OEHEALTH_ASSESSMENTS_PEPTIDE_OMEGA_H
+#endif // VALLIS_STRUCTUREHEALTH_ASSESSMENTS_PEPTIDE_OMEGA_H

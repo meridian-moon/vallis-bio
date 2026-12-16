@@ -1,7 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "oehealth/oehealth.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/StructureHealth.h"
+#include "vallis/chem/MolHealth/MolHealth.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,12 +12,12 @@
 #include <string>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 TEST(Version, MacrosDefined) {
-    EXPECT_GE(OEHEALTH_VERSION_MAJOR, 0);
-    EXPECT_GE(OEHEALTH_VERSION_MINOR, 0);
-    EXPECT_GE(OEHEALTH_VERSION_PATCH, 0);
+    EXPECT_GE(VALLIS_BIO_VERSION_MAJOR, 0);
+    EXPECT_GE(VALLIS_BIO_VERSION_MINOR, 0);
+    EXPECT_GE(VALLIS_BIO_VERSION_PATCH, 0);
 }
 
 TEST(ProteinGeometrySuite, HasTheFiveAssessmentsInOrder) {
@@ -59,7 +60,7 @@ namespace {
 
 /// Return crambin PDB text without the named atoms of one residue.
 std::string crambin_text_without(int residue_number, const std::vector<std::string>& names) {
-    std::ifstream file(std::string(OEHEALTH_TEST_DATA_DIR) + "/1crn.pdb");
+    std::ifstream file(std::string(VALLIS_STRUCTUREHEALTH_TEST_DATA_DIR) + "/1crn.pdb");
     std::string text;
     std::string line;
     while (std::getline(file, line)) {
@@ -207,4 +208,4 @@ TEST(ProteinHealthSuite, NonFiniteCoordinateIsReportedOnceAndBreaksNothing) {
     }
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

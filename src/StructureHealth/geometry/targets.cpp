@@ -1,6 +1,7 @@
 #include "geometry/targets.h"
 
-#include "geometry/measure.h"
+#include "vallis/bio/StructureHealth/detail/peptide.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +10,18 @@
 #include <optional>
 #include <utility>
 
-namespace OEHEALTH::geometry {
+namespace Vallis::StructureHealth::geometry {
+
+using namespace Vallis::MolHealth;
+
+// vallis-chem's measurement helpers live in its own geometry namespace,
+// which this file's namespace would otherwise hide.
+using Vallis::MolHealth::geometry::angle_defined;
+using Vallis::MolHealth::geometry::angle_degrees;
+using Vallis::MolHealth::geometry::coordinates;
+using Vallis::MolHealth::geometry::distance;
+using Vallis::MolHealth::geometry::torsion_defined;
+using Vallis::MolHealth::geometry::torsion_degrees;
 
 namespace {
 
@@ -413,4 +425,4 @@ std::vector<GeometryTerm> collect_angle_terms(const StructureContext& ctx) {
     return terms;
 }
 
-} // namespace OEHEALTH::geometry
+} // namespace Vallis::StructureHealth::geometry

@@ -6,7 +6,9 @@
 #include <map>
 #include <string>
 
-namespace OEHEALTH::geometry {
+namespace Vallis::StructureHealth::geometry {
+
+using namespace Vallis::MolHealth;
 
 namespace {
 
@@ -44,4 +46,4 @@ const std::vector<std::string>& expected_heavy_atoms(const std::string& residue_
     return found == LISTS.end() ? NONE : found->second;
 }
 
-} // namespace OEHEALTH::geometry
+} // namespace Vallis::StructureHealth::geometry

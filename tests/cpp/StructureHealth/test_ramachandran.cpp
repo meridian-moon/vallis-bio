@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "oehealth/assessments/ramachandran.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/assessments/ramachandran.h"
 
 #include <oebio.h>
 
@@ -13,13 +13,13 @@
 #include <limits>
 #include <string>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
 /// Return crambin PDB text in which the CA of one residue has A and B alternate locations.
 std::string crambin_with_alternate_ca(int residue_number) {
-    std::ifstream file(std::string(OEHEALTH_TEST_DATA_DIR) + "/1crn.pdb");
+    std::ifstream file(std::string(VALLIS_STRUCTUREHEALTH_TEST_DATA_DIR) + "/1crn.pdb");
     std::string text;
     std::string line;
     while (std::getline(file, line)) {
@@ -328,4 +328,4 @@ TEST(RamachandranAssessment, InfiniteSuccessorNitrogenIsNotClassified) {
     expect_infinite_atom_excludes(11, "N", {10, 11});
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

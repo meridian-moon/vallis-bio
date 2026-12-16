@@ -1,25 +1,28 @@
-#include "oehealth/suite.h"
+#include "vallis/bio/StructureHealth/suites.h"
+#include "vallis/chem/MolHealth/suite.h"
 
-#include "oehealth/assessments/atom_integrity.h"
-#include "oehealth/assessments/bond_angles.h"
-#include "oehealth/assessments/bond_lengths.h"
-#include "oehealth/assessments/buried_unsatisfied_hbonds.h"
-#include "oehealth/assessments/ca_chirality.h"
-#include "oehealth/assessments/cbeta_deviation.h"
-#include "oehealth/assessments/chain_breaks.h"
-#include "oehealth/assessments/clashes.h"
-#include "oehealth/assessments/ligand_bond_lengths.h"
-#include "oehealth/assessments/ligand_planarity.h"
-#include "oehealth/assessments/missing_atoms.h"
-#include "oehealth/assessments/peptide_omega.h"
-#include "oehealth/assessments/ramachandran.h"
-#include "oehealth/assessments/valence.h"
+#include "vallis/bio/StructureHealth/assessments/bond_angles.h"
+#include "vallis/bio/StructureHealth/assessments/bond_lengths.h"
+#include "vallis/bio/StructureHealth/assessments/buried_unsatisfied_hbonds.h"
+#include "vallis/bio/StructureHealth/assessments/ca_chirality.h"
+#include "vallis/bio/StructureHealth/assessments/cbeta_deviation.h"
+#include "vallis/bio/StructureHealth/assessments/chain_breaks.h"
+#include "vallis/bio/StructureHealth/assessments/missing_atoms.h"
+#include "vallis/bio/StructureHealth/assessments/peptide_omega.h"
+#include "vallis/bio/StructureHealth/assessments/ramachandran.h"
+#include "vallis/chem/MolHealth/assessments/atom_integrity.h"
+#include "vallis/chem/MolHealth/assessments/clashes.h"
+#include "vallis/chem/MolHealth/assessments/ligand_bond_lengths.h"
+#include "vallis/chem/MolHealth/assessments/ligand_planarity.h"
+#include "vallis/chem/MolHealth/assessments/valence.h"
 
 #include <exception>
 #include <stdexcept>
 #include <utility>
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
+
+using namespace Vallis::MolHealth;
 
 AssessmentSuite::AssessmentSuite(std::string name, std::string description,
                                  std::vector<std::shared_ptr<Assessment>> children)
@@ -113,4 +116,4 @@ std::shared_ptr<AssessmentSuite> make_ligand_geometry_suite() {
                                              std::move(children));
 }
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth

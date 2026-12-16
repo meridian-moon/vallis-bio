@@ -13,7 +13,7 @@
 
 #include <array>
 
-namespace OEHEALTH::data {
+namespace Vallis::StructureHealth::data {
 namespace {
 
 // clang-format off
@@ -455,4 +455,4 @@ RowSpan<LinkAngle> link_angles() { return {LINK_ANGLES.data(), LINK_ANGLES.size(
 
 const char* source_version() { return "Fri Feb 22 17:25:15 GMT 2013"; }
 
-} // namespace OEHEALTH::data
+} // namespace Vallis::StructureHealth::data

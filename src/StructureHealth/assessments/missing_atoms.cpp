@@ -1,12 +1,14 @@
-#include "oehealth/assessments/missing_atoms.h"
+#include "vallis/bio/StructureHealth/assessments/missing_atoms.h"
 
-#include "common.h"
 #include "geometry/expected_atoms.h"
+#include "vallis/chem/MolHealth/detail/common.h"
 
 #include <algorithm>
 #include <utility>
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
+
+using namespace Vallis::MolHealth;
 
 MissingAtomAssessment::MissingAtomAssessment(const MissingAtomOptions& options)
     : options_(options) {
@@ -85,4 +87,4 @@ AssessmentResult MissingAtomAssessment::Assess(const StructureContext& ctx) cons
     return result;
 }
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth

@@ -1,9 +1,9 @@
-#ifndef OEHEALTH_ASSESSMENTS_RAMACHANDRAN_H
-#define OEHEALTH_ASSESSMENTS_RAMACHANDRAN_H
+#ifndef VALLIS_STRUCTUREHEALTH_ASSESSMENTS_RAMACHANDRAN_H
+#define VALLIS_STRUCTUREHEALTH_ASSESSMENTS_RAMACHANDRAN_H
 
-#include "oehealth/assessment.h"
+#include "vallis/chem/MolHealth/assessment.h"
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
 
 /// \brief Classifies standard amino-acid backbone torsions with OEBio's
 /// Ramachandran analysis.
@@ -13,15 +13,16 @@ namespace OEHEALTH {
 /// angle, or a non-finite coordinate, for which it reports NaN), and residues
 /// OEBio cannot classify (termini and chain breaks) are not assessed. Each
 /// Outlier is a WARNING finding, code "ramachandran_outlier".
-class RamachandranAssessment : public Assessment {
+class RamachandranAssessment : public Vallis::MolHealth::Assessment {
 public:
     RamachandranAssessment();
 
     std::string GetName() const override;
     std::string GetDescription() const override;
-    AssessmentResult Assess(const StructureContext& ctx) const override;
+    Vallis::MolHealth::AssessmentResult Assess(
+        const Vallis::MolHealth::StructureContext& ctx) const override;
 };
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth
 
-#endif // OEHEALTH_ASSESSMENTS_RAMACHANDRAN_H
+#endif // VALLIS_STRUCTUREHEALTH_ASSESSMENTS_RAMACHANDRAN_H

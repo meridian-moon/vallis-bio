@@ -1,9 +1,9 @@
-#ifndef OEHEALTH_ASSESSMENTS_CBETA_DEVIATION_H
-#define OEHEALTH_ASSESSMENTS_CBETA_DEVIATION_H
+#ifndef VALLIS_STRUCTUREHEALTH_ASSESSMENTS_CBETA_DEVIATION_H
+#define VALLIS_STRUCTUREHEALTH_ASSESSMENTS_CBETA_DEVIATION_H
 
-#include "oehealth/assessment.h"
+#include "vallis/chem/MolHealth/assessment.h"
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
 
 /// \brief Settings for CbetaDeviationAssessment, in angstroms.
 struct CbetaDeviationOptions {
@@ -21,7 +21,7 @@ struct CbetaDeviationOptions {
 /// N-CA-ideal-CB dihedral in its details when that dihedral is defined (CB not
 /// on the line through CA and the ideal point). A residue with an inverted CA also
 /// deviates strongly; CaChiralityAssessment names that cause.
-class CbetaDeviationAssessment : public Assessment {
+class CbetaDeviationAssessment : public Vallis::MolHealth::Assessment {
 public:
     /// \throws std::invalid_argument if warning_deviation is NaN, infinite,
     ///         zero, or negative.
@@ -31,12 +31,13 @@ public:
     const CbetaDeviationOptions& GetOptions() const;
     std::string GetName() const override;
     std::string GetDescription() const override;
-    AssessmentResult Assess(const StructureContext& ctx) const override;
+    Vallis::MolHealth::AssessmentResult Assess(
+        const Vallis::MolHealth::StructureContext& ctx) const override;
 
 private:
     CbetaDeviationOptions options_;
 };
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth
 
-#endif // OEHEALTH_ASSESSMENTS_CBETA_DEVIATION_H
+#endif // VALLIS_STRUCTUREHEALTH_ASSESSMENTS_CBETA_DEVIATION_H

@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
@@ -215,4 +215,4 @@ TEST(ReferenceData, RecordsSourceVersion) {
     EXPECT_STREQ(data::source_version(), "Fri Feb 22 17:25:15 GMT 2013");
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

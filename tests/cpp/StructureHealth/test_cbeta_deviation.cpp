@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
 
-#include "common.h"
 #include "geometry/ideal_cbeta.h"
-#include "oehealth/assessments/cbeta_deviation.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/assessments/cbeta_deviation.h"
+#include "vallis/chem/MolHealth/detail/common.h"
 
 #include <algorithm>
 #include <array>
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
@@ -29,7 +29,7 @@ struct CbetadevRow {
 
 /// Read tests/data/1crn_cbetadev.txt, keyed by residue number.
 std::map<int, CbetadevRow> read_cbetadev_fixture() {
-    std::ifstream file(std::string(OEHEALTH_TEST_DATA_DIR) + "/1crn_cbetadev.txt");
+    std::ifstream file(std::string(VALLIS_STRUCTUREHEALTH_TEST_DATA_DIR) + "/1crn_cbetadev.txt");
     if (!file) {
         throw std::runtime_error("cannot read 1crn_cbetadev.txt");
     }
@@ -240,4 +240,4 @@ TEST(CbetaDeviationAssessment, NoMeasurableCandidateIsNotApplicable) {
     EXPECT_EQ(metric(result, "n_outliers"), 0.0);
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

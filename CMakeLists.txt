@@ -1,22 +1,24 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.26)
 
 if(POLICY CMP0144)
     cmake_policy(SET CMP0144 NEW)
 endif()
 
-project(vallisbio VERSION 0.1.0 LANGUAGES CXX)
+project(vallis_bio VERSION 0.1.0 LANGUAGES CXX)
 
+# VallisChem::vallis_chem carries no language requirement, so C++17 is set
+# here rather than inherited from vallis-chem.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Options
-option(VALLISBIO_BUILD_TESTS "Build tests" ON)
-option(VALLISBIO_BUILD_PYTHON "Build Python bindings" ON)
-option(VALLISBIO_UNIVERSAL2 "Build universal2 binary for macOS" OFF)
-option(VALLISBIO_USE_STABLE_ABI "Use Python stable ABI" ON)
+option(VALLIS_BIO_BUILD_TESTS "Build tests" ON)
+option(VALLIS_BIO_BUILD_PYTHON "Build Python bindings" ON)
+option(VALLIS_BIO_UNIVERSAL2 "Build universal2 binary for macOS" OFF)
+option(VALLIS_BIO_USE_STABLE_ABI "Use Python stable ABI" ON)
 
-if(APPLE AND VALLISBIO_UNIVERSAL2)
+if(APPLE AND VALLIS_BIO_UNIVERSAL2)
     set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "Build architectures" FORCE)
 elseif(APPLE)
     unset(CMAKE_OSX_ARCHITECTURES CACHE)
@@ -38,59 +40,192 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(cmake_openeye)
 list(APPEND CMAKE_MODULE_PATH "${cmake_openeye_SOURCE_DIR}")
 
-if(VALLISBIO_BUILD_PYTHON)
+if(VALLIS_BIO_BUILD_PYTHON)
     find_package(Python3 COMPONENTS Interpreter Development REQUIRED)
-    find_package(SWIG 4.0)
+    # vallis-bio's modules %import vallis-chem's interfaces, so both
+    # repositories need the same SWIG, and vallis-chem requires 4.4.1.
+    find_package(SWIG 4.4.1)
+else()
+    # vallis-chem is found through its Python package, and FindOpenEyePython
+    # needs an interpreter, so even a C++-only build needs one.
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
 endif()
 
-if(OPENEYE_USE_SHARED)
-    find_package(OpenEyePython REQUIRED)
+# vallis-chem ships its headers, SWIG interfaces and CMake config inside its
+# Python package (the SDK), so the interpreter that will import vallis.bio is
+# the one asked where vallis-chem lives. Building against any other copy would
+# link a libvallis_chem that Python does not load.
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" -c "import vallis.chem as c; print(c.get_cmake_dir())"
+    RESULT_VARIABLE _VALLIS_CHEM_IMPORT_RESULT
+    OUTPUT_VARIABLE VALLIS_CHEM_CMAKE_DIR
+    ERROR_QUIET
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+if(NOT _VALLIS_CHEM_IMPORT_RESULT EQUAL 0)
+    message(FATAL_ERROR
+        "vallis.chem is not importable from ${Python3_EXECUTABLE}; install vallis-chem "
+        "there (uv pip install --config-settings editable_mode=compat -e ../vallis-chem/python)")
+endif()
+
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" -c "import vallis.chem as c; print(c.get_library_dir())"
+    OUTPUT_VARIABLE VALLIS_CHEM_LIBRARY_DIR
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND_ERROR_IS_FATAL ANY
+)
+
+find_package(VallisChem 0.1.0 EXACT CONFIG REQUIRED
+    PATHS "${VALLIS_CHEM_CMAKE_DIR}"
+    NO_DEFAULT_PATH
+)
+
+# libvallis_bio shares libvallis_chem's process with the openeye-toolkits
+# wheel that Python imports, so it must load the same shared OpenEye
+# libraries: the wheel is required and OPENEYE_USE_SHARED (which
+# FindOpenEyePython sets on POSIX) must end up ON.
+find_package(OpenEyePython REQUIRED)
+if(NOT OPENEYE_USE_SHARED)
+    message(FATAL_ERROR
+        "vallis-bio must link the shared OpenEye libraries from the "
+        "openeye-toolkits wheel; install openeye-toolkits into Python3_EXECUTABLE")
 endif()
 
 find_package(OpenEye REQUIRED)
 
 # Library
-set(VALLISBIO_SOURCES
-    src/vallisbio.cpp
+#
+# Each check in VALLIS_BIO_CHECKS contributes the sources listed in
+# VALLIS_BIO_<check>_SOURCES. The list starts with chain_breaks alone so the
+# cross-repository link is proven before the other eight checks are enabled;
+# their sources are already renamed and listed here.
+set(VALLIS_BIO_CHECKS chain_breaks)
+
+set(VALLIS_BIO_COMMON_SOURCES
+    src/StructureHealth/detail/peptide.cpp
 )
 
-add_library(vallisbio ${VALLISBIO_SOURCES})
+set(VALLIS_BIO_bond_lengths_SOURCES
+    src/StructureHealth/assessments/bond_lengths.cpp
+    src/StructureHealth/assessments/geometry_outliers.cpp
+    src/StructureHealth/data/engh_huber_2001.cpp
+    src/StructureHealth/geometry/targets.cpp
+)
+set(VALLIS_BIO_bond_angles_SOURCES
+    src/StructureHealth/assessments/bond_angles.cpp
+    src/StructureHealth/assessments/geometry_outliers.cpp
+    src/StructureHealth/data/engh_huber_2001.cpp
+    src/StructureHealth/geometry/targets.cpp
+)
+set(VALLIS_BIO_ramachandran_SOURCES
+    src/StructureHealth/assessments/ramachandran.cpp
+)
+set(VALLIS_BIO_peptide_omega_SOURCES
+    src/StructureHealth/assessments/peptide_omega.cpp
+)
+set(VALLIS_BIO_cbeta_deviation_SOURCES
+    src/StructureHealth/assessments/cbeta_deviation.cpp
+    src/StructureHealth/geometry/ideal_cbeta.cpp
+)
+set(VALLIS_BIO_ca_chirality_SOURCES
+    src/StructureHealth/assessments/ca_chirality.cpp
+)
+set(VALLIS_BIO_chain_breaks_SOURCES
+    src/StructureHealth/assessments/chain_breaks.cpp
+)
+set(VALLIS_BIO_missing_atoms_SOURCES
+    src/StructureHealth/assessments/missing_atoms.cpp
+    src/StructureHealth/data/engh_huber_2001.cpp
+    src/StructureHealth/geometry/expected_atoms.cpp
+)
+set(VALLIS_BIO_buried_unsatisfied_hbonds_SOURCES
+    src/StructureHealth/assessments/buried_unsatisfied_hbonds.cpp
+    src/StructureHealth/data/protor_radii.cpp
+    src/StructureHealth/hbond/criteria.cpp
+    src/StructureHealth/hbond/polar_atoms.cpp
+)
 
-set_target_properties(vallisbio PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set(VALLIS_BIO_SOURCES ${VALLIS_BIO_COMMON_SOURCES})
+foreach(_check IN LISTS VALLIS_BIO_CHECKS)
+    if(NOT DEFINED VALLIS_BIO_${_check}_SOURCES)
+        message(FATAL_ERROR "VALLIS_BIO_CHECKS names an unknown check: ${_check}")
+    endif()
+    list(APPEND VALLIS_BIO_SOURCES ${VALLIS_BIO_${_check}_SOURCES})
+endforeach()
+# Checks share data tables and geometry helpers.
+list(REMOVE_DUPLICATES VALLIS_BIO_SOURCES)
 
-target_include_directories(vallisbio
+add_library(vallis_bio SHARED ${VALLIS_BIO_SOURCES})
+
+# In a wheel, libvallis_bio sits in site-packages/vallis/bio/, beside
+# vallis/chem/ and two levels below the openeye package. The absolute
+# vallis-chem package and OpenEye wheel directories keep build-tree binaries
+# (the tests) loadable before anything is installed.
+if(APPLE)
+    set(_VALLIS_BIO_ORIGIN "@loader_path")
+else()
+    set(_VALLIS_BIO_ORIGIN "$ORIGIN")
+endif()
+
+set_target_properties(vallis_bio PROPERTIES
+    OUTPUT_NAME vallis_bio
+    POSITION_INDEPENDENT_CODE ON
+    INSTALL_NAME_DIR "@rpath"
+    INSTALL_RPATH "${_VALLIS_BIO_ORIGIN}/../chem;${_VALLIS_BIO_ORIGIN}/../../openeye/libs/${OpenEyePython_PLATFORM};${VALLIS_CHEM_LIBRARY_DIR};${OPENEYE_RUNTIME_LIB_DIR}"
+    BUILD_WITH_INSTALL_RPATH TRUE
+)
+
+# The checks' private helpers (data/, geometry/, hbond/,
+# assessments/geometry_outliers.h) are included relative to
+# src/StructureHealth, as they were in oehealth's src/.
+target_include_directories(vallis_bio
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/StructureHealth
+)
+
+target_include_directories(vallis_bio
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>
 )
 
-target_link_libraries(vallisbio
+# VallisChem::vallis_chem carries no OpenEye link dependency, and the protein
+# sources include oechem.h and oebio.h themselves.
+target_link_libraries(vallis_bio
     PUBLIC
+        VallisChem::vallis_chem
         OpenEye::OEChem
+        OpenEye::OEBio
 )
 
+# OpenEye pulls in windows.h, whose wingdi.h defines an ERROR macro that breaks
+# Severity::ERROR and Status::ERROR where the checks name them after OpenEye's
+# headers. NOGDI is PRIVATE so downstream targets keep GDI.
+target_compile_definitions(vallis_bio PRIVATE $<$<PLATFORM_ID:Windows>:NOGDI>)
+
 # Tests
-if(VALLISBIO_BUILD_TESTS)
+if(VALLIS_BIO_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()
 
 # Python bindings
-if(VALLISBIO_BUILD_PYTHON AND SWIG_FOUND)
+if(VALLIS_BIO_BUILD_PYTHON)
     add_subdirectory(swig)
 endif()
 
 # Install
-install(TARGETS vallisbio
-    EXPORT vallisbio-targets
+install(TARGETS vallis_bio
+    EXPORT vallis_bio-targets
     LIBRARY DESTINATION lib
     ARCHIVE DESTINATION lib
+    RUNTIME DESTINATION bin
 )
 
-install(DIRECTORY include/vallisbio DESTINATION include)
+install(DIRECTORY include/vallis DESTINATION include)
 
-install(EXPORT vallisbio-targets
-    FILE VALLISBIOTargets.cmake
-    NAMESPACE VALLISBIO::
-    DESTINATION lib/cmake/vallisbio
+install(EXPORT vallis_bio-targets
+    FILE VallisBioTargets.cmake
+    NAMESPACE VallisBio::
+    DESTINATION lib/cmake/vallis_bio
 )

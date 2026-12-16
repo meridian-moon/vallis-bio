@@ -1,7 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "oehealth/oehealth.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/StructureHealth.h"
+#include "vallis/chem/MolHealth/MolHealth.h"
 
 #include <map>
 #include <memory>
@@ -9,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
@@ -416,4 +417,4 @@ TEST(AnnotateMolecule, MismatchThrowsAndLeavesTheMoleculeUnchanged) {
     }
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

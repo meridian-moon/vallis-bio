@@ -1,14 +1,16 @@
 #include "hbond/criteria.h"
 
-#include "common.h"
-#include "geometry/measure.h"
+#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <array>
 #include <cmath>
 #include <optional>
 #include <set>
 
-namespace OEHEALTH::hbond {
+namespace Vallis::StructureHealth::hbond {
+
+using namespace Vallis::MolHealth;
 
 namespace {
 
@@ -22,7 +24,7 @@ bool is_finite(const Vec& xyz) {
 
 // The angle a-b-c in degrees, or nothing when it is undefined.
 std::optional<double> angle_at(const Vec& a, const Vec& b, const Vec& c) {
-    if (!geometry::angle_defined(a, b, c)) {
+    if (!MolHealth::geometry::angle_defined(a, b, c)) {
         return std::nullopt;
     }
     const Vec u{a[0] - b[0], a[1] - b[1], a[2] - b[2]};
@@ -44,7 +46,7 @@ std::vector<Vec> acceptor_neighbors(const OEChem::OEMolBase& mol,
         if (nbr->GetAtomicNum() == OEChem::OEElemNo::H || !available_in_view(nbr, view)) {
             continue;
         }
-        const Vec xyz = geometry::coordinates(mol, nbr);
+        const Vec xyz = MolHealth::geometry::coordinates(mol, nbr);
         if (is_finite(xyz)) {
             found.push_back(xyz);
         }
@@ -54,7 +56,7 @@ std::vector<Vec> acceptor_neighbors(const OEChem::OEMolBase& mol,
 
 bool passes(const Vec& d, const Vec& h, const Vec& a, const std::vector<Vec>& neighbors,
             const HBondLimits& limits) {
-    if (!meets_threshold(limits.max_hydrogen_acceptor, geometry::point_distance(h, a)) ||
+    if (!meets_threshold(limits.max_hydrogen_acceptor, MolHealth::geometry::point_distance(h, a)) ||
         !at_least(angle_at(d, h, a), limits.min_angle)) {
         return false;
     }
@@ -106,10 +108,10 @@ std::vector<char> conformer_views(const std::vector<const OEChem::OEAtomBase*>& 
 BondStrength hbond_strength(const OEChem::OEMolBase& mol, const OEChem::OEAtomBase* donor,
                             const PolarType& donor_type, const OEChem::OEAtomBase* acceptor,
                             const PolarType& acceptor_type, const HBondCriteria& criteria) {
-    const Vec d = geometry::coordinates(mol, donor);
-    const Vec a = geometry::coordinates(mol, acceptor);
+    const Vec d = MolHealth::geometry::coordinates(mol, donor);
+    const Vec a = MolHealth::geometry::coordinates(mol, acceptor);
     if (!is_finite(d) || !is_finite(a) ||
-        !meets_threshold(criteria.max_donor_acceptor, geometry::point_distance(d, a))) {
+        !meets_threshold(criteria.max_donor_acceptor, MolHealth::geometry::point_distance(d, a))) {
         return BondStrength::NONE;
     }
 
@@ -150,10 +152,10 @@ BondStrength hbond_strength(const OEChem::OEMolBase& mol, const OEChem::OEAtomBa
 bool metal_satisfies(const OEChem::OEMolBase& mol, const OEChem::OEAtomBase* acceptor,
                      const PolarType& acceptor_type, const OEChem::OEAtomBase* metal,
                      double max_distance) {
-    const Vec a = geometry::coordinates(mol, acceptor);
-    const Vec m = geometry::coordinates(mol, metal);
+    const Vec a = MolHealth::geometry::coordinates(mol, acceptor);
+    const Vec m = MolHealth::geometry::coordinates(mol, metal);
     if (!is_finite(a) || !is_finite(m) ||
-        !meets_threshold(max_distance, geometry::point_distance(a, m))) {
+        !meets_threshold(max_distance, MolHealth::geometry::point_distance(a, m))) {
         return false;
     }
     for (const char view :
@@ -165,4 +167,4 @@ bool metal_satisfies(const OEChem::OEMolBase& mol, const OEChem::OEAtomBase* acc
     return false;
 }
 
-} // namespace OEHEALTH::hbond
+} // namespace Vallis::StructureHealth::hbond

@@ -1,14 +1,16 @@
-#include "oehealth/assessments/cbeta_deviation.h"
+#include "vallis/bio/StructureHealth/assessments/cbeta_deviation.h"
 
-#include "common.h"
 #include "geometry/ideal_cbeta.h"
-#include "geometry/measure.h"
+#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <cmath>
 #include <stdexcept>
 #include <utility>
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
+
+using namespace Vallis::MolHealth;
 
 CbetaDeviationAssessment::CbetaDeviationAssessment(const CbetaDeviationOptions& options)
     : options_(options) {
@@ -46,12 +48,12 @@ AssessmentResult CbetaDeviationAssessment::Assess(const StructureContext& ctx) c
             continue;
         }
         ++n_with_atoms;
-        const std::array<double, 3> n_xyz = geometry::coordinates(mol, nitrogen);
-        const std::array<double, 3> ca_xyz = geometry::coordinates(mol, alpha);
-        const std::array<double, 3> cb_xyz = geometry::coordinates(mol, beta);
-        const std::array<double, 3> ideal =
-            geometry::ideal_cbeta(residue.name, n_xyz, ca_xyz, geometry::coordinates(mol, carbon));
-        const double deviation = geometry::point_distance(cb_xyz, ideal);
+        const std::array<double, 3> n_xyz = MolHealth::geometry::coordinates(mol, nitrogen);
+        const std::array<double, 3> ca_xyz = MolHealth::geometry::coordinates(mol, alpha);
+        const std::array<double, 3> cb_xyz = MolHealth::geometry::coordinates(mol, beta);
+        const std::array<double, 3> ideal = geometry::ideal_cbeta(
+            residue.name, n_xyz, ca_xyz, MolHealth::geometry::coordinates(mol, carbon));
+        const double deviation = MolHealth::geometry::point_distance(cb_xyz, ideal);
         // Non-finite coordinates, or coincident or collinear N, CA, and C,
         // make the deviation NaN: skip it like a missing atom rather than
         // count a residue that was never measured.
@@ -74,9 +76,9 @@ AssessmentResult CbetaDeviationAssessment::Assess(const StructureContext& ctx) c
         // With CB on the line through CA and the ideal point (CB on top of CA,
         // say) the dihedral is undefined: report the deviation without it
         // rather than a value made of rounding noise.
-        if (geometry::torsion_defined(n_xyz, ca_xyz, ideal, cb_xyz)) {
+        if (MolHealth::geometry::torsion_defined(n_xyz, ca_xyz, ideal, cb_xyz)) {
             finding.details = {
-                {"dihedral", geometry::torsion_degrees(n_xyz, ca_xyz, ideal, cb_xyz)}};
+                {"dihedral", MolHealth::geometry::torsion_degrees(n_xyz, ca_xyz, ideal, cb_xyz)}};
         }
         finding.message = residue_label(finding.atoms[0]) + " CB deviates " +
                           format_fixed(deviation, 3) + " A from its ideal position";
@@ -99,4 +101,4 @@ AssessmentResult CbetaDeviationAssessment::Assess(const StructureContext& ctx) c
     return result;
 }
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth

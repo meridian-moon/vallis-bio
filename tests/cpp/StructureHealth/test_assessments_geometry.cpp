@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "oehealth/assessments/bond_angles.h"
-#include "oehealth/assessments/bond_lengths.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/assessments/bond_angles.h"
+#include "vallis/bio/StructureHealth/assessments/bond_lengths.h"
 
 #include <array>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
@@ -313,4 +313,4 @@ TEST(GeometryAssessments, NoMeasurableTermIsNotApplicable) {
     }
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

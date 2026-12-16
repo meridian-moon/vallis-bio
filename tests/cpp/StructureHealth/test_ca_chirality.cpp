@@ -1,13 +1,13 @@
 #include <gtest/gtest.h>
 
-#include "oehealth/assessments/ca_chirality.h"
-#include "oehealth/context.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/assessments/ca_chirality.h"
+#include "vallis/chem/MolHealth/context.h"
 
 #include <cmath>
 #include <string>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 TEST(CaChiralityAssessment, Name) {
     const CaChiralityAssessment assessment;
@@ -116,4 +116,4 @@ TEST(CaChiralityAssessment, NoMeasurableCandidateIsNotApplicable) {
     EXPECT_EQ(metric(result, "n_inverted"), 0.0);
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

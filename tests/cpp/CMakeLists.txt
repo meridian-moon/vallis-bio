@@ -8,15 +8,6 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(googletest)
 
-add_executable(vallisbio_tests
-    test_vallisbio.cpp
-)
-
-target_link_libraries(vallisbio_tests
-    PRIVATE
-        vallisbio
-        GTest::gtest_main
-)
-
 include(GoogleTest)
-gtest_discover_tests(vallisbio_tests)
+
+add_subdirectory(StructureHealth)

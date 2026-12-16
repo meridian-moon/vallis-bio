@@ -1,7 +1,8 @@
-#include "oehealth/assessments/ramachandran.h"
+#include "vallis/bio/StructureHealth/assessments/ramachandran.h"
 
-#include "common.h"
-#include "geometry/measure.h"
+#include "vallis/bio/StructureHealth/detail/peptide.h"
+#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <oebio.h>
 
@@ -9,7 +10,9 @@
 #include <cmath>
 #include <utility>
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
+
+using namespace Vallis::MolHealth;
 
 namespace {
 
@@ -41,19 +44,19 @@ bool backbone_torsions_defined(const StructureContext& ctx, std::size_t i) {
         return true;
     }
     const OEChem::OEMolBase& mol = ctx.GetMolecule();
-    const auto n_xyz = geometry::coordinates(mol, nitrogen);
-    const auto ca_xyz = geometry::coordinates(mol, alpha);
-    const auto c_xyz = geometry::coordinates(mol, carbon);
+    const auto n_xyz = MolHealth::geometry::coordinates(mol, nitrogen);
+    const auto ca_xyz = MolHealth::geometry::coordinates(mol, alpha);
+    const auto c_xyz = MolHealth::geometry::coordinates(mol, carbon);
     // peptide_predecessor and peptide_successor guarantee C(h) and N(j) exist.
-    if (const auto h = geometry::peptide_predecessor(ctx, i)) {
-        const auto prev_c = geometry::coordinates(mol, residues[*h].FindAtom("C"));
-        if (!geometry::torsion_defined(prev_c, n_xyz, ca_xyz, c_xyz)) {
+    if (const auto h = peptide_predecessor(ctx, i)) {
+        const auto prev_c = MolHealth::geometry::coordinates(mol, residues[*h].FindAtom("C"));
+        if (!MolHealth::geometry::torsion_defined(prev_c, n_xyz, ca_xyz, c_xyz)) {
             return false;
         }
     }
-    if (const auto j = geometry::peptide_successor(ctx, i)) {
-        const auto next_n = geometry::coordinates(mol, residues[*j].FindAtom("N"));
-        if (!geometry::torsion_defined(n_xyz, ca_xyz, c_xyz, next_n)) {
+    if (const auto j = peptide_successor(ctx, i)) {
+        const auto next_n = MolHealth::geometry::coordinates(mol, residues[*j].FindAtom("N"));
+        if (!MolHealth::geometry::torsion_defined(n_xyz, ca_xyz, c_xyz, next_n)) {
             return false;
         }
     }
@@ -62,8 +65,8 @@ bool backbone_torsions_defined(const StructureContext& ctx, std::size_t i) {
         for (OESystem::OEIter<const OEChem::OEAtomBase> bonded = nitrogen->GetAtoms(); bonded;
              ++bonded) {
             if (trimmed_atom_name(bonded) == "C" && belongs_to(previous, bonded) &&
-                !geometry::torsion_defined(geometry::coordinates(mol, bonded), n_xyz, ca_xyz,
-                                           c_xyz)) {
+                !MolHealth::geometry::torsion_defined(MolHealth::geometry::coordinates(mol, bonded),
+                                                      n_xyz, ca_xyz, c_xyz)) {
                 return false;
             }
         }
@@ -73,8 +76,8 @@ bool backbone_torsions_defined(const StructureContext& ctx, std::size_t i) {
         for (OESystem::OEIter<const OEChem::OEAtomBase> bonded = carbon->GetAtoms(); bonded;
              ++bonded) {
             if (trimmed_atom_name(bonded) == "N" && belongs_to(next, bonded) &&
-                !geometry::torsion_defined(n_xyz, ca_xyz, c_xyz,
-                                           geometry::coordinates(mol, bonded))) {
+                !MolHealth::geometry::torsion_defined(
+                    n_xyz, ca_xyz, c_xyz, MolHealth::geometry::coordinates(mol, bonded))) {
                 return false;
             }
         }
@@ -174,4 +177,4 @@ AssessmentResult RamachandranAssessment::Assess(const StructureContext& ctx) con
     return result;
 }
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth

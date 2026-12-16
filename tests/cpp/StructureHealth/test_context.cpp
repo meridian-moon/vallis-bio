@@ -1,15 +1,16 @@
 #include <gtest/gtest.h>
 
-#include "common.h"
-#include "geometry/measure.h"
-#include "oehealth/context.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/detail/peptide.h"
+#include "vallis/chem/MolHealth/context.h"
+#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <cmath>
 #include <string>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
@@ -18,7 +19,7 @@ constexpr double DEGREES_PER_RADIAN = 180.0 / 3.14159265358979323846;
 std::size_t count_peptide_links(const StructureContext& ctx) {
     std::size_t links = 0;
     for (std::size_t i = 0; i < ctx.GetResidues().size(); ++i) {
-        if (geometry::peptide_successor(ctx, i)) {
+        if (peptide_successor(ctx, i)) {
             ++links;
         }
     }
@@ -96,7 +97,7 @@ TEST(StructureContext, KeepsExtendedChainIds) {
     EXPECT_EQ(ctx.GetResidues()[1].chain_id, "AB");
     EXPECT_EQ(make_atom_ref(second[0]).chain_id, "AB");
     // C(1)-N(2) is 1.3 A, but the residues are in different chains.
-    EXPECT_FALSE(geometry::peptide_successor(ctx, 0));
+    EXPECT_FALSE(peptide_successor(ctx, 0));
 }
 
 TEST(StructureContext, EmptyMoleculeHasNoResidues) {
@@ -111,10 +112,10 @@ TEST(PeptideLinks, CrambinHas45) {
     read_crambin(mol);
     const StructureContext ctx(mol);
     EXPECT_EQ(count_peptide_links(ctx), 45U);
-    EXPECT_EQ(geometry::peptide_successor(ctx, 0), std::optional<std::size_t>(1));
-    EXPECT_FALSE(geometry::peptide_successor(ctx, 45));
-    EXPECT_EQ(geometry::peptide_predecessor(ctx, 1), std::optional<std::size_t>(0));
-    EXPECT_FALSE(geometry::peptide_predecessor(ctx, 0));
+    EXPECT_EQ(peptide_successor(ctx, 0), std::optional<std::size_t>(1));
+    EXPECT_FALSE(peptide_successor(ctx, 45));
+    EXPECT_EQ(peptide_predecessor(ctx, 1), std::optional<std::size_t>(0));
+    EXPECT_FALSE(peptide_predecessor(ctx, 0));
 }
 
 TEST(PeptideLinks, DeletingNitrogenBreaksTheLink) {
@@ -123,8 +124,8 @@ TEST(PeptideLinks, DeletingNitrogenBreaksTheLink) {
     mol.DeleteAtom(find_atom(mol, 10, "N"));
     const StructureContext ctx(mol);
     // Residue 9 is at index 8 and residue 10 at index 9.
-    EXPECT_FALSE(geometry::peptide_successor(ctx, 8));
-    EXPECT_FALSE(geometry::peptide_predecessor(ctx, 9));
+    EXPECT_FALSE(peptide_successor(ctx, 8));
+    EXPECT_FALSE(peptide_predecessor(ctx, 9));
     EXPECT_EQ(count_peptide_links(ctx), 44U);
 }
 
@@ -135,10 +136,11 @@ TEST(Measure, MatchesOpenEyeGeometry) {
     const OEChem::OEAtomBase* n10 = find_atom(mol, 10, "N");
     const OEChem::OEAtomBase* ca10 = find_atom(mol, 10, "CA");
     const OEChem::OEAtomBase* c10 = find_atom(mol, 10, "C");
-    EXPECT_NEAR(geometry::distance(mol, n10, ca10), OEChem::OEGetDistance(mol, n10, ca10), 1e-5);
-    EXPECT_NEAR(geometry::angle_degrees(mol, n10, ca10, c10),
+    EXPECT_NEAR(MolHealth::geometry::distance(mol, n10, ca10),
+                OEChem::OEGetDistance(mol, n10, ca10), 1e-5);
+    EXPECT_NEAR(MolHealth::geometry::angle_degrees(mol, n10, ca10, c10),
                 OEChem::OEGetAngle(mol, n10, ca10, c10) * DEGREES_PER_RADIAN, 1e-3);
-    EXPECT_NEAR(geometry::torsion_degrees(mol, c9, n10, ca10, c10),
+    EXPECT_NEAR(MolHealth::geometry::torsion_degrees(mol, c9, n10, ca10, c10),
                 OEChem::OEGetTorsion(mol, c9, n10, ca10, c10) * DEGREES_PER_RADIAN, 1e-3);
 }
 
@@ -148,7 +150,7 @@ TEST(Measure, UsesDoublePrecisionCoordinates) {
     const OEChem::OEAtomBase* a = add_atom(mol, OEChem::OEElemNo::C, "CA", "ALA", 1, 0.0, 0.0, 0.0);
     const OEChem::OEAtomBase* b =
         add_atom(mol, OEChem::OEElemNo::C, "CB", "ALA", 1, length, 0.0, 0.0);
-    EXPECT_DOUBLE_EQ(geometry::distance(mol, a, b), length);
+    EXPECT_DOUBLE_EQ(MolHealth::geometry::distance(mol, a, b), length);
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

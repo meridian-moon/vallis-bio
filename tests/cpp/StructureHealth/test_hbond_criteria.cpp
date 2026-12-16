@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
@@ -349,4 +349,4 @@ TEST(HBondCriteria, MetalsSatisfyAcceptorsWithinTheirDistance) {
     EXPECT_FALSE(hbond::metal_satisfies(mol, o, type, zn, 2.8));
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

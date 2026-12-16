@@ -175,11 +175,6 @@ docs/cpp-api/
 .pybuilder/
 target/
 
-# SWIG generated
-python/vallisbio/vallisbio.py
-python/vallisbio/_vallisbio.so
-python/vallisbio/_build_info.py
-
 # IDE
 .vscode/
 .idea/

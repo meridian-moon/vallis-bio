@@ -10,14 +10,17 @@
 
 #include "data/protor_radii.h"
 
-#include "common.h"
+#include "vallis/chem/MolHealth/detail/common.h"
 
 #include <algorithm>
 #include <array>
 #include <cstring>
 #include <utility>
 
-namespace OEHEALTH::data {
+namespace Vallis::StructureHealth::data {
+
+using namespace Vallis::MolHealth;
+
 namespace {
 
 // Radius for an element OEGetBondiVdWRadius has no value for.
@@ -244,4 +247,4 @@ double sasa_radius(const OEChem::OEAtomBase* atom) {
     return radius > 0.0 ? radius : FALLBACK_RADIUS;
 }
 
-} // namespace OEHEALTH::data
+} // namespace Vallis::StructureHealth::data

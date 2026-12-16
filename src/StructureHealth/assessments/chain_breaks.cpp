@@ -1,12 +1,15 @@
-#include "oehealth/assessments/chain_breaks.h"
+#include "vallis/bio/StructureHealth/assessments/chain_breaks.h"
 
-#include "common.h"
-#include "geometry/measure.h"
+#include "vallis/bio/StructureHealth/detail/peptide.h"
+#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <cmath>
 #include <utility>
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
+
+using namespace Vallis::MolHealth;
 
 ChainBreakAssessment::ChainBreakAssessment(const ChainBreakOptions& options) : options_(options) {
     validate_severity("chain_breaks finding_severity", options_.finding_severity);
@@ -42,7 +45,7 @@ AssessmentResult ChainBreakAssessment::Assess(const StructureContext& ctx) const
             continue;
         }
         ++n_with_atoms;
-        const double gap = geometry::distance(ctx.GetMolecule(), carbon, nitrogen);
+        const double gap = MolHealth::geometry::distance(ctx.GetMolecule(), carbon, nitrogen);
         // A non-finite distance (from non-finite coordinates) is not a
         // measurement: skip it like a missing atom rather than call it a break.
         // Such a pair is then neither linked nor broken.
@@ -53,7 +56,7 @@ AssessmentResult ChainBreakAssessment::Assess(const StructureContext& ctx) const
         // A plain comparison, without THRESHOLD_TOLERANCE, keeps this the exact
         // complement of peptide_successor for finite distances, so no pair is
         // both linked and broken.
-        if (gap < geometry::PEPTIDE_BOND_CUTOFF) {
+        if (gap < PEPTIDE_BOND_CUTOFF) {
             continue;
         }
         ++n_breaks;
@@ -85,4 +88,4 @@ AssessmentResult ChainBreakAssessment::Assess(const StructureContext& ctx) const
     return result;
 }
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth

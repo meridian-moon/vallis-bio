@@ -1,12 +1,12 @@
 #include <gtest/gtest.h>
 
-#include "oehealth/assessments/peptide_omega.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/assessments/peptide_omega.h"
 
 #include <cmath>
 #include <string>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
@@ -193,4 +193,4 @@ TEST(PeptideOmegaAssessment, NoMeasurableCandidateIsNotApplicable) {
     EXPECT_EQ(metric(result, "n_twisted"), 0.0);
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

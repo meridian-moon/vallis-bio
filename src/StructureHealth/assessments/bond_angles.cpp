@@ -1,10 +1,12 @@
-#include "oehealth/assessments/bond_angles.h"
+#include "vallis/bio/StructureHealth/assessments/bond_angles.h"
 
 #include "assessments/geometry_outliers.h"
-#include "common.h"
 #include "geometry/targets.h"
+#include "vallis/chem/MolHealth/detail/common.h"
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
+
+using namespace Vallis::MolHealth;
 
 BondAngleAssessment::BondAngleAssessment(const BondAngleOptions& options) : options_(options) {
     validate_thresholds("bond angle", options_.warning_z, options_.error_z);
@@ -30,4 +32,4 @@ AssessmentResult BondAngleAssessment::Assess(const StructureContext& ctx) const 
     return assess_geometry_terms(ctx.GetMolecule(), geometry::collect_angle_terms(ctx), settings);
 }
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth

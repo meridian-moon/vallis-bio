@@ -1,9 +1,13 @@
-#ifndef OEHEALTH_DATA_ENGH_HUBER_2001_H
-#define OEHEALTH_DATA_ENGH_HUBER_2001_H
+#ifndef VALLIS_STRUCTUREHEALTH_DATA_ENGH_HUBER_2001_H
+#define VALLIS_STRUCTUREHEALTH_DATA_ENGH_HUBER_2001_H
 
-#include "data/row_span.h"
+#include "vallis/chem/MolHealth/detail/row_span.h"
 
-namespace OEHEALTH::data {
+namespace Vallis::StructureHealth::data {
+
+// The table view is shared with vallis-chem's Allen table; naming it here
+// keeps the generated table sources free of cross-repository qualifiers.
+using Vallis::MolHealth::data::RowSpan;
 
 /// \brief Which peptide or disulfide link row applies to a pair of residues.
 ///
@@ -66,6 +70,6 @@ RowSpan<LinkAngle> link_angles();
 /// \brief The ``_standard_geometry.version`` string of the source file.
 const char* source_version();
 
-} // namespace OEHEALTH::data
+} // namespace Vallis::StructureHealth::data
 
-#endif // OEHEALTH_DATA_ENGH_HUBER_2001_H
+#endif // VALLIS_STRUCTUREHEALTH_DATA_ENGH_HUBER_2001_H

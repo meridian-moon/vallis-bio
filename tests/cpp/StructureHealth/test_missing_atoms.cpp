@@ -1,13 +1,13 @@
 #include <gtest/gtest.h>
 
-#include "oehealth/assessments/missing_atoms.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/assessments/missing_atoms.h"
 
 #include <oebio.h>
 
 #include <stdexcept>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 TEST(MissingAtomAssessment, DefaultsAndName) {
     const MissingAtomAssessment assessment;
@@ -134,4 +134,4 @@ TEST(MissingAtomAssessment, EmptyMoleculeIsNotApplicable) {
     EXPECT_EQ(metric(result, "n_atoms_missing"), 0.0);
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

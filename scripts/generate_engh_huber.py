@@ -312,7 +312,7 @@ def render(
         "",
         "#include <array>",
         "",
-        "namespace OEHEALTH::data {",
+        "namespace Vallis::StructureHealth::data {",
         "namespace {",
         "",
     ]
@@ -333,7 +333,7 @@ def render(
         "",
         f"const char* source_version() {{ return {quote(version)}; }}",
         "",
-        "} // namespace OEHEALTH::data",
+        "} // namespace Vallis::StructureHealth::data",
         "",
     ]
     return "\n".join(lines)

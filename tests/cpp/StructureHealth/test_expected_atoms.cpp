@@ -1,15 +1,15 @@
 #include <gtest/gtest.h>
 
 #include "geometry/expected_atoms.h"
-#include "oehealth/context.h"
 #include "test_helpers.h"
+#include "vallis/chem/MolHealth/context.h"
 
 #include <algorithm>
 #include <map>
 #include <string>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 TEST(ExpectedAtoms, HeavyAtomCountsOfTheTwentyResidues) {
     const std::map<std::string, std::size_t> counts = {
@@ -51,4 +51,4 @@ TEST(ExpectedAtoms, EveryCrambinResidueMatchesItsList) {
     }
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

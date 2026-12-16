@@ -1,9 +1,9 @@
-#ifndef OEHEALTH_ASSESSMENTS_BOND_ANGLES_H
-#define OEHEALTH_ASSESSMENTS_BOND_ANGLES_H
+#ifndef VALLIS_STRUCTUREHEALTH_ASSESSMENTS_BOND_ANGLES_H
+#define VALLIS_STRUCTUREHEALTH_ASSESSMENTS_BOND_ANGLES_H
 
-#include "oehealth/assessment.h"
+#include "vallis/chem/MolHealth/assessment.h"
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
 
 /// \brief Thresholds on |Z| for bond angle outliers.
 struct BondAngleOptions {
@@ -17,7 +17,7 @@ struct BondAngleOptions {
 /// Z = (observed - ideal) / sigma, in degrees, for every intra-residue and
 /// peptide link angle. |Z| >= warning_z gives a WARNING finding and
 /// |Z| >= error_z an ERROR finding, code "bond_angle_outlier".
-class BondAngleAssessment : public Assessment {
+class BondAngleAssessment : public Vallis::MolHealth::Assessment {
 public:
     /// \throws std::invalid_argument for NaN, infinite, or negative
     ///         thresholds, or error_z < warning_z.
@@ -26,12 +26,13 @@ public:
     const BondAngleOptions& GetOptions() const;
     std::string GetName() const override;
     std::string GetDescription() const override;
-    AssessmentResult Assess(const StructureContext& ctx) const override;
+    Vallis::MolHealth::AssessmentResult Assess(
+        const Vallis::MolHealth::StructureContext& ctx) const override;
 
 private:
     BondAngleOptions options_;
 };
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth
 
-#endif // OEHEALTH_ASSESSMENTS_BOND_ANGLES_H
+#endif // VALLIS_STRUCTUREHEALTH_ASSESSMENTS_BOND_ANGLES_H

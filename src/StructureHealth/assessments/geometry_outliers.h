@@ -1,15 +1,15 @@
-#ifndef OEHEALTH_SRC_ASSESSMENTS_GEOMETRY_OUTLIERS_H
-#define OEHEALTH_SRC_ASSESSMENTS_GEOMETRY_OUTLIERS_H
+#ifndef VALLIS_STRUCTUREHEALTH_SRC_ASSESSMENTS_GEOMETRY_OUTLIERS_H
+#define VALLIS_STRUCTUREHEALTH_SRC_ASSESSMENTS_GEOMETRY_OUTLIERS_H
 
 #include "geometry/targets.h"
-#include "oehealth/result.h"
+#include "vallis/chem/MolHealth/result.h"
 
 #include <oechem.h>
 
 #include <string>
 #include <vector>
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
 
 /// \brief What differs between the bond length and bond angle assessments.
 struct GeometryOutlierSettings {
@@ -25,10 +25,10 @@ struct GeometryOutlierSettings {
 /// bond_lengths and bond_angles.
 ///
 /// Two-atom terms are measured as distances and three-atom terms as angles.
-AssessmentResult assess_geometry_terms(const OEChem::OEMolBase& mol,
-                                       const std::vector<geometry::GeometryTerm>& terms,
-                                       const GeometryOutlierSettings& settings);
+Vallis::MolHealth::AssessmentResult assess_geometry_terms(
+    const OEChem::OEMolBase& mol, const std::vector<geometry::GeometryTerm>& terms,
+    const GeometryOutlierSettings& settings);
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth
 
-#endif // OEHEALTH_SRC_ASSESSMENTS_GEOMETRY_OUTLIERS_H
+#endif // VALLIS_STRUCTUREHEALTH_SRC_ASSESSMENTS_GEOMETRY_OUTLIERS_H

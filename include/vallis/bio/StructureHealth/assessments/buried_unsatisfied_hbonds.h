@@ -1,10 +1,10 @@
-#ifndef OEHEALTH_ASSESSMENTS_BURIED_UNSATISFIED_HBONDS_H
-#define OEHEALTH_ASSESSMENTS_BURIED_UNSATISFIED_HBONDS_H
+#ifndef VALLIS_STRUCTUREHEALTH_ASSESSMENTS_BURIED_UNSATISFIED_HBONDS_H
+#define VALLIS_STRUCTUREHEALTH_ASSESSMENTS_BURIED_UNSATISFIED_HBONDS_H
 
-#include "oehealth/assessment.h"
-#include "oehealth/result.h"
+#include "vallis/chem/MolHealth/assessment.h"
+#include "vallis/chem/MolHealth/result.h"
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
 
 /// \brief Settings for BuriedUnsatisfiedHBondAssessment. Distances in
 ///        angstroms, areas in square angstroms, angles in degrees.
@@ -19,9 +19,9 @@ struct BuriedUnsatisfiedHBondOptions {
     double relaxed_min_hbond_angle = 60.0; ///< Angle limit of the relaxed criteria.
     double max_metal_distance = 2.8;       ///< A metal this close satisfies an acceptor.
     /// Severity when no hydrogen bond passes even the relaxed criteria.
-    Severity highly_unsatisfied_severity = Severity::WARNING;
+    Vallis::MolHealth::Severity highly_unsatisfied_severity = Vallis::MolHealth::Severity::WARNING;
     /// Severity when a hydrogen bond passes only the relaxed criteria.
-    Severity unsatisfied_severity = Severity::INFO;
+    Vallis::MolHealth::Severity unsatisfied_severity = Vallis::MolHealth::Severity::INFO;
 };
 
 /// \brief Reports buried polar atoms of standard residues that make no hydrogen bond.
@@ -35,7 +35,7 @@ struct BuriedUnsatisfiedHBondOptions {
 /// gives one finding: "buried_highly_unsatisfied" when no bond passes even the
 /// relaxed criteria, otherwise "buried_unsatisfied". Alternate locations are
 /// never mixed: each test runs in one conformer view.
-class BuriedUnsatisfiedHBondAssessment : public Assessment {
+class BuriedUnsatisfiedHBondAssessment : public Vallis::MolHealth::Assessment {
 public:
     /// \throws std::invalid_argument if a distance or radius is NaN, infinite,
     ///         zero, or negative; if max_buried_sasa is NaN, infinite, or
@@ -49,12 +49,13 @@ public:
     const BuriedUnsatisfiedHBondOptions& GetOptions() const;
     std::string GetName() const override;
     std::string GetDescription() const override;
-    AssessmentResult Assess(const StructureContext& ctx) const override;
+    Vallis::MolHealth::AssessmentResult Assess(
+        const Vallis::MolHealth::StructureContext& ctx) const override;
 
 private:
     BuriedUnsatisfiedHBondOptions options_;
 };
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth
 
-#endif // OEHEALTH_ASSESSMENTS_BURIED_UNSATISFIED_HBONDS_H
+#endif // VALLIS_STRUCTUREHEALTH_ASSESSMENTS_BURIED_UNSATISFIED_HBONDS_H

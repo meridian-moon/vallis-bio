@@ -1,12 +1,14 @@
-#include "oehealth/assessments/ca_chirality.h"
+#include "vallis/bio/StructureHealth/assessments/ca_chirality.h"
 
-#include "common.h"
-#include "geometry/measure.h"
+#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <cmath>
 #include <utility>
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
+
+using namespace Vallis::MolHealth;
 
 CaChiralityAssessment::CaChiralityAssessment() = default;
 
@@ -36,7 +38,7 @@ AssessmentResult CaChiralityAssessment::Assess(const StructureContext& ctx) cons
         }
         ++n_with_atoms;
         const double volume =
-            geometry::chiral_volume(ctx.GetMolecule(), alpha, nitrogen, carbon, beta);
+            MolHealth::geometry::chiral_volume(ctx.GetMolecule(), alpha, nitrogen, carbon, beta);
         // A non-finite volume (from non-finite coordinates) is not a
         // measurement: skip it like a missing atom rather than call it inverted.
         if (!std::isfinite(volume)) {
@@ -80,4 +82,4 @@ AssessmentResult CaChiralityAssessment::Assess(const StructureContext& ctx) cons
     return result;
 }
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth

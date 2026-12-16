@@ -1,12 +1,15 @@
-#include "oehealth/assessments/peptide_omega.h"
+#include "vallis/bio/StructureHealth/assessments/peptide_omega.h"
 
-#include "common.h"
-#include "geometry/measure.h"
+#include "vallis/bio/StructureHealth/detail/peptide.h"
+#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <cmath>
 #include <utility>
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
+
+using namespace Vallis::MolHealth;
 
 namespace {
 
@@ -36,7 +39,7 @@ AssessmentResult PeptideOmegaAssessment::Assess(const StructureContext& ctx) con
     std::size_t n_cis_general = 0;
     std::size_t n_twisted = 0;
     for (std::size_t i = 0; i < residues.size(); ++i) {
-        const auto j = geometry::peptide_successor(ctx, i);
+        const auto j = peptide_successor(ctx, i);
         if (!j) {
             continue;
         }
@@ -51,17 +54,17 @@ AssessmentResult PeptideOmegaAssessment::Assess(const StructureContext& ctx) con
         const OEChem::OEAtomBase* carbon = first.FindAtom("C");
         const OEChem::OEAtomBase* nitrogen = second.FindAtom("N");
         const auto& mol = ctx.GetMolecule();
-        const auto p1 = geometry::coordinates(mol, alpha_i);
-        const auto p2 = geometry::coordinates(mol, carbon);
-        const auto p3 = geometry::coordinates(mol, nitrogen);
-        const auto p4 = geometry::coordinates(mol, alpha_j);
+        const auto p1 = MolHealth::geometry::coordinates(mol, alpha_i);
+        const auto p2 = MolHealth::geometry::coordinates(mol, carbon);
+        const auto p3 = MolHealth::geometry::coordinates(mol, nitrogen);
+        const auto p4 = MolHealth::geometry::coordinates(mol, alpha_j);
         // An undefined omega is not a measurement: skip it like a missing CA
         // rather than let NaN or atan2(0, 0) read as cis.
-        if (!geometry::torsion_defined(p1, p2, p3, p4)) {
+        if (!MolHealth::geometry::torsion_defined(p1, p2, p3, p4)) {
             continue;
         }
         ++n_peptides;
-        const double omega = geometry::torsion_degrees(p1, p2, p3, p4);
+        const double omega = MolHealth::geometry::torsion_degrees(p1, p2, p3, p4);
         const double magnitude = std::fabs(omega);
         // Twisted includes both limits, within THRESHOLD_TOLERANCE as the other
         // checks' inclusive thresholds do: cis is strictly under 30 degrees and
@@ -116,4 +119,4 @@ AssessmentResult PeptideOmegaAssessment::Assess(const StructureContext& ctx) con
     return result;
 }
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth

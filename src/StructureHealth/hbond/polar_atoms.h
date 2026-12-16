@@ -1,5 +1,5 @@
-#ifndef OEHEALTH_SRC_HBOND_POLAR_ATOMS_H
-#define OEHEALTH_SRC_HBOND_POLAR_ATOMS_H
+#ifndef VALLIS_STRUCTUREHEALTH_SRC_HBOND_POLAR_ATOMS_H
+#define VALLIS_STRUCTUREHEALTH_SRC_HBOND_POLAR_ATOMS_H
 
 #include <oechem.h>
 
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace OEHEALTH::hbond {
+namespace Vallis::StructureHealth::hbond {
 
 /// \brief Hydrogen-bond roles as bit flags.
 enum Role : unsigned { NO_ROLE = 0U, DONOR = 1U, ACCEPTOR = 2U, DONOR_AND_ACCEPTOR = 3U };
@@ -92,6 +92,6 @@ std::vector<std::array<double, 3>> donor_hydrogens(const OEChem::OEMolBase& mol,
                                                    const PolarType& type, char view,
                                                    const std::array<double, 3>& acceptor);
 
-} // namespace OEHEALTH::hbond
+} // namespace Vallis::StructureHealth::hbond
 
-#endif // OEHEALTH_SRC_HBOND_POLAR_ATOMS_H
+#endif // VALLIS_STRUCTUREHEALTH_SRC_HBOND_POLAR_ATOMS_H

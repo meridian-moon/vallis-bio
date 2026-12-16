@@ -1,9 +1,9 @@
-#ifndef OEHEALTH_ASSESSMENTS_BOND_LENGTHS_H
-#define OEHEALTH_ASSESSMENTS_BOND_LENGTHS_H
+#ifndef VALLIS_STRUCTUREHEALTH_ASSESSMENTS_BOND_LENGTHS_H
+#define VALLIS_STRUCTUREHEALTH_ASSESSMENTS_BOND_LENGTHS_H
 
-#include "oehealth/assessment.h"
+#include "vallis/chem/MolHealth/assessment.h"
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
 
 /// \brief Thresholds on |Z| for bond length outliers.
 struct BondLengthOptions {
@@ -17,7 +17,7 @@ struct BondLengthOptions {
 /// Z = (observed - ideal) / sigma for every intra-residue, peptide link,
 /// and disulfide bond. |Z| >= warning_z gives a WARNING finding and
 /// |Z| >= error_z an ERROR finding, code "bond_length_outlier".
-class BondLengthAssessment : public Assessment {
+class BondLengthAssessment : public Vallis::MolHealth::Assessment {
 public:
     /// \throws std::invalid_argument for NaN, infinite, or negative
     ///         thresholds, or error_z < warning_z.
@@ -26,12 +26,13 @@ public:
     const BondLengthOptions& GetOptions() const;
     std::string GetName() const override;
     std::string GetDescription() const override;
-    AssessmentResult Assess(const StructureContext& ctx) const override;
+    Vallis::MolHealth::AssessmentResult Assess(
+        const Vallis::MolHealth::StructureContext& ctx) const override;
 
 private:
     BondLengthOptions options_;
 };
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth
 
-#endif // OEHEALTH_ASSESSMENTS_BOND_LENGTHS_H
+#endif // VALLIS_STRUCTUREHEALTH_ASSESSMENTS_BOND_LENGTHS_H

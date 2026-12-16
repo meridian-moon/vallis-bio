@@ -1,7 +1,7 @@
-#ifndef OEHEALTH_TESTS_TEST_HELPERS_H
-#define OEHEALTH_TESTS_TEST_HELPERS_H
+#ifndef VALLIS_STRUCTUREHEALTH_TESTS_TEST_HELPERS_H
+#define VALLIS_STRUCTUREHEALTH_TESTS_TEST_HELPERS_H
 
-#include "oehealth/result.h"
+#include "vallis/chem/MolHealth/result.h"
 
 #include <oechem.h>
 
@@ -11,11 +11,16 @@
 #include <string>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
+
+// The protein checks are tested through the framework's result types, and
+// every test file includes this header, so the framework names are visible
+// unqualified here as they were in oehealth's single namespace.
+using namespace Vallis::MolHealth;
 
 /// Read tests/data/1crn.pdb (crambin) with OpenEye's default PDB reader.
 inline void read_crambin(OEChem::OEMolBase& mol) {
-    const std::string path = std::string(OEHEALTH_TEST_DATA_DIR) + "/1crn.pdb";
+    const std::string path = std::string(VALLIS_STRUCTUREHEALTH_TEST_DATA_DIR) + "/1crn.pdb";
     OEChem::oemolistream stream;
     if (!stream.open(path) || !OEChem::OEReadMolecule(stream, mol)) {
         throw std::runtime_error("cannot read " + path);
@@ -24,7 +29,7 @@ inline void read_crambin(OEChem::OEMolBase& mol) {
 
 /// Read a file from tests/data; OEChem picks the format from the extension.
 inline void read_test_molecule(OEChem::OEMolBase& mol, const std::string& file_name) {
-    const std::string path = std::string(OEHEALTH_TEST_DATA_DIR) + "/" + file_name;
+    const std::string path = std::string(VALLIS_STRUCTUREHEALTH_TEST_DATA_DIR) + "/" + file_name;
     OEChem::oemolistream stream;
     if (!stream.open(path) || !OEChem::OEReadMolecule(stream, mol)) {
         throw std::runtime_error("cannot read " + path);
@@ -198,6 +203,6 @@ inline std::vector<AtomRole> roles_of(const Finding& finding) {
     return roles;
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test
 
-#endif // OEHEALTH_TESTS_TEST_HELPERS_H
+#endif // VALLIS_STRUCTUREHEALTH_TESTS_TEST_HELPERS_H

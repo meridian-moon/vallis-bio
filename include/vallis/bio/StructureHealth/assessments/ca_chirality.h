@@ -1,9 +1,9 @@
-#ifndef OEHEALTH_ASSESSMENTS_CA_CHIRALITY_H
-#define OEHEALTH_ASSESSMENTS_CA_CHIRALITY_H
+#ifndef VALLIS_STRUCTUREHEALTH_ASSESSMENTS_CA_CHIRALITY_H
+#define VALLIS_STRUCTUREHEALTH_ASSESSMENTS_CA_CHIRALITY_H
 
-#include "oehealth/assessment.h"
+#include "vallis/chem/MolHealth/assessment.h"
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
 
 /// \brief Reports CA atoms of standard amino acids modeled in the D form.
 ///
@@ -12,15 +12,16 @@ namespace OEHEALTH {
 /// the L form. A residue whose volume is not finite (non-finite coordinates)
 /// is skipped and not counted. A negative V is an ERROR finding, code
 /// "ca_chirality_inverted".
-class CaChiralityAssessment : public Assessment {
+class CaChiralityAssessment : public Vallis::MolHealth::Assessment {
 public:
     CaChiralityAssessment();
 
     std::string GetName() const override;
     std::string GetDescription() const override;
-    AssessmentResult Assess(const StructureContext& ctx) const override;
+    Vallis::MolHealth::AssessmentResult Assess(
+        const Vallis::MolHealth::StructureContext& ctx) const override;
 };
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth
 
-#endif // OEHEALTH_ASSESSMENTS_CA_CHIRALITY_H
+#endif // VALLIS_STRUCTUREHEALTH_ASSESSMENTS_CA_CHIRALITY_H

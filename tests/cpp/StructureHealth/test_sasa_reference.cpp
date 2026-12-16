@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
 #include "data/protor_radii.h"
-#include "geometry/sasa.h"
 #include "test_helpers.h"
+#include "vallis/chem/MolHealth/detail/sasa.h"
 
 #include <algorithm>
 #include <array>
@@ -15,11 +15,11 @@
 #include <utility>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
-using geometry::SasaSphere;
+using MolHealth::geometry::SasaSphere;
 
 /// Split one CSV line on commas; the reference files never quote fields.
 std::vector<std::string> split_csv(const std::string& line) {
@@ -37,7 +37,7 @@ std::vector<std::string> split_csv(const std::string& line) {
 
 /// Data rows of a tests/data CSV, without its # comments and header line.
 std::vector<std::vector<std::string>> read_csv(const std::string& file_name) {
-    std::ifstream file(std::string(OEHEALTH_TEST_DATA_DIR) + "/" + file_name);
+    std::ifstream file(std::string(VALLIS_STRUCTUREHEALTH_TEST_DATA_DIR) + "/" + file_name);
     std::vector<std::vector<std::string>> rows;
     std::string line;
     bool header = true;
@@ -106,7 +106,8 @@ void expect_matches_freesasa(const std::string& pdb) {
     }
     ASSERT_EQ(targets.size(), reference.size()) << pdb;
 
-    const std::vector<double> areas = geometry::solvent_accessible_areas(spheres, targets, 1.4);
+    const std::vector<double> areas =
+        MolHealth::geometry::solvent_accessible_areas(spheres, targets, 1.4);
     double ours = 0.0;
     double theirs = 0.0;
     for (std::size_t t = 0; t < targets.size(); ++t) {
@@ -172,4 +173,4 @@ TEST(SasaReference, CrambinMatchesFreesasa) { expect_matches_freesasa("1crn.pdb"
 
 TEST(SasaReference, MyoglobinMatchesFreesasa) { expect_matches_freesasa("1A6M.pdb"); }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

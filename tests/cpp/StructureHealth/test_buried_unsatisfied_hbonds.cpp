@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "common.h"
-#include "oehealth/assessments/buried_unsatisfied_hbonds.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/assessments/buried_unsatisfied_hbonds.h"
+#include "vallis/chem/MolHealth/detail/common.h"
 
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
@@ -453,7 +453,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, MyoglobinPinnedWithAndWithoutWaters) {
 TEST(BuriedUnsatisfiedHBondAssessment, MyoglobinWithAlternateLocations) {
     OEChem::OEGraphMol mol;
     OEChem::oemolistream stream;
-    ASSERT_TRUE(stream.open(std::string(OEHEALTH_TEST_DATA_DIR) + "/1A6M.pdb"));
+    ASSERT_TRUE(stream.open(std::string(VALLIS_STRUCTUREHEALTH_TEST_DATA_DIR) + "/1A6M.pdb"));
     stream.SetFlavor(OEChem::OEFormat::PDB, OEChem::OEIFlavor::Generic::Default |
                                                 OEChem::OEIFlavor::PDB::Default |
                                                 OEChem::OEIFlavor::PDB::ALTLOC);
@@ -487,4 +487,4 @@ TEST(BuriedUnsatisfiedHBondAssessment, AntibodyPinnedWithAndWithoutHydrogens) {
     expect_counts_match_findings(without_hydrogens);
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

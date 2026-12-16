@@ -1,5 +1,5 @@
-#ifndef OEHEALTH_SRC_HBOND_CRITERIA_H
-#define OEHEALTH_SRC_HBOND_CRITERIA_H
+#ifndef VALLIS_STRUCTUREHEALTH_SRC_HBOND_CRITERIA_H
+#define VALLIS_STRUCTUREHEALTH_SRC_HBOND_CRITERIA_H
 
 #include "hbond/polar_atoms.h"
 
@@ -7,7 +7,7 @@
 
 #include <vector>
 
-namespace OEHEALTH::hbond {
+namespace Vallis::StructureHealth::hbond {
 
 /// \brief One set of hydrogen-bond limits: H...A at most, every angle at least (degrees).
 struct HBondLimits {
@@ -55,6 +55,6 @@ bool metal_satisfies(const OEChem::OEMolBase& mol, const OEChem::OEAtomBase* acc
                      const PolarType& acceptor_type, const OEChem::OEAtomBase* metal,
                      double max_distance);
 
-} // namespace OEHEALTH::hbond
+} // namespace Vallis::StructureHealth::hbond
 
-#endif // OEHEALTH_SRC_HBOND_CRITERIA_H
+#endif // VALLIS_STRUCTUREHEALTH_SRC_HBOND_CRITERIA_H

@@ -1,10 +1,10 @@
-#ifndef OEHEALTH_SRC_GEOMETRY_EXPECTED_ATOMS_H
-#define OEHEALTH_SRC_GEOMETRY_EXPECTED_ATOMS_H
+#ifndef VALLIS_STRUCTUREHEALTH_SRC_GEOMETRY_EXPECTED_ATOMS_H
+#define VALLIS_STRUCTUREHEALTH_SRC_GEOMETRY_EXPECTED_ATOMS_H
 
 #include <string>
 #include <vector>
 
-namespace OEHEALTH::geometry {
+namespace Vallis::StructureHealth::geometry {
 
 /// \brief The heavy atoms a standard amino-acid residue should have, without OXT.
 ///
@@ -16,6 +16,6 @@ namespace OEHEALTH::geometry {
 /// \returns An empty list for a name that is not one of the 20 standard residues.
 const std::vector<std::string>& expected_heavy_atoms(const std::string& residue_name);
 
-} // namespace OEHEALTH::geometry
+} // namespace Vallis::StructureHealth::geometry
 
-#endif // OEHEALTH_SRC_GEOMETRY_EXPECTED_ATOMS_H
+#endif // VALLIS_STRUCTUREHEALTH_SRC_GEOMETRY_EXPECTED_ATOMS_H

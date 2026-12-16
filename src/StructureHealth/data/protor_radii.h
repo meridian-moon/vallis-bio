@@ -1,14 +1,18 @@
-#ifndef OEHEALTH_DATA_PROTOR_RADII_H
-#define OEHEALTH_DATA_PROTOR_RADII_H
+#ifndef VALLIS_STRUCTUREHEALTH_DATA_PROTOR_RADII_H
+#define VALLIS_STRUCTUREHEALTH_DATA_PROTOR_RADII_H
 
-#include "data/row_span.h"
+#include "vallis/chem/MolHealth/detail/row_span.h"
 
 #include <oechem.h>
 
 #include <optional>
 #include <string>
 
-namespace OEHEALTH::data {
+namespace Vallis::StructureHealth::data {
+
+// The table view is shared with vallis-chem's Allen table; naming it here
+// keeps the generated table sources free of cross-repository qualifiers.
+using Vallis::MolHealth::data::RowSpan;
 
 /// \brief One ProtOr united-atom radius (Tsai et al., 1999), in angstroms.
 struct ProtorRadius {
@@ -31,6 +35,6 @@ std::optional<double> protor_radius(const std::string& residue, const std::strin
 /// Residue and atom names are trimmed before the ProtOr lookup.
 double sasa_radius(const OEChem::OEAtomBase* atom);
 
-} // namespace OEHEALTH::data
+} // namespace Vallis::StructureHealth::data
 
-#endif // OEHEALTH_DATA_PROTOR_RADII_H
+#endif // VALLIS_STRUCTUREHEALTH_DATA_PROTOR_RADII_H

@@ -1,8 +1,9 @@
 #include <gtest/gtest.h>
 
-#include "geometry/measure.h"
 #include "geometry/targets.h"
 #include "test_helpers.h"
+#include "vallis/bio/StructureHealth/detail/peptide.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <array>
 #include <limits>
@@ -10,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace OEHEALTH::test {
+namespace Vallis::StructureHealth::test {
 
 namespace {
 
@@ -151,7 +152,7 @@ TEST(Targets, ProlineIsTransWhenOmegaIsUndefined) {
     // omega test runs and must not read the undefined torsion as cis.
     set_coords(mol, find_atom(mol, 41, "N"), coords(mol, find_atom(mol, 40, "C")));
     const StructureContext ctx(mol);
-    ASSERT_TRUE(geometry::peptide_predecessor(ctx, index_of(41)).has_value());
+    ASSERT_TRUE(peptide_predecessor(ctx, index_of(41)).has_value());
     EXPECT_FALSE(geometry::preceding_peptide_is_cis(ctx, index_of(41)));
     EXPECT_EQ(geometry::residue_variant(ctx, index_of(41)), "trans");
 }
@@ -388,7 +389,7 @@ TEST(Measure, TorsionOfPlanarTransIsPositive180) {
     const auto* b = add_atom(mol, OEChem::OEElemNo::C, "C2", "UNK", 1, 0.0, 0.0, 0.0);
     const auto* c = add_atom(mol, OEChem::OEElemNo::C, "C3", "UNK", 1, 1.5, 0.0, 0.0);
     const auto* d = add_atom(mol, OEChem::OEElemNo::C, "C4", "UNK", 1, 2.5, -1.0, 0.0);
-    EXPECT_EQ(geometry::torsion_degrees(mol, a, b, c, d), 180.0);
+    EXPECT_EQ(MolHealth::geometry::torsion_degrees(mol, a, b, c, d), 180.0);
 }
 
 TEST(Targets, ProlineWithoutPredecessorHasNoCNCDTerm) {
@@ -407,4 +408,4 @@ TEST(Targets, ProlineWithoutPredecessorHasNoCNCDTerm) {
     EXPECT_EQ(count_c_n_cd_terms(geometry::collect_angle_terms(ctx)), 4U);
 }
 
-} // namespace OEHEALTH::test
+} // namespace Vallis::StructureHealth::test

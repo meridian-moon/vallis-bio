@@ -1,13 +1,15 @@
 #include "hbond/polar_atoms.h"
 
-#include "common.h"
-#include "geometry/measure.h"
+#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <array>
 #include <cmath>
 #include <cstring>
 
-namespace OEHEALTH::hbond {
+namespace Vallis::StructureHealth::hbond {
+
+using namespace Vallis::MolHealth;
 
 namespace {
 
@@ -112,7 +114,7 @@ std::optional<Vec> position_in_view(const OEChem::OEMolBase& mol,
         if (!available_in_view(atom, view)) {
             continue;
         }
-        const Vec xyz = geometry::coordinates(mol, atom);
+        const Vec xyz = MolHealth::geometry::coordinates(mol, atom);
         if (is_finite(xyz)) {
             return xyz;
         }
@@ -337,7 +339,8 @@ std::vector<const OEChem::OEAtomBase*> explicit_hydrogens(const OEChem::OEMolBas
                                                           char view) {
     std::vector<const OEChem::OEAtomBase*> found;
     for (const OEChem::OEAtomBase* hydrogen : bonded_hydrogens(donor)) {
-        if (available_in_view(hydrogen, view) && is_finite(geometry::coordinates(mol, hydrogen))) {
+        if (available_in_view(hydrogen, view) &&
+            is_finite(MolHealth::geometry::coordinates(mol, hydrogen))) {
             found.push_back(hydrogen);
         }
     }
@@ -346,7 +349,7 @@ std::vector<const OEChem::OEAtomBase*> explicit_hydrogens(const OEChem::OEMolBas
 
 std::vector<Vec> calculated_hydrogens(const OEChem::OEMolBase& mol, const OEChem::OEAtomBase* donor,
                                       const PolarType& type, char view, const Vec& acceptor) {
-    const Vec d = geometry::coordinates(mol, donor);
+    const Vec d = MolHealth::geometry::coordinates(mol, donor);
     if (type.placement == Placement::FIXED_ONE) {
         const auto x1 = position_in_view(mol, bonded_named(donor, type.first_name), view);
         const auto x2 = position_in_view(mol, bonded_named(donor, type.second_name), view);
@@ -361,7 +364,7 @@ std::vector<Vec> calculated_hydrogens(const OEChem::OEMolBase& mol, const OEChem
             if (!available_in_view(carbon, view)) {
                 continue;
             }
-            const Vec c = geometry::coordinates(mol, carbon);
+            const Vec c = MolHealth::geometry::coordinates(mol, carbon);
             const auto r = position_in_view(mol, bonded_named(carbon, type.second_name), view);
             if (!is_finite(c) || !r) {
                 continue;
@@ -397,9 +400,9 @@ std::vector<Vec> donor_hydrogens(const OEChem::OEMolBase& mol, const OEChem::OEA
     std::vector<Vec> positions;
     positions.reserve(hydrogens.size());
     for (const OEChem::OEAtomBase* hydrogen : hydrogens) {
-        positions.push_back(geometry::coordinates(mol, hydrogen));
+        positions.push_back(MolHealth::geometry::coordinates(mol, hydrogen));
     }
     return positions;
 }
 
-} // namespace OEHEALTH::hbond
+} // namespace Vallis::StructureHealth::hbond

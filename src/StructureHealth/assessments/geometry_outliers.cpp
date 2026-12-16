@@ -1,13 +1,15 @@
 #include "assessments/geometry_outliers.h"
 
-#include "common.h"
-#include "geometry/measure.h"
+#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/MolHealth/detail/measure.h"
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-namespace OEHEALTH {
+namespace Vallis::StructureHealth {
+
+using namespace Vallis::MolHealth;
 
 AssessmentResult assess_geometry_terms(const OEChem::OEMolBase& mol,
                                        const std::vector<geometry::GeometryTerm>& terms,
@@ -28,16 +30,17 @@ AssessmentResult assess_geometry_terms(const OEChem::OEMolBase& mol,
         const auto& atoms = term.atoms;
         double observed = 0.0;
         if (atoms.size() == 2) {
-            observed = geometry::distance(mol, atoms[0], atoms[1]);
+            observed = MolHealth::geometry::distance(mol, atoms[0], atoms[1]);
         } else {
             // An angle with a zero-length arm (coincident atoms) has no value;
             // atan2(0, 0) would report an arbitrary 0 or 180 degrees.
-            if (!geometry::angle_defined(geometry::coordinates(mol, atoms[0]),
-                                         geometry::coordinates(mol, atoms[1]),
-                                         geometry::coordinates(mol, atoms[2]))) {
+            if (!MolHealth::geometry::angle_defined(
+                    MolHealth::geometry::coordinates(mol, atoms[0]),
+                    MolHealth::geometry::coordinates(mol, atoms[1]),
+                    MolHealth::geometry::coordinates(mol, atoms[2]))) {
                 continue;
             }
-            observed = geometry::angle_degrees(mol, atoms[0], atoms[1], atoms[2]);
+            observed = MolHealth::geometry::angle_degrees(mol, atoms[0], atoms[1], atoms[2]);
         }
         // A non-finite value (from non-finite coordinates) is not a measurement:
         // skip it like a missing atom rather than count it and make rmsz NaN.
@@ -93,4 +96,4 @@ AssessmentResult assess_geometry_terms(const OEChem::OEMolBase& mol,
     return result;
 }
 
-} // namespace OEHEALTH
+} // namespace Vallis::StructureHealth
