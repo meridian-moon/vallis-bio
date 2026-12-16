@@ -75,7 +75,7 @@ def forbidden_paths(names: list[str]) -> list[str]:
         directories = parts[:-1]
         forbidden = (
             name == "vallis/__init__.py"
-            or parts[0] == "openeye"
+            or "openeye" in directories
             or name.startswith("vallis/chem/")
             or "vallis_chem" in parts[-1]
             or any(d.endswith(".libs") or d == ".dylibs" for d in directories)
