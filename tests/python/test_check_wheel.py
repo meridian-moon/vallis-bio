@@ -17,6 +17,7 @@ SPEC.loader.exec_module(check)
 COMPLETE = [
     "vallis/bio/__init__.py", "vallis/bio/py.typed",
     "vallis/bio/StructureHealth/__init__.py", "vallis/bio/StructureHealth/cli/__init__.py",
+    "vallis/bio/StructureHealth/cli/__main__.py",
     "vallis/bio/_StructureHealth.py", "vallis/bio/_build_info.py",
     "vallis/bio/_StructureHealth_ext.abi3.so", "vallis/bio/libvallis_bio.dylib",
 ]  # fmt: skip
@@ -63,7 +64,7 @@ def test_windows_complete_wheel_passes(tmp_path):
         "vallis/bio/liboechem.so", "vallis/bio/oechem.dll", "vallis/bio/liboesystem.dylib",
         "openeye/libs/x/liboesystem.dylib", "vallis/bio/openeye/libs/libgeneric.dylib",
         "openeye/libs/x/runtime.dll", "vallis_bio.libs/libz-123.so.1",
-        "vallis/bio/.dylibs/libfoo.dylib",
+        "vallis/bio/.dylibs/libfoo.dylib", "vallis/bio/OpenEye/libs/x.dylib",
     ],
 )  # fmt: skip
 def test_forbidden_files_are_reported(tmp_path, extra):
@@ -79,6 +80,43 @@ def test_missing_entry_point_is_reported(tmp_path):
     assert check.check_manifest(make(tmp_path, MAC, COMPLETE, entry_points="")) == [
         "entry-point: structure_doctor = vallis.bio.StructureHealth.cli:main not declared"
     ]
+
+
+def test_missing_cli_module_is_reported(tmp_path):
+    files = [f for f in COMPLETE if not f.endswith("cli/__main__.py")]
+    assert check.check_manifest(make(tmp_path, MAC, files)) == [
+        "missing: vallis/bio/StructureHealth/cli/__main__.py"
+    ]
+
+
+def test_malformed_entry_points_is_one_problem(tmp_path, capsys):
+    wheel = make(tmp_path, MAC, COMPLETE, entry_points="[console_scripts\nbroken")
+    problems = check.check_manifest(wheel)
+    assert len(problems) == 1
+    assert problems[0].startswith("entry-point: entry_points.txt is malformed: ")
+    assert check.main(["manifest", str(wheel)]) == 1
+    assert "Traceback" not in capsys.readouterr().err
+
+
+def test_platform_tag_from_wheel_path():
+    assert check._platform_tag(Path(MAC)) == "macosx_11_0_arm64"
+
+
+def test_missing_wheel_is_one_problem(tmp_path, capsys):
+    absent = tmp_path / "absent.whl"
+    assert check.main(["manifest", str(absent)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out.splitlines()[0] == f"wheel: {absent}: not found"
+    assert "Traceback" not in captured.out + captured.err
+
+
+def test_non_zip_wheel_is_one_problem(tmp_path, capsys):
+    junk = tmp_path / "junk.whl"
+    junk.write_bytes(b"not a zip")
+    assert check.main(["manifest", str(junk)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out.splitlines()[0] == f"wheel: {junk}: not a zip file"
+    assert "Traceback" not in captured.out + captured.err
 
 
 def test_rpath_problems():

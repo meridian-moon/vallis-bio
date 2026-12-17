@@ -32,6 +32,7 @@ _PKG_DIR = "vallis/bio"
 _NON_BINARY = [
     "__init__.py", "py.typed",
     "StructureHealth/__init__.py", "StructureHealth/cli/__init__.py",
+    "StructureHealth/cli/__main__.py",
     "_StructureHealth.py", "_build_info.py",
 ]  # fmt: skip
 _OPENEYE_NAME = re.compile(r"^(lib)?oe[a-z0-9]*([-.][0-9][0-9.]*)?\.(so|dylib|dll)(\.[0-9.]+)?$")
@@ -73,9 +74,11 @@ def forbidden_paths(names: list[str]) -> list[str]:
     for name in names:
         parts = name.split("/")
         directories = parts[:-1]
+        # Case-insensitive so a capitalised OpenEye/ directory cannot slip through.
+        lowered = [d.lower() for d in directories]
         forbidden = (
             name == "vallis/__init__.py"
-            or "openeye" in directories
+            or "openeye" in lowered
             or name.startswith("vallis/chem/")
             or "vallis_chem" in parts[-1]
             or any(d.endswith(".libs") or d == ".dylibs" for d in directories)
@@ -86,8 +89,20 @@ def forbidden_paths(names: list[str]) -> list[str]:
     return problems
 
 
+def _platform_tag(wheel: Path) -> str:
+    """Return the platform tag a wheel's file name carries.
+
+    :param wheel: Path to the ``.whl`` file.
+    :returns: The last dash-separated field, for example ``macosx_11_0_arm64``.
+    """
+    return wheel.name.removesuffix(".whl").split("-")[-1]
+
+
 def _declares_entry_point(text: str) -> bool:
-    """Return whether an ``entry_points.txt`` text declares :data:`ENTRY_POINT`."""
+    """Return whether an ``entry_points.txt`` text declares :data:`ENTRY_POINT`.
+
+    :raises configparser.Error: When the text cannot be parsed.
+    """
     parser = configparser.ConfigParser(delimiters=("=",))
     parser.optionxform = str  # type: ignore[assignment,method-assign]  # keep case
     parser.read_string(text)
@@ -101,21 +116,31 @@ def check_manifest(wheel: Path) -> list[str]:
     :param wheel: Path to the ``.whl`` file; its name carries the platform tag.
     :returns: Problems found, empty when the wheel passes.
     """
-    tag = wheel.name.removesuffix(".whl").split("-")[-1]
-    with zipfile.ZipFile(wheel) as archive:
-        names = archive.namelist()
-        entry_points = ""
-        for name in names:
-            if name.endswith(".dist-info/entry_points.txt"):
-                entry_points = archive.read(name).decode("utf-8")
+    tag = _platform_tag(wheel)
+    try:
+        with zipfile.ZipFile(wheel) as archive:
+            names = archive.namelist()
+            entry_points = ""
+            for name in names:
+                if name.endswith(".dist-info/entry_points.txt"):
+                    entry_points = archive.read(name).decode("utf-8")
+    except FileNotFoundError:
+        return [f"wheel: {wheel}: not found"]
+    except zipfile.BadZipFile:
+        return [f"wheel: {wheel}: not a zip file"]
     problems = [
         f"missing: {pattern}"
         for pattern in required_paths(tag)
         if not any(fnmatch.fnmatchcase(name, pattern) for name in names)
     ]
     problems += forbidden_paths(names)
-    if not _declares_entry_point(entry_points):
-        problems.append(f"entry-point: {ENTRY_POINT} not declared")
+    try:
+        declared = _declares_entry_point(entry_points)
+    except configparser.Error as error:
+        problems.append(f"entry-point: entry_points.txt is malformed: {error}".splitlines()[0])
+    else:
+        if not declared:
+            problems.append(f"entry-point: {ENTRY_POINT} not declared")
     return problems
 
 
@@ -250,8 +275,7 @@ def main(argv: list[str] | None = None) -> int:
         problems = check_manifest(Path(target))
         total = 0
         if not problems:
-            tag = Path(target).name.removesuffix(".whl").split("-")[-1]
-            total = len(required_paths(tag)) + 2
+            total = len(required_paths(_platform_tag(Path(target)))) + 2
     else:
         problems = check_linking(target)
         total = 1
