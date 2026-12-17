@@ -23,6 +23,7 @@
   - C++ tests: `ctest --test-dir build/debug --output-on-failure` (baseline: 178 pass)
   - Python tests: `.venv/bin/python -m pytest -q tests/python` (baseline: 118 passed, 1 skipped)
 - Leave the Linux build-tree RPATH entry in `BACKLOG.md`.
+- SDD lanes: serial (every task builds and tests through the one `build/debug` tree and the checkout's editable `.venv`, which a second worktree does not have)
 - **Merge-expected files:** `BACKLOG.md`, `CHANGELOG.md`
 
 ## Review Focus
