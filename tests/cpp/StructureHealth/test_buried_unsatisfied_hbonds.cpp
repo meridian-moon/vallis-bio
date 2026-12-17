@@ -291,10 +291,9 @@ TEST(BuriedUnsatisfiedHBondAssessment, PartnersFromAnotherConformerDoNotCount) {
 namespace {
 
 const Finding& finding_for(const AssessmentResult& result, const OEChem::OEAtomBase* atom) {
-    const auto it = std::find_if(result.findings.begin(), result.findings.end(),
-                                 [atom](const Finding& finding) {
-                                     return finding.atoms.at(0).atom_idx == atom->GetIdx();
-                                 });
+    const auto it = std::find_if(
+        result.findings.begin(), result.findings.end(),
+        [atom](const Finding& finding) { return finding.atoms.at(0).atom_idx == atom->GetIdx(); });
     if (it == result.findings.end()) {
         throw std::runtime_error("no finding for the atom");
     }
@@ -314,10 +313,12 @@ struct ConformerHistidine {
                   {ne2_xyz[0], ne2_xyz[1] + direction * 2.6, ne2_xyz[2]});
         mol.NewBond(ne2, ce1, 1);
         mol.NewBond(ce1, nd1, 1);
-        OEChem::OEAtomBase* he2 = add(mol, OEChem::OEElemNo::H, "HE2", "HIS", number,
-                                      {ne2_xyz[0] + 0.87, ne2_xyz[1] + direction * 0.5, ne2_xyz[2]});
-        OEChem::OEAtomBase* hd1 = add(mol, OEChem::OEElemNo::H, "HD1", "HIS", number,
-                                      {ne2_xyz[0] + 0.87, ne2_xyz[1] + direction * 3.1, ne2_xyz[2]});
+        OEChem::OEAtomBase* he2 =
+            add(mol, OEChem::OEElemNo::H, "HE2", "HIS", number,
+                {ne2_xyz[0] + 0.87, ne2_xyz[1] + direction * 0.5, ne2_xyz[2]});
+        OEChem::OEAtomBase* hd1 =
+            add(mol, OEChem::OEElemNo::H, "HD1", "HIS", number,
+                {ne2_xyz[0] + 0.87, ne2_xyz[1] + direction * 3.1, ne2_xyz[2]});
         mol.NewBond(ne2, he2, 1);
         mol.NewBond(nd1, hd1, 1);
         set_altloc(he2, 'A');
@@ -327,7 +328,8 @@ struct ConformerHistidine {
 
 } // namespace
 
-TEST(BuriedUnsatisfiedHBondAssessment, ConformerDependentHistidineRolesSetTheNearestPartnerPerView) {
+TEST(BuriedUnsatisfiedHBondAssessment,
+     ConformerDependentHistidineRolesSetTheNearestPartnerPerView) {
     // The carbonyl O sits 3.0 A from NE2. HE2 points 3.6 A from the O, past
     // the relaxed limit, so no bond forms in either view and only the
     // nearest-partner candidate differs.
