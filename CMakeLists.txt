@@ -71,13 +71,16 @@ execute_process(
     COMMAND "${Python3_EXECUTABLE}" -c "import vallis.chem as c; print(c.get_cmake_dir())"
     RESULT_VARIABLE _VALLIS_CHEM_IMPORT_RESULT
     OUTPUT_VARIABLE VALLIS_CHEM_CMAKE_DIR
-    ERROR_QUIET
+    ERROR_VARIABLE _VALLIS_CHEM_IMPORT_ERROR
     OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_STRIP_TRAILING_WHITESPACE
 )
 if(NOT _VALLIS_CHEM_IMPORT_RESULT EQUAL 0)
     message(FATAL_ERROR
-        "vallis.chem is not importable from ${Python3_EXECUTABLE}; install vallis-chem "
-        "there (uv pip install --config-settings editable_mode=compat -e ../vallis-chem/python)")
+        "vallis.chem could not be imported by ${Python3_EXECUTABLE}:\n"
+        "${_VALLIS_CHEM_IMPORT_ERROR}\n"
+        "Install vallis-chem there (uv pip install --config-settings editable_mode=compat "
+        "-e ../vallis-chem/python), or fix the error above.")
 endif()
 
 execute_process(
