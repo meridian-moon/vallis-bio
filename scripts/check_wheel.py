@@ -117,6 +117,8 @@ def check_manifest(wheel: Path) -> list[str]:
     :returns: Problems found, empty when the wheel passes.
     """
     tag = _platform_tag(wheel)
+    if not wheel.is_file():
+        return [f"wheel: {wheel}: not found"]
     try:
         with zipfile.ZipFile(wheel) as archive:
             names = archive.namelist()
@@ -124,8 +126,6 @@ def check_manifest(wheel: Path) -> list[str]:
             for name in names:
                 if name.endswith(".dist-info/entry_points.txt"):
                     entry_points = archive.read(name).decode("utf-8")
-    except FileNotFoundError:
-        return [f"wheel: {wheel}: not found"]
     except zipfile.BadZipFile:
         return [f"wheel: {wheel}: not a zip file"]
     problems = [
@@ -137,7 +137,7 @@ def check_manifest(wheel: Path) -> list[str]:
     try:
         declared = _declares_entry_point(entry_points)
     except configparser.Error as error:
-        problems.append(f"entry-point: entry_points.txt is malformed: {error}".splitlines()[0])
+        problems.append(f"entry-point: entry_points.txt is malformed: {error}")
     else:
         if not declared:
             problems.append(f"entry-point: {ENTRY_POINT} not declared")

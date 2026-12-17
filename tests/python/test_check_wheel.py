@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import configparser
 import importlib.util
 import zipfile
 from pathlib import Path
@@ -90,12 +91,16 @@ def test_missing_cli_module_is_reported(tmp_path):
 
 
 def test_malformed_entry_points_is_one_problem(tmp_path, capsys):
-    wheel = make(tmp_path, MAC, COMPLETE, entry_points="[console_scripts\nbroken")
-    problems = check.check_manifest(wheel)
-    assert len(problems) == 1
-    assert problems[0].startswith("entry-point: entry_points.txt is malformed: ")
+    text = "[console_scripts]\n[console_scripts]\n"
+    with pytest.raises(configparser.Error) as error:
+        configparser.ConfigParser().read_string(text)
+    problem = f"entry-point: entry_points.txt is malformed: {error.value}"
+    wheel = make(tmp_path, MAC, COMPLETE, entry_points=text)
+    assert check.check_manifest(wheel) == [problem]
     assert check.main(["manifest", str(wheel)]) == 1
-    assert "Traceback" not in capsys.readouterr().err
+    captured = capsys.readouterr()
+    assert captured.out.splitlines() == [*problem.splitlines(), "failed: 1 problems"]
+    assert "Traceback" not in captured.err
 
 
 def test_platform_tag_from_wheel_path():
@@ -106,7 +111,14 @@ def test_missing_wheel_is_one_problem(tmp_path, capsys):
     absent = tmp_path / "absent.whl"
     assert check.main(["manifest", str(absent)]) == 1
     captured = capsys.readouterr()
-    assert captured.out.splitlines()[0] == f"wheel: {absent}: not found"
+    assert captured.out.splitlines() == [f"wheel: {absent}: not found", "failed: 1 problems"]
+    assert "Traceback" not in captured.out + captured.err
+
+
+def test_directory_wheel_is_one_problem(tmp_path, capsys):
+    assert check.main(["manifest", str(tmp_path)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out.splitlines() == [f"wheel: {tmp_path}: not found", "failed: 1 problems"]
     assert "Traceback" not in captured.out + captured.err
 
 
@@ -115,7 +127,7 @@ def test_non_zip_wheel_is_one_problem(tmp_path, capsys):
     junk.write_bytes(b"not a zip")
     assert check.main(["manifest", str(junk)]) == 1
     captured = capsys.readouterr()
-    assert captured.out.splitlines()[0] == f"wheel: {junk}: not a zip file"
+    assert captured.out.splitlines() == [f"wheel: {junk}: not a zip file", "failed: 1 problems"]
     assert "Traceback" not in captured.out + captured.err
 
 
