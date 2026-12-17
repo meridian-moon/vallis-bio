@@ -106,6 +106,7 @@ def ccp4_python() -> Path:
     )
 
 
+@pytest.mark.slow
 def test_regeneration_reproduces_the_committed_tsv(tmp_path: Path) -> None:
     python = ccp4_python()
     output = tmp_path / "metalcoord_reference.tsv"
