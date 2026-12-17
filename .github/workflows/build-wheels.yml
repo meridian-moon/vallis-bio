@@ -123,7 +123,7 @@ jobs:
       - name: Install openeye-toolkits Python package
         run: |
           /opt/venv/bin/pip install openeye-toolkits==${{ vars.OPENEYE_VERSION }} \
-            --extra-index-url https://pypi.anaconda.org/openeye/simple \
+            --index-url https://pypi.anaconda.org/openeye/simple \
             --no-cache-dir
           echo "--- Verifying openeye-toolkits installation ---"
           /opt/venv/bin/pip show openeye-toolkits
@@ -168,7 +168,7 @@ jobs:
           # A fresh venv, so the tests see only the installed wheels.
           ${{ matrix.python }} -m venv /opt/testenv
           /opt/testenv/bin/pip install "openeye-toolkits==${{ vars.OPENEYE_VERSION }}" \
-            --extra-index-url https://pypi.anaconda.org/openeye/simple \
+            --index-url https://pypi.anaconda.org/openeye/simple \
             --no-cache-dir
           /opt/testenv/bin/pip install pytest "vallis-chem==$VALLIS_CHEM_VERSION"
           /opt/testenv/bin/pip install dist/vallis_bio-*.whl
@@ -278,7 +278,7 @@ jobs:
       - name: Install openeye-toolkits Python package
         run: |
           pip install openeye-toolkits==${{ vars.OPENEYE_VERSION }} \
-            --extra-index-url https://pypi.anaconda.org/openeye/simple \
+            --index-url https://pypi.anaconda.org/openeye/simple \
             --no-cache-dir
           echo "--- Verifying openeye-toolkits installation ---"
           pip show openeye-toolkits
@@ -315,7 +315,7 @@ jobs:
           # A fresh venv, so the tests see only the installed wheels.
           python -m venv "$RUNNER_TEMP/testenv"
           "$RUNNER_TEMP/testenv/bin/pip" install "openeye-toolkits==${{ vars.OPENEYE_VERSION }}" \
-            --extra-index-url https://pypi.anaconda.org/openeye/simple \
+            --index-url https://pypi.anaconda.org/openeye/simple \
             --no-cache-dir
           "$RUNNER_TEMP/testenv/bin/pip" install pytest "vallis-chem==$VALLIS_CHEM_VERSION"
           "$RUNNER_TEMP/testenv/bin/pip" install dist/vallis_bio-*.whl
@@ -435,7 +435,7 @@ jobs:
       - name: Install openeye-toolkits Python package
         run: |
           pip install "openeye-toolkits==${{ vars.OPENEYE_VERSION }}" \
-            --extra-index-url https://pypi.anaconda.org/openeye/simple \
+            --index-url https://pypi.anaconda.org/openeye/simple \
             --no-cache-dir
           echo "--- Verifying openeye-toolkits installation ---"
           pip show openeye-toolkits
@@ -492,7 +492,7 @@ jobs:
           # A fresh venv, so the tests see only the installed wheels.
           python -m venv "$RUNNER_TEMP/testenv"
           "$RUNNER_TEMP/testenv/Scripts/pip" install "openeye-toolkits==${{ vars.OPENEYE_VERSION }}" \
-            --extra-index-url https://pypi.anaconda.org/openeye/simple \
+            --index-url https://pypi.anaconda.org/openeye/simple \
             --no-cache-dir
           "$RUNNER_TEMP/testenv/Scripts/pip" install pytest "vallis-chem==$VALLIS_CHEM_VERSION"
           "$RUNNER_TEMP/testenv/Scripts/pip" install dist/vallis_bio-*.whl
@@ -514,7 +514,7 @@ jobs:
           # Python (3.11) to verify the stable-ABI contract actually holds.
           python -m pip install --upgrade pip
           pip install "openeye-toolkits==${{ vars.OPENEYE_VERSION }}" \
-            --extra-index-url https://pypi.anaconda.org/openeye/simple \
+            --index-url https://pypi.anaconda.org/openeye/simple \
             --no-cache-dir
           pip install "vallis-chem==$VALLIS_CHEM_VERSION"
           pip install dist/vallis_bio-*.whl

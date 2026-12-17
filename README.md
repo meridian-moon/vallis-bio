@@ -27,10 +27,12 @@ oehealth 0.4.0. See [CHANGELOG.md](CHANGELOG.md).
 PyPI has wheels for Python 3.11 and newer on Linux (x86_64, aarch64), macOS
 (arm64) and Windows (x86_64). OpenEye publishes their `openeye-toolkits`
 dependency only on its own package index, so install it from that index alone
-first, then install vallis-bio from PyPI (which brings vallis-chem with it):
+first, then install vallis-bio from PyPI (which brings vallis-chem with it).
+`--upgrade` keeps an older openeye-toolkits already in the venv from making
+the first command a no-op:
 
 ```bash
-pip install openeye-toolkits --index-url https://pypi.anaconda.org/openeye/simple
+pip install --upgrade "openeye-toolkits>=2026.1" --index-url https://pypi.anaconda.org/openeye/simple
 pip install vallis-bio
 ```
 

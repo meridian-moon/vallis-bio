@@ -25,3 +25,9 @@ def test_vallis_chem_pin_is_one_version() -> None:
     version = pins[0].removeprefix("vallis-chem==")
     assert cfg["project"]["dependencies"] == [f"vallis-chem=={version}"]
     assert workflow_env("VALLIS_CHEM_VERSION") == version
+
+
+def test_openeye_index_is_the_only_index_for_openeye_installs() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "--extra-index-url" not in text
+    assert text.count("--index-url https://pypi.anaconda.org/openeye/simple") == 7
