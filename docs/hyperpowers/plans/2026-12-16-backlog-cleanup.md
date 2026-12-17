@@ -532,6 +532,8 @@ Correction (2026-12-16): the unknown is resolved by the same shared spec as Task
 
 **Prerequisite (external):** the vallis-chem commit hash holding `check_build_requirement_versions(project_dir, python_exe) -> bool` and the `{"type","value"}` preset fix. **Unknown:** that hash; validate by getting it from the vallis-chem session before this task starts.
 
+Correction (2026-12-16): the unknown is resolved. The hash is vallis-chem `4d78f3b` (backlog-sweep), which that session's Codex round 2 approved. Copy `tests/python/test_build_python.py` from the same hash verbatim (`cmp` as in Step 1), not just the four version-check tests. Every test in it works on `tmp_path` fixtures and the script alone, and it holds the four agreed tests by name. vallis-bio's `scripts/build_python.py` before this task is byte-identical to vallis-chem's before its change (`6eef531~1`). The script's `dist_to_import` entry `'vallis-chem': 'vallis.chem'` also applies to vallis-bio, whose build requirements include vallis-chem. In Step 4, run the wheel build with `SKBUILD_CMAKE_DEFINE="FETCHCONTENT_SOURCE_DIR_CMAKE_OPENEYE=$PWD/build/debug/_deps/cmake_openeye-src"` prefixed, as in Task 10, because the sandbox blocks FetchContent's git clone.
+
 **Files:**
 - Modify: `scripts/build_python.py` (verbatim copy)
 - Create: `tests/python/test_build_python.py` (vallis-chem's four version-check tests: `test_version_check_rejects_an_installed_mismatch`, `test_version_check_accepts_satisfied_requirements`, `test_version_check_reports_missing_distribution`, `test_version_check_skips_false_markers`), loading the script the way `tests/python/test_check_wheel.py:11-15` does
