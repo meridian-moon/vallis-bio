@@ -7,6 +7,8 @@ the two command lines share are tested against ``mol_doctor`` in vallis-chem.
 import csv
 import io
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -119,6 +121,27 @@ class TestList:
             assert name in result.stdout
         assert set(SUITES) == {"protein_health", "protein_geometry", "ligand_geometry"}
         assert len(ASSESSMENTS) == 14
+
+
+class TestEntryPoints:
+    def test_module_runs_list(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "vallis.bio.StructureHealth.cli", "list"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        assert "protein_health" in result.stdout
+        assert "buried_unsatisfied_hbonds" in result.stdout
+
+    @pytest.mark.parametrize(
+        ("key", "factory"),
+        [*SUITES.items(), *ASSESSMENTS.items()],
+        ids=[*SUITES, *ASSESSMENTS],
+    )
+    def test_table_keys_are_the_built_names(self, key, factory):
+        assert factory(MolHealth.Severity_WARNING).GetName() == key
 
 
 class TestRoot:

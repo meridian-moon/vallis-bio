@@ -66,13 +66,15 @@ def test_registered_before_extension_loads():
     tree = ast.parse(Path(vallis.bio.__file__).read_text(encoding="utf-8"))
 
     def call_line(name):
-        return next(
+        lines = [
             node.lineno
             for node in tree.body
             if isinstance(node, ast.Expr)
             and isinstance(node.value, ast.Call)
             and getattr(node.value.func, "id", None) == name
-        )
+        ]
+        assert lines, f"no top-level {name}() call in {vallis.bio.__file__}"
+        return lines[0]
 
     assert call_line("_add_chem_dll_directory") < call_line("_prepare")
 
