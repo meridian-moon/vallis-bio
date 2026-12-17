@@ -22,6 +22,18 @@ protein checks and vallis-chem's checks mix freely in one suite. The
 vallis-bio starts at version 0.1.0 and is built from the protein half of
 oehealth 0.4.0. See [CHANGELOG.md](CHANGELOG.md).
 
+## Install from PyPI
+
+PyPI has wheels for Python 3.11 and newer on Linux (x86_64, aarch64), macOS
+(arm64) and Windows (x86_64). OpenEye publishes their `openeye-toolkits`
+dependency only on its own package index, so install it from that index alone
+first, then install vallis-bio from PyPI (which brings vallis-chem with it):
+
+```bash
+pip install openeye-toolkits --index-url https://pypi.anaconda.org/openeye/simple
+pip install vallis-bio
+```
+
 ## Prerequisites
 
 - A vallis-chem checkout, built, at `../vallis-chem` (see its README)
@@ -46,11 +58,14 @@ compiles against.
 ### 2. Create vallis-bio's environment and build it
 
 vallis-bio has its own virtual environment with the same packages, plus an
-editable install of vallis-chem from the sibling checkout:
+editable install of vallis-chem from the sibling checkout. Install
+`openeye-toolkits` into it from OpenEye's package index alone, then pytest and
+the command line dependencies (click, rich, rich-click) from PyPI:
 
 ```bash
 uv venv --python 3.12
-uv pip install openeye-toolkits pytest click rich rich-click
+uv pip install openeye-toolkits --index-url https://pypi.anaconda.org/openeye/simple
+uv pip install pytest click rich rich-click
 uv pip install --config-settings editable_mode=compat -e ../vallis-chem/python
 ```
 
