@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `buried_unsatisfied_hbonds` checks a nearest-partner candidate's roles in each conformer view the two atoms share, so `nearest_partner_distance` no longer names an atom that takes the complementary role only in another conformer.
+
 ## 0.1.0
 
 First release of vallis-bio. It is a fresh import, without history, of the

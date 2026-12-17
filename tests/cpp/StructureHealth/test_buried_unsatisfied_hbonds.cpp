@@ -288,6 +288,92 @@ TEST(BuriedUnsatisfiedHBondAssessment, PartnersFromAnotherConformerDoNotCount) {
     EXPECT_TRUE(result.findings.empty());
 }
 
+namespace {
+
+const Finding& finding_for(const AssessmentResult& result, const OEChem::OEAtomBase* atom) {
+    const auto it = std::find_if(result.findings.begin(), result.findings.end(),
+                                 [atom](const Finding& finding) {
+                                     return finding.atoms.at(0).atom_idx == atom->GetIdx();
+                                 });
+    if (it == result.findings.end()) {
+        throw std::runtime_error("no finding for the atom");
+    }
+    return *it;
+}
+
+/// A histidine whose NE2 donates in conformer A and accepts in conformer B.
+struct ConformerHistidine {
+    OEChem::OEAtomBase* ne2;
+    OEChem::OEAtomBase* nd1;
+
+    ConformerHistidine(OEChem::OEMolBase& mol, int number, const Vec& ne2_xyz, double direction) {
+        ne2 = add(mol, OEChem::OEElemNo::N, "NE2", "HIS", number, ne2_xyz);
+        OEChem::OEAtomBase* ce1 = add(mol, OEChem::OEElemNo::C, "CE1", "HIS", number,
+                                      {ne2_xyz[0], ne2_xyz[1] + direction * 1.3, ne2_xyz[2]});
+        nd1 = add(mol, OEChem::OEElemNo::N, "ND1", "HIS", number,
+                  {ne2_xyz[0], ne2_xyz[1] + direction * 2.6, ne2_xyz[2]});
+        mol.NewBond(ne2, ce1, 1);
+        mol.NewBond(ce1, nd1, 1);
+        OEChem::OEAtomBase* he2 = add(mol, OEChem::OEElemNo::H, "HE2", "HIS", number,
+                                      {ne2_xyz[0] + 0.87, ne2_xyz[1] + direction * 0.5, ne2_xyz[2]});
+        OEChem::OEAtomBase* hd1 = add(mol, OEChem::OEElemNo::H, "HD1", "HIS", number,
+                                      {ne2_xyz[0] + 0.87, ne2_xyz[1] + direction * 3.1, ne2_xyz[2]});
+        mol.NewBond(ne2, he2, 1);
+        mol.NewBond(nd1, hd1, 1);
+        set_altloc(he2, 'A');
+        set_altloc(hd1, 'B');
+    }
+};
+
+} // namespace
+
+TEST(BuriedUnsatisfiedHBondAssessment, ConformerDependentHistidineRolesSetTheNearestPartnerPerView) {
+    // The carbonyl O sits 3.0 A from NE2. HE2 points 3.6 A from the O, past
+    // the relaxed limit, so no bond forms in either view and only the
+    // nearest-partner candidate differs.
+    OEChem::OEGraphMol mol;
+    OEChem::OEAtomBase* carbon = add(mol, OEChem::OEElemNo::C, "C", "GLY", 1, {-1.23, 0, 0});
+    OEChem::OEAtomBase* oxygen = add(mol, OEChem::OEElemNo::O, "O", "GLY", 1, {0, 0, 0});
+    mol.NewBond(carbon, oxygen, 2);
+    const ConformerHistidine his(mol, 2, {0, 3.0, 0}, 1.0);
+
+    set_altloc(oxygen, 'B'); // NE2 only accepts in view B.
+    AssessmentResult result = assess(mol, everything_buried());
+    Finding finding = finding_for(result, oxygen);
+    EXPECT_EQ(finding.code, "buried_highly_unsatisfied");
+    EXPECT_TRUE(finding.details.empty());
+    EXPECT_EQ(finding.atoms.size(), 1U);
+
+    set_altloc(oxygen, 'A'); // NE2 donates in view A.
+    result = assess(mol, everything_buried());
+    finding = finding_for(result, oxygen);
+    EXPECT_EQ(finding.code, "buried_highly_unsatisfied");
+    ASSERT_EQ(finding.details.size(), 1U);
+    EXPECT_NEAR(finding.details[0].value, 3.0, 1e-6);
+    ASSERT_EQ(finding.atoms.size(), 2U);
+    EXPECT_EQ(finding.atoms[1].atom_idx, his.ne2->GetIdx());
+}
+
+TEST(BuriedUnsatisfiedHBondAssessment, AssessedHistidineRolesAreCheckedPerView) {
+    // HE2 points away from the carbonyl O, so no bond forms; only the
+    // assessed atom's roles in its own view decide whether the O is a candidate.
+    OEChem::OEGraphMol mol;
+    const ConformerHistidine his(mol, 1, {0, 0, 0}, -1.0);
+    OEChem::OEAtomBase* carbon = add(mol, OEChem::OEElemNo::C, "C", "GLY", 2, {0, 4.23, 0});
+    OEChem::OEAtomBase* oxygen = add(mol, OEChem::OEElemNo::O, "O", "GLY", 2, {0, 3.0, 0});
+    mol.NewBond(carbon, oxygen, 2);
+
+    set_altloc(his.ne2, 'B'); // NE2 only accepts in view B.
+    AssessmentResult result = assess(mol, everything_buried());
+    EXPECT_TRUE(finding_for(result, his.ne2).details.empty());
+
+    set_altloc(his.ne2, 'A');
+    result = assess(mol, everything_buried());
+    const Finding& finding = finding_for(result, his.ne2);
+    ASSERT_EQ(finding.details.size(), 1U);
+    EXPECT_NEAR(finding.details[0].value, 3.0, 1e-6);
+}
+
 TEST(BuriedUnsatisfiedHBondAssessment, PartnersWithinThreeBondsDoNotCount) {
     // GLY 1 C=O and the next residue's N, bonded to that C: the N...O geometry
     // passes (N has no CA, so its hydrogen goes on the N...O line), but they

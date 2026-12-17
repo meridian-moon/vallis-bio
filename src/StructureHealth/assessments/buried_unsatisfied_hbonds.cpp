@@ -75,6 +75,39 @@ unsigned all_roles(const OEChem::OEAtomBase* atom, const hbond::PolarType& type)
     return roles;
 }
 
+// Whether the two atoms take complementary roles in one conformer view they
+// share. A union of each atom's roles over all views would pair a donor in
+// conformer A with an acceptor in conformer B, which never coexist.
+bool roles_complement_in_shared_view(const OEChem::OEAtomBase* atom, const hbond::PolarType& type,
+                                     const OEChem::OEAtomBase* partner,
+                                     const hbond::PolarType& partner_type) {
+    std::vector<const OEChem::OEAtomBase*> deps = hbond::role_dependencies(atom, type);
+    const std::vector<const OEChem::OEAtomBase*> partner_deps =
+        hbond::role_dependencies(partner, partner_type);
+    deps.insert(deps.end(), partner_deps.begin(), partner_deps.end());
+    for (const char view : hbond::conformer_views({atom, partner}, deps)) {
+        const unsigned roles = hbond::roles_in_view(atom, type, view);
+        const unsigned partner_roles = hbond::roles_in_view(partner, partner_type, view);
+        if (((roles & hbond::DONOR) != 0U && (partner_roles & hbond::ACCEPTOR) != 0U) ||
+            ((roles & hbond::ACCEPTOR) != 0U && (partner_roles & hbond::DONOR) != 0U)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Whether the atom accepts in some conformer view it shares with the metal.
+bool accepts_in_view_with(const OEChem::OEAtomBase* atom, const hbond::PolarType& type,
+                          const OEChem::OEAtomBase* metal) {
+    for (const char view :
+         hbond::conformer_views({atom, metal}, hbond::role_dependencies(atom, type))) {
+        if ((hbond::roles_in_view(atom, type, view) & hbond::ACCEPTOR) != 0U) {
+            return true;
+        }
+    }
+    return false;
+}
+
 struct Partner {
     const OEChem::OEAtomBase* atom;
     std::optional<hbond::PolarType> type; ///< Empty for a metal.
@@ -240,7 +273,7 @@ AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext
             }
             const double d = MolHealth::geometry::point_distance(xyz, partner_xyz[j]);
             if (!partner.type) {
-                if ((roles & hbond::ACCEPTOR) != 0U &&
+                if (accepts_in_view_with(atom, type, partner.atom) &&
                     meets_threshold(options_.max_donor_acceptor_distance, d)) {
                     consider(d, partner.atom);
                 }
@@ -252,9 +285,7 @@ AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext
                 !meets_threshold(options_.max_donor_acceptor_distance, d)) {
                 continue;
             }
-            const unsigned partner_roles = all_roles(partner.atom, *partner.type);
-            if (((roles & hbond::DONOR) != 0U && (partner_roles & hbond::ACCEPTOR) != 0U) ||
-                ((roles & hbond::ACCEPTOR) != 0U && (partner_roles & hbond::DONOR) != 0U)) {
+            if (roles_complement_in_shared_view(atom, type, partner.atom, *partner.type)) {
                 consider(d, partner.atom);
             }
             strength = std::max(
