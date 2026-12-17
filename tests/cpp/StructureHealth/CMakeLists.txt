@@ -10,6 +10,7 @@ add_executable(vallis_bio_tests
     test_index.cpp
     test_json.cpp
     test_metal_polyhedra.cpp
+    test_metal_reference.cpp
     test_metal_sites.cpp
     test_metalcoord_reference.cpp
     test_missing_atoms.cpp
