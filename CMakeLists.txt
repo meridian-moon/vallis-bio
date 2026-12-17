@@ -142,6 +142,7 @@ set(VALLIS_BIO_SOURCES
     src/StructureHealth/assessments/peptide_omega.cpp
     src/StructureHealth/assessments/ramachandran.cpp
     src/StructureHealth/data/engh_huber_2001.cpp
+    src/StructureHealth/data/metalcoord_reference.cpp
     src/StructureHealth/data/protor_radii.cpp
     src/StructureHealth/detail/peptide.cpp
     src/StructureHealth/geometry/expected_atoms.cpp

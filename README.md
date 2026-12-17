@@ -352,4 +352,6 @@ examples/                            The marimo demo
 
 ## License
 
-MIT
+MIT, except `src/StructureHealth/data/metalcoord_reference.cpp`. That file is
+generated from MetalCoord's data and gemmi's covalent radii and is licensed under
+MPL-2.0, as they are. Everything else in vallis-bio is MIT.
