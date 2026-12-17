@@ -40,4 +40,14 @@ target_link_libraries(vallis_bio_tests
         nlohmann_json::nlohmann_json
 )
 
+# libvallis_bio carries only $ORIGIN-relative wheel entries in its RUNPATH, and
+# DT_RUNPATH is not inherited by the libraries it loads. The test binary must
+# therefore keep libvallis_chem and OpenEye in its own NEEDED list so that its
+# build RUNPATH resolves them; this also covers gtest_discover_tests, which runs
+# the binary at build time. target_link_options precede the libraries on the
+# link line, so this overrides a distribution default of --as-needed.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_options(vallis_bio_tests PRIVATE "LINKER:--no-as-needed")
+endif()
+
 gtest_discover_tests(vallis_bio_tests)
