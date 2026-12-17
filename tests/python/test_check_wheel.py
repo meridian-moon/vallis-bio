@@ -136,6 +136,33 @@ def test_non_zip_wheel_is_one_problem(tmp_path, capsys):
     assert "Traceback" not in captured.out + captured.err
 
 
+def test_manifest_reports_unreadable_wheel(tmp_path, monkeypatch, capsys):
+    wheel = make(tmp_path, MAC, COMPLETE)
+
+    def refuse(*args, **kwargs):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(check.zipfile, "ZipFile", refuse)
+    assert check.main(["manifest", str(wheel)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out.splitlines() == [f"wheel: {wheel}: Permission denied", "failed: 1 problems"]
+    assert "Traceback" not in captured.out + captured.err
+
+
+def test_manifest_reports_non_utf8_entry_points(tmp_path):
+    wheel = tmp_path / MAC
+    with zipfile.ZipFile(wheel, "w") as archive:
+        for file in COMPLETE[1:]:  # drop vallis/bio/__init__.py
+            archive.writestr(file, "")
+        archive.writestr("vallis_bio-0.1.0.dist-info/entry_points.txt", b"\xff")
+    with pytest.raises(UnicodeDecodeError) as error:
+        b"\xff".decode("utf-8")
+    assert check.check_manifest(wheel) == [
+        "missing: vallis/bio/__init__.py",
+        f"entry-point: entry_points.txt is not UTF-8: {error.value}",
+    ]
+
+
 def test_rpath_problems():
     entries = ["$ORIGIN", "$ORIGIN/../../openeye/libs/x", "/home/runner/oe"]
     assert check.rpath_problems(entries, "$ORIGIN") == ["/home/runner/oe"]

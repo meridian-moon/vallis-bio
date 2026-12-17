@@ -116,7 +116,8 @@ def check_manifest(wheel: Path) -> list[str]:
     """Check a wheel archive against the packaging rules.
 
     :param wheel: Path to the ``.whl`` file; its name carries the platform tag.
-    :returns: Problems found, empty when the wheel passes.
+    :returns: Problems found, empty when the wheel passes. A wheel that cannot
+        be opened or read yields that single problem.
     """
     tag = _platform_tag(wheel)
     if not wheel.is_file():
@@ -125,17 +126,28 @@ def check_manifest(wheel: Path) -> list[str]:
         with zipfile.ZipFile(wheel) as archive:
             names = archive.namelist()
             entry_points = ""
+            decode_error = None
             for name in names:
                 if name.endswith(".dist-info/entry_points.txt"):
-                    entry_points = archive.read(name).decode("utf-8")
+                    try:
+                        entry_points = archive.read(name).decode("utf-8")
+                    except UnicodeDecodeError as error:
+                        # Reported with the other problems, not raised, so one
+                        # bad file does not hide a missing or forbidden path.
+                        decode_error = error
     except zipfile.BadZipFile:
         return [f"wheel: {wheel}: not a zip file"]
+    except OSError as error:
+        return [f"wheel: {wheel}: {error.strerror or error}"]
     problems = [
         f"missing: {pattern}"
         for pattern in required_paths(tag)
         if not any(fnmatch.fnmatchcase(name, pattern) for name in names)
     ]
     problems += forbidden_paths(names)
+    if decode_error is not None:
+        problems.append(f"entry-point: entry_points.txt is not UTF-8: {decode_error}")
+        return problems
     try:
         declared = _declares_entry_point(entry_points)
     except configparser.Error as error:
