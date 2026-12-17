@@ -1,0 +1,31 @@
+# MetalCoord version: 0.2.7
+# Command: metalCoord --no-progress stats -l <residue> -p <fixture> -o <json> -d 0.5 -t 0.3
+# SHA-256 1A6M.pdb: e13d8d4c0def951f3b715e1980081d30fa7b8a4bb9cfa127c88d4b2b8bc9f7a7
+# SHA-256 1AAY.pdb: 303d41b3940088d157aceae7a80975e7ae45fd5e9b4b31484a32e217d06e1a04
+# SHA-256 1CLL.pdb: 54c094c7c337d7b5829bb9d865cd0042f9e5557478d1528f76c1e7b691f8ce37
+# SHA-256 1IRO.pdb: 95069c12563c2fee9b7793d3fbc3c3209bfff7eee5424a7277aa956287787bcc
+# SHA-256 1PLC.pdb: 0def6a20536c6e2d8117f83e20233d19810ec0d86c1e406b2004320a867bc404
+# SHA-256 2FDN.pdb: e9896132d689bf375048528be4f58b4be5437b7f070ef2cb5cd15d63e6f9b08c
+# SHA-256 3KS3.pdb: 39f61ac2ba3ec4c6c959ba49960048a736f5b1d18eb3ef6fda39b76f3cb39ee8
+# SHA-256 5P21.pdb: e2c70d97ff268c9b02b1fb7b80d21868b4b4c49c9d0b5e424e01100876110dc0
+fixture	chain	residue_name	residue_number	insert_code	alt_loc	metal_atom	ligands	coordination	initial_coordination	best_class	procrustes	cleaned
+1A6M.pdb	A	HEM	154			FE	A:HEM:154::NA:;A:HEM:154::NB:;A:HEM:154::NC:;A:HEM:154::ND:;A:HIS:93::NE2:;A:OXY:157::O1:	6	6	octahedral	0.044	0
+1AAY.pdb	A	ZN	201			ZN	A:CYS:107::SG:;A:CYS:112::SG:;A:HIS:125::NE2:;A:HIS:129::NE2:	4	4	tetrahedral	0.085	0
+1AAY.pdb	A	ZN	202			ZN	A:CYS:137::SG:;A:CYS:140::SG:;A:HIS:153::NE2:;A:HIS:157::NE2:	4	4	tetrahedral	0.101	0
+1AAY.pdb	A	ZN	203			ZN	A:CYS:165::SG:;A:CYS:168::SG:;A:HIS:181::NE2:;A:HIS:185::NE2:	4	4	tetrahedral	0.078	0
+1CLL.pdb	A	CA	149			CA	A:ASP:20::OD1:;A:ASP:22::OD1:;A:ASP:24::OD1:;A:GLU:31::CD:;A:GLU:31::OE1:;A:GLU:31::OE2:;A:HOH:181::O:;A:THR:26::O:	8	8	sandwich_4h_4	0.293	0
+1CLL.pdb	A	CA	150			CA	A:ASN:60::OD1:;A:ASP:56::OD1:;A:ASP:58::OD1:;A:GLU:67::CD:;A:GLU:67::OE1:;A:GLU:67::OE2:;A:HOH:240::O:;A:THR:62::O:	8	8	sandwich_4h_4	0.289	0
+1CLL.pdb	A	CA	151			CA	A:ASN:97::OD1:;A:ASP:93::OD1:;A:ASP:95::OD1:;A:GLU:104::CD:;A:GLU:104::OE1:;A:GLU:104::OE2:;A:HOH:188::O:;A:TYR:99::O:	8	8	hexagonal-bipyramid	0.289	0
+1CLL.pdb	A	CA	152			CA	A:ASP:129::OD1:;A:ASP:131::OD1:;A:ASP:131::OD2:;A:ASP:133::OD1:;A:GLN:135::O:;A:GLU:140::CD:;A:GLU:140::OE1:;A:GLU:140::OE2:;A:HOH:233::O:	9	9		-1.000	0
+1IRO.pdb	A	FE	55			FE	A:CYS:39::SG:;A:CYS:42::SG:;A:CYS:6::SG:;A:CYS:9::SG:	4	4	tetrahedral	0.045	0
+1PLC.pdb	A	CU	100			CU	A:CYS:84::SG:;A:HIS:37::ND1:;A:HIS:87::ND1:;A:MET:92::SD:	4	4	tetrahedral	0.169	0
+2FDN.pdb	A	SF4	61			FE1	A:CYS:8::SG:;A:SF4:61::S2:;A:SF4:61::S3:;A:SF4:61::S4:	4	4	tetrahedral	0.054	0
+2FDN.pdb	A	SF4	61			FE2	A:CYS:11::SG:;A:SF4:61::S1:;A:SF4:61::S3:;A:SF4:61::S4:	4	4	tetrahedral	0.098	0
+2FDN.pdb	A	SF4	61			FE3	A:CYS:14::SG:;A:SF4:61::S1:;A:SF4:61::S2:;A:SF4:61::S4:	4	4	tetrahedral	0.050	0
+2FDN.pdb	A	SF4	61			FE4	A:CYS:47::SG:;A:SF4:61::S1:;A:SF4:61::S2:;A:SF4:61::S3:	4	4	tetrahedral	0.052	0
+2FDN.pdb	A	SF4	62			FE1	A:CYS:37::SG:;A:SF4:62::S2:;A:SF4:62::S3:;A:SF4:62::S4:	4	4	tetrahedral	0.063	0
+2FDN.pdb	A	SF4	62			FE2	A:CYS:40::SG:;A:SF4:62::S1:;A:SF4:62::S3:;A:SF4:62::S4:	4	4	tetrahedral	0.102	0
+2FDN.pdb	A	SF4	62			FE3	A:CYS:43::SG:;A:SF4:62::S1:;A:SF4:62::S2:;A:SF4:62::S4:	4	4	tetrahedral	0.068	0
+2FDN.pdb	A	SF4	62			FE4	A:CYS:18::SG:;A:SF4:62::S1:;A:SF4:62::S2:;A:SF4:62::S3:	4	4	tetrahedral	0.060	0
+3KS3.pdb	A	ZN	262			ZN	A:HIS:119::ND1:;A:HIS:94::NE2:;A:HIS:96::NE2:;A:HOH:402::O:;A:HOH:707::O:	5	5	trigonal-bipyramid	0.169	0
+5P21.pdb	A	MG	168			MG	A:GNP:167::O2B:;A:GNP:167::O2G:;A:HOH:172::O:;A:HOH:173::O:;A:SER:17::OG:;A:THR:35::OG1:	6	6	octahedral	0.047	0
