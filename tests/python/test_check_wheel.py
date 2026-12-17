@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import configparser
 import importlib.util
+import sys
 import zipfile
 from pathlib import Path
 
@@ -13,6 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("check_wheel", ROOT / "scripts" / "check_wheel.py")
 assert SPEC is not None and SPEC.loader is not None
 check = importlib.util.module_from_spec(SPEC)
+# @dataclass resolves string annotations through sys.modules, so the module
+# must be registered before it executes.
+sys.modules[SPEC.name] = check
 SPEC.loader.exec_module(check)
 
 COMPLETE = [
@@ -134,6 +138,9 @@ def test_non_zip_wheel_is_one_problem(tmp_path, capsys):
 def test_rpath_problems():
     entries = ["$ORIGIN", "$ORIGIN/../../openeye/libs/x", "/home/runner/oe"]
     assert check.rpath_problems(entries, "$ORIGIN") == ["/home/runner/oe"]
+    assert check.rpath_problems(["$ORIGIN/../lib"], "$ORIGIN") == ["no bare $ORIGIN entry"]
+    assert check.rpath_problems(["$ORIGIN", "/abs"], "$ORIGIN") == ["/abs"]
+    assert check.rpath_problems(["/abs"], "@loader_path") == ["/abs", "no bare @loader_path entry"]
 
 
 def test_main_exit_codes(tmp_path, capsys):
@@ -144,4 +151,138 @@ def test_main_exit_codes(tmp_path, capsys):
 
 def test_linking_on_the_installed_package():
     # Runs against whatever vallis.bio this interpreter imports (editable or wheel).
-    assert check.check_linking("vallis.bio") == []
+    report = check.check_linking("vallis.bio")
+    assert report.problems == []
+    assert report.checks > 1
+
+
+def test_editable_install_prints_a_note(capsys):
+    # The checkout is an editable install. On macOS the checks are the two
+    # imports (vallis.bio and its one extension) and nothing else, because the
+    # search-path and dependency checks are skipped; Linux adds one dependency
+    # check per binary (the extension and libvallis_bio), so it totals 4.
+    assert check.main(["linking", "vallis.bio"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "note: editable install: search-path checks skipped"
+    assert lines[1:] == [f"ok: {2 if sys.platform == 'darwin' else 4} checks"]
+
+
+def _readelf(entries: list[str]) -> str:
+    return (
+        " 0x0000000000000001 (NEEDED)  Shared library: [libc.so.6]\n"
+        f" 0x000000000000001d (RUNPATH)  Library runpath: [{':'.join(entries)}]\n"
+    )
+
+
+def _ldd(*lines: str) -> str:
+    return "".join(f"\t{line}\n" for line in ("libc.so.6 => /lib/libc.so.6 (0x7f00)", *lines))
+
+
+def _otool_l(entries: list[str]) -> str:
+    return "".join(
+        f"Load command {index}\n          cmd LC_RPATH\n      cmdsize 32\n"
+        f"         path {entry} (offset 12)\n"
+        for index, entry in enumerate(entries)
+    )
+
+
+def _otool_big_l(*paths: str) -> str:
+    paths = ("@rpath/libvallis_bio.dylib", "/usr/lib/libc++.1.dylib", *paths)
+    return "binary:\n" + "".join(f"\t{path} (compatibility version 1.0.0)\n" for path in paths)
+
+
+# Canned tool output keyed by the command minus its binary argument.
+GOOD = {
+    "readelf -d": _readelf(["$ORIGIN", "$ORIGIN/../../openeye/libs/x"]),
+    "ldd": _ldd(),
+    "otool -l": _otool_l(["@loader_path", "@loader_path/../../openeye/libs/x"]),
+    "otool -L": _otool_big_l(),
+}
+# The fake package's binaries: an extension, then a shared library.
+PLATFORMS = {
+    "linux": ["_Mod_ext.abi3.so", "libfake.so"],
+    "darwin": ["_Mod_ext.abi3.so", "libfake.dylib"],
+}
+
+
+@pytest.fixture
+def fake_package(tmp_path, monkeypatch):
+    """Put an importable package with one extension stub on ``sys.path``."""
+    name = "check_wheel_fake_pkg"
+    package = tmp_path / "site" / name
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text("")
+    (package / "_Mod.py").write_text("")
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    yield name, package
+    for module in [m for m in sys.modules if m == name or m.startswith(f"{name}.")]:
+        del sys.modules[module]
+
+
+def _mock_linking(monkeypatch, package, platform, *, editable=False, override=None):
+    """Mock the platform, the tools and the editable test for ``package``."""
+    for binary in PLATFORMS[platform]:
+        (package / binary).write_bytes(b"")
+    key, binary, output = override or (None, None, None)
+
+    def run(command: list[str]) -> str:
+        tool = " ".join(command[:-1])
+        return output if (tool, Path(command[-1]).name) == (key, binary) else GOOD[tool]
+
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setattr(check, "_run", run)
+    monkeypatch.setattr(check, "_is_editable", lambda package_dir: editable)
+
+
+@pytest.mark.parametrize(
+    ("platform", "override", "expected"),
+    [
+        ("linux", None, []),
+        ("linux", ("readelf -d", "libfake.so", _readelf(["$ORIGIN", "/home/runner/oe"])),
+         ["bad-rpath: libfake.so: /home/runner/oe"]),
+        ("linux", ("readelf -d", "libfake.so", _readelf(["$ORIGIN/../lib"])),
+         ["bad-rpath: libfake.so: no bare $ORIGIN entry"]),
+        ("linux", ("ldd", "_Mod_ext.abi3.so", _ldd("liboechem-4.3.0.so => not found")),
+         ["not-found: _Mod_ext.abi3.so: liboechem-4.3.0.so"]),
+        ("darwin", None, []),
+        ("darwin", ("otool -l", "libfake.dylib", _otool_l(["@loader_path", "/Users/runner/oe"])),
+         ["bad-rpath: libfake.dylib: /Users/runner/oe"]),
+        ("darwin", ("otool -l", "libfake.dylib", _otool_l(["@loader_path/../lib"])),
+         ["bad-rpath: libfake.dylib: no bare @loader_path entry"]),
+        ("darwin", ("otool -L", "libfake.dylib", _otool_big_l("/opt/oe/liboechem.dylib")),
+         ["absolute: libfake.dylib: /opt/oe/liboechem.dylib"]),
+    ],
+)  # fmt: skip
+def test_linking_on_a_wheel_install(fake_package, monkeypatch, platform, override, expected):
+    name, package = fake_package
+    _mock_linking(monkeypatch, package, platform, override=override)
+    report = check.check_linking(name)
+    assert report.problems == expected
+    assert report.notes == []
+    # Two imports (the package and its extension), then a search-path check
+    # and a dependency check for each of the two binaries.
+    assert report.checks == 2 + 2 * 2
+
+
+@pytest.mark.parametrize(
+    ("platform", "override", "checks"),
+    [
+        ("linux", ("readelf -d", "libfake.so", _readelf(["/home/runner/oe"])), 2 + 2),
+        ("darwin", ("otool -l", "libfake.dylib", _otool_l(["/Users/runner/oe"])), 2),
+    ],
+)
+def test_linking_on_an_editable_install(fake_package, monkeypatch, platform, override, checks):
+    # The bad search path goes unreported. Linux still resolves dependencies;
+    # macOS has nothing left to check past the imports.
+    name, package = fake_package
+    _mock_linking(monkeypatch, package, platform, editable=True, override=override)
+    report = check.check_linking(name)
+    assert report.problems == []
+    assert report.notes == ["editable install: search-path checks skipped"]
+    assert report.checks == checks
+
+
+def test_failed_package_import_counts_one_check():
+    report = check.check_linking("check_wheel_no_such_package")
+    assert report.checks == 1
+    assert report.problems[0].startswith("import: check_wheel_no_such_package: ")

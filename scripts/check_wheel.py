@@ -9,8 +9,9 @@ Two subcommands, both stdlib only:
     namespace ``__init__``) and the ``structure_doctor`` console script declared.
 
 ``linking <package>``
-    Inspect the installed package: its extensions import, no binary carries a
-    search path outside the package, and no dependency is unresolved.
+    Inspect the installed package: its extensions import, every binary's search
+    path holds the bare loader directory and nothing outside the package, and
+    no dependency is unresolved.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import re
 import subprocess
 import sys
 import zipfile
+from dataclasses import dataclass, field
 from pathlib import Path
 
 PACKAGE = "vallis.bio"
@@ -145,13 +147,20 @@ def check_manifest(wheel: Path) -> list[str]:
 
 
 def rpath_problems(entries: list[str], origin: str) -> list[str]:
-    """Return the search-path entries that do not start with ``origin``.
+    """Return the search-path problems of one binary.
+
+    Every entry must start with ``origin``, and ``origin`` itself must be an
+    entry: the package's binaries load each other from their own directory.
 
     :param entries: RPATH or RUNPATH entries.
     :param origin: ``$ORIGIN`` on Linux, ``@loader_path`` on macOS.
-    :returns: The offending entries.
+    :returns: The offending entries, then ``no bare <origin> entry`` when
+        ``origin`` is not one of them.
     """
-    return [entry for entry in entries if not entry.startswith(origin)]
+    problems = [entry for entry in entries if not entry.startswith(origin)]
+    if origin not in entries:
+        problems.append(f"no bare {origin} entry")
+    return problems
 
 
 def _run(command: list[str]) -> str:
@@ -205,21 +214,45 @@ def _macos_absolute(binary: Path) -> list[str]:
     return paths
 
 
-def check_linking(package: str) -> list[str]:
+@dataclass
+class LinkingReport:
+    """The outcome of :func:`check_linking`.
+
+    :param problems: Problems found, empty when the package passes.
+    :param checks: Checks attempted: one per module import, one per binary
+        search-path check and one per binary dependency check.
+    :param notes: Remarks that are not problems, such as skipped checks.
+    """
+
+    problems: list[str] = field(default_factory=list)
+    checks: int = 0
+    notes: list[str] = field(default_factory=list)
+
+
+def _is_editable(package_dir: Path) -> bool:
+    """Return whether the package is a source checkout's editable install."""
+    return (package_dir.parents[1] / "pyproject.toml").is_file()
+
+
+def check_linking(package: str) -> LinkingReport:
     """Check an installed package's extensions and shared libraries.
 
     The search-path checks are skipped for an editable install (a source
     checkout, recognised by ``pyproject.toml`` two levels above the package),
-    whose binaries legitimately carry absolute build paths.
+    whose binaries legitimately carry absolute build paths; the report says so
+    in a note.
 
     :param package: Dotted package name, for example ``vallis.bio``.
-    :returns: Problems found, empty when the package passes.
+    :returns: The problems found, the number of checks attempted and any notes.
     """
-    problems: list[str] = []
+    report = LinkingReport()
+    problems = report.problems
+    report.checks += 1
     try:
         module = importlib.import_module(package)
     except Exception as error:
-        return [f"import: {package}: {error}"]
+        problems.append(f"import: {package}: {error}")
+        return report
     package_dir = Path(next(iter(module.__path__)))
 
     extensions = sorted({
@@ -229,35 +262,43 @@ def check_linking(package: str) -> list[str]:
     })  # fmt: skip
     for name in extensions:
         module_name = f"{package}._{name}"
+        report.checks += 1
         try:
             importlib.import_module(module_name)
         except Exception as error:
             problems.append(f"import: {module_name}: {error}")
 
     if sys.platform.startswith("win"):
-        return problems
+        return report
     linux = sys.platform.startswith("linux")
     macos = sys.platform == "darwin"
-    editable = (package_dir.parents[1] / "pyproject.toml").is_file()
+    editable = _is_editable(package_dir)
+    if editable and (linux or macos):
+        report.notes.append("editable install: search-path checks skipped")
     binaries = sorted([*package_dir.glob("*.so"), *package_dir.glob("*.dylib")])
+    # A check counts once its tool is invoked, so a tool failure still counts.
     for binary in binaries:
         try:
             if linux:
                 if not editable:
+                    report.checks += 1
                     problems += [
                         f"bad-rpath: {binary.name}: {entry}"
                         for entry in rpath_problems(_linux_rpaths(binary), "$ORIGIN")
                     ]
+                report.checks += 1
                 problems += [f"not-found: {binary.name}: {lib}" for lib in _linux_not_found(binary)]
             elif macos and not editable:
+                report.checks += 1
                 problems += [
                     f"bad-rpath: {binary.name}: {entry}"
                     for entry in rpath_problems(_macos_rpaths(binary), "@loader_path")
                 ]
+                report.checks += 1
                 problems += [f"absolute: {binary.name}: {path}" for path in _macos_absolute(binary)]
         except RuntimeError as error:
             problems.append(f"tool: {binary.name}: {error}")
-    return problems
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -271,14 +312,17 @@ def main(argv: list[str] | None = None) -> int:
         print("usage: check_wheel.py manifest <wheel> | linking <package>", file=sys.stderr)
         return 2
     command, target = args
+    notes: list[str] = []
     if command == "manifest":
         problems = check_manifest(Path(target))
         total = 0
         if not problems:
             total = len(required_paths(_platform_tag(Path(target)))) + 2
     else:
-        problems = check_linking(target)
-        total = 1
+        report = check_linking(target)
+        problems, total, notes = report.problems, report.checks, report.notes
+    for note in notes:
+        print(f"note: {note}")
     for problem in problems:
         print(problem)
     if problems:
