@@ -68,7 +68,7 @@ const char* role_text(unsigned roles) {
 
 // The atom's roles over all of its conformer views. This and the two helpers
 // below take the assessed atom's dependencies as an argument because they are
-// fixed per assessed atom, while the helpers run once per partner candidate.
+// fixed per assessed atom, while the two helpers run once per partner candidate.
 unsigned all_roles(const OEChem::OEAtomBase* atom, const hbond::PolarType& type,
                    const std::vector<const OEChem::OEAtomBase*>& atom_dependencies) {
     unsigned roles = hbond::NO_ROLE;
