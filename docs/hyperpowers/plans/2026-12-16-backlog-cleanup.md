@@ -536,7 +536,7 @@ Replace each `--extra-index-url` with `--index-url`. Check each of those pip com
 
 **Risk tier:** low (verification only)
 
-**Depends on:** Task 1 through Task 16
+**Depends on:** Task 1, Task 2, Task 3, Task 4, Task 5, Task 6, Task 7, Task 8, Task 9, Task 10, Task 11, Task 12, Task 13, Task 14, Task 15, Task 16
 
 - [ ] Run `cmake --build --preset local`, `ctest --test-dir build/debug --output-on-failure` and `.venv/bin/python -m pytest -q tests/python`. All must pass.
 - [ ] Run `ruff check scripts tests python` and `mypy` as configured in `pyproject.toml`.
