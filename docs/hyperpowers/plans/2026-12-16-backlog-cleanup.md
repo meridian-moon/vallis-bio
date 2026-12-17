@@ -410,11 +410,13 @@ git commit -am "build: send wheel builds' editable copies to the build tree"
 - [ ] **Step 1: Write the failing test**
 
 ```python
-def test_near_zero_floats_compare_within_the_absolute_floor():
+def test_float_tolerance_has_an_absolute_floor():
     assert differences(1e-13, 0.0) == []
-    assert differences(-1e-13, 1e-14) == []
-    assert differences(1e-9, 0.0) == ["$: 1e-09 != 0.0"]
+    assert differences(1e-9, 0.0) != []
+    assert differences(1.0 + 100 * math.ulp(1.0), 1.0) == []
 ```
+Correction (2026-12-16): the name and the three assertions match vallis-chem's identical test (commit 3427ce0), so both repositories carry the same test.
+
 Run: `.venv/bin/python -m pytest -q tests/python/StructureHealth/test_cli_golden.py -k absolute_floor`. Expected: FAIL on the first assert.
 
 - [ ] **Step 2: Implement**
