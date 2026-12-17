@@ -150,6 +150,7 @@ set(VALLIS_BIO_SOURCES
     src/StructureHealth/geometry/targets.cpp
     src/StructureHealth/hbond/criteria.cpp
     src/StructureHealth/hbond/polar_atoms.cpp
+    src/StructureHealth/metal/sites.cpp
     src/StructureHealth/suites.cpp
 )
 
