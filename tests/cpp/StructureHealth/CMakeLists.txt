@@ -11,6 +11,7 @@ add_executable(vallis_bio_tests
     test_json.cpp
     test_metal_coordination.cpp
     test_metal_counted_ligands.cpp
+    test_metal_ligand_residues.cpp
     test_metal_motifs.cpp
     test_metal_polyhedra.cpp
     test_metal_reference.cpp

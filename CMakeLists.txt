@@ -139,6 +139,7 @@ set(VALLIS_BIO_SOURCES
     src/StructureHealth/assessments/chain_breaks.cpp
     src/StructureHealth/assessments/geometry_outliers.cpp
     src/StructureHealth/assessments/metal_coordination.cpp
+    src/StructureHealth/assessments/metal_ligand_residues.cpp
     src/StructureHealth/assessments/missing_atoms.cpp
     src/StructureHealth/assessments/peptide_omega.cpp
     src/StructureHealth/assessments/ramachandran.cpp
