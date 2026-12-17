@@ -464,6 +464,8 @@ Replace each `--extra-index-url` with `--index-url`. Check each of those pip com
 
 **Prerequisite (external):** vallis-chem's `check_wheel.py` commit. **Unknown:** the helper names and problem strings vallis-chem's session chooses for the shared manifest changes (`_platform_tag`, the missing- or corrupt-wheel message, the malformed entry-points message). Validate them by reading vallis-chem's `scripts/check_wheel.py` and `tests/python/test_check_wheel.py` at the commit hash that session sends, before this task starts. Mirror those names and strings. Where vallis-chem's choice does not fit vallis-bio's package, keep the behaviour below and report the difference.
 
+Correction (2026-12-16): the unknown is resolved by the shared spec vallis-chem's session sent before either side committed. Both repositories build to it in parallel, and Task 17 checks vallis-chem's commit against it. `_platform_tag(wheel: Path) -> str` takes a `Path` (so the test is `_platform_tag(Path("vallis_bio-0.1.0-cp311-abi3-macosx_11_0_arm64.whl")) == "macosx_11_0_arm64"`). `check_manifest(wheel: Path) -> list[str]` keeps its signature. A missing wheel gives exactly `wheel: <path>: not found`, a file that is not a zip gives exactly `wheel: <path>: not a zip file`, and a malformed `entry_points.txt` gives exactly `entry-point: entry_points.txt is malformed: <configparser message>`. Each makes `main` exit 1 with no traceback.
+
 **Files:**
 - Modify: `scripts/check_wheel.py` (`_NON_BINARY`, `forbidden_paths`, `_declares_entry_point`, `check_manifest`, `main`'s manifest branch)
 - Test: `tests/python/test_check_wheel.py`
@@ -496,6 +498,12 @@ Replace each `--extra-index-url` with `--index-url`. Check each of those pip com
 **Depends on:** Task 14
 
 **Prerequisite (external):** the same vallis-chem commit as Task 14. **Unknown:** the bare-origin problem string, the editable note text and the way the linking total is counted. Validate them from that commit before this task starts, and mirror them.
+
+Correction (2026-12-16): the unknown is resolved by the same shared spec as Task 14.
+- `rpath_problems(entries: list[str], origin: str) -> list[str]` keeps its per-entry results and appends `no bare {origin} entry` when `origin` is not itself one of the entries: `rpath_problems(["$ORIGIN/../lib"], "$ORIGIN") == ["no bare $ORIGIN entry"]` and `rpath_problems(["$ORIGIN", "/abs"], "$ORIGIN") == ["/abs"]`, with the same pair of cases for `@loader_path`.
+- `check_linking(package: str) -> LinkingReport` returns `@dataclass class LinkingReport` with fields `problems: list[str]`, `checks: int` and `notes: list[str]`. `checks` counts one per module import attempted, plus one per binary search-path check and one per dependency check actually performed.
+- The editable branch appends the note `editable install: search-path checks skipped`. `main` prints each note as `note: <text>`, then the problems, then `ok: <checks> checks` or the existing failure line.
+- The test module registers the script in `sys.modules` before `exec_module`, which `@dataclass` needs under `from __future__ import annotations`.
 
 **Files:**
 - Modify: `scripts/check_wheel.py` (`rpath_problems` or a new helper, `check_linking`, `main`'s linking branch)
