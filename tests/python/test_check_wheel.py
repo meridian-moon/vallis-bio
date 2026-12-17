@@ -191,6 +191,7 @@ def test_linking_on_the_installed_package():
     os.environ.get("VALLIS_BIO_CHECK_INSTALLED") == "1",
     reason="needs the editable install of this checkout",
 )
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no search-path checks to skip")
 def test_editable_install_prints_a_note(capsys):
     # The checkout is an editable install. On macOS the checks are the two
     # imports (vallis.bio and its one extension) and nothing else, because the
