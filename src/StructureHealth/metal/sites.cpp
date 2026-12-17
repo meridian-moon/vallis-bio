@@ -156,14 +156,20 @@ void prune(std::vector<std::size_t>& n0, std::vector<std::size_t>& n1,
     }
 }
 
-// Whether the metal is its residue's only heavy atom; its own alternate
-// locations share its name and do not count as other atoms.
+// Whether the metal is its residue's only heavy atom. Its own alternate
+// locations do not count as other atoms, but only a copy in a different,
+// non-blank alternate location is one: a shared name alone is not enough,
+// as an SDF read leaves every atom of a complex blank-named in one residue.
 bool is_lone_atom(const OEChem::OEAtomBase* metal, const ResidueInfo& residue) {
     const std::string name = trimmed_atom_name(metal);
-    return std::all_of(
-        residue.atoms.begin(), residue.atoms.end(), [&name](const OEChem::OEAtomBase* atom) {
-            return atom->GetAtomicNum() == OEChem::OEElemNo::H || trimmed_atom_name(atom) == name;
-        });
+    const char code = alternate_location(metal);
+    return std::all_of(residue.atoms.begin(), residue.atoms.end(),
+                       [metal, &name, code](const OEChem::OEAtomBase* atom) {
+                           return atom == metal || atom->GetAtomicNum() == OEChem::OEElemNo::H ||
+                                  (atom->GetAtomicNum() == metal->GetAtomicNum() &&
+                                   trimmed_atom_name(atom) == name &&
+                                   !altlocs_compatible(code, alternate_location(atom)));
+                       });
 }
 
 } // namespace

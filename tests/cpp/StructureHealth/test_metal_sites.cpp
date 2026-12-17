@@ -8,6 +8,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Vallis::StructureHealth::test {
@@ -196,6 +197,32 @@ TEST(MetalSites, DefinitePairWithin60StillTriggersTentativeCheck) {
 
     const metal::MetalSite site = only_site(metal::find_sites(mol, THRESHOLD));
     EXPECT_EQ(ligand_atoms(site), (std::vector<const OEChem::OEAtomBase*>{o1, o2}));
+}
+
+TEST(MetalSites, LowThresholdLowersAlpha1AndPrunesAtOnePointOne) {
+    // At threshold 0.2 MetalCoord takes alpha 1.2, lowers alpha1 to 1.0 and
+    // prunes at scale 1.1 only. Had alpha1 stayed 1.1, no scale would lie
+    // between alpha1 and alpha and the atom at k 1.15 would survive.
+    constexpr double LOW_THRESHOLD = 0.2;
+    {
+        OEChem::OEGraphMol mol;
+        add_zinc(mol);
+        const OEChem::OEAtomBase* o1 = add_water(mol, 401, in_plane(0.0), 0.95);
+        add_water(mol, 402, in_plane(45.0), 1.15);
+
+        const metal::MetalSite site = only_site(metal::find_sites(mol, LOW_THRESHOLD));
+        EXPECT_EQ(ligand_atoms(site), std::vector<const OEChem::OEAtomBase*>{o1});
+    }
+    {
+        OEChem::OEGraphMol mol;
+        add_zinc(mol);
+        const OEChem::OEAtomBase* o1 = add_water(mol, 401, in_plane(0.0), 0.95);
+        const OEChem::OEAtomBase* o2 = add_water(mol, 402, in_plane(90.0), 1.15);
+        add_water(mol, 403, in_plane(180.0), 1.21);
+
+        const metal::MetalSite site = only_site(metal::find_sites(mol, LOW_THRESHOLD));
+        EXPECT_EQ(ligand_atoms(site), (std::vector<const OEChem::OEAtomBase*>{o1, o2}));
+    }
 }
 
 TEST(MetalSites, HydrogensAreNeverLigands) {
@@ -408,6 +435,44 @@ TEST(MetalSites, KindsAndSkippedCofactors) {
     EXPECT_EQ(search.sites[2].kind, SiteKind::IRON_SULFUR);
     EXPECT_EQ(search.n_metals, 3U);
     EXPECT_EQ(search.n_skipped_cofactor, 1U);
+}
+
+TEST(MetalSites, SharedAtomNamesDoNotMakeAnIon) {
+    const double zn_o = radius_sum(OEChem::OEElemNo::Zn, OEChem::OEElemNo::O);
+    const double zn_n = radius_sum(OEChem::OEElemNo::Zn, OEChem::OEElemNo::N);
+    auto expect_skipped = [](const OEChem::OEMolBase& mol, const char* label) {
+        const metal::SiteSearch search = metal::find_sites(mol, THRESHOLD);
+        EXPECT_TRUE(search.sites.empty()) << label;
+        EXPECT_EQ(search.n_metals, 0U) << label;
+        EXPECT_EQ(search.n_skipped_cofactor, 1U) << label;
+    };
+
+    // A complex read from SDF: blank names and no residue data, so every
+    // atom shares one residue and the metal's (empty) name.
+    OEChem::OEGraphMol sdf;
+    for (const auto& [element, xyz] :
+         {std::pair<unsigned int, Vec>{OEChem::OEElemNo::Zn, {0.0, 0.0, 0.0}},
+          std::pair<unsigned int, Vec>{OEChem::OEElemNo::O, {zn_o, 0.0, 0.0}},
+          std::pair<unsigned int, Vec>{OEChem::OEElemNo::N, {0.0, zn_n, 0.0}}}) {
+        sdf.SetCoords(sdf.NewAtom(element), xyz.data());
+    }
+    sdf.SetDimension(3);
+    expect_skipped(sdf, "no residue data");
+
+    OEChem::OEGraphMol blank;
+    add(blank, OEChem::OEElemNo::Zn, "", "UNL", 1, {0.0, 0.0, 0.0});
+    add(blank, OEChem::OEElemNo::O, "", "UNL", 1, {zn_o, 0.0, 0.0});
+    add(blank, OEChem::OEElemNo::N, "", "UNL", 1, {0.0, zn_n, 0.0});
+    expect_skipped(blank, "blank names");
+
+    // Two zinc atoms named ZN in one residue without alternate locations are
+    // two atoms of one group, not altloc copies of one ion.
+    OEChem::OEGraphMol pair;
+    add(pair, OEChem::OEElemNo::Zn, "ZN", "ZN2", 1, {0.0, 0.0, 0.0});
+    add(pair, OEChem::OEElemNo::Zn, "ZN", "ZN2", 1, {3.0, 0.0, 0.0});
+    const metal::SiteSearch pair_search = metal::find_sites(pair, THRESHOLD);
+    EXPECT_TRUE(pair_search.sites.empty());
+    EXPECT_EQ(pair_search.n_skipped_cofactor, 2U);
 }
 
 TEST(MetalSites, ManyIons) {
