@@ -1,6 +1,5 @@
 # Backlog
 
-- Test `chain_breaks` under `--completeness-severity`: the bio command line test covers `missing_atoms` only. Add a case on crambin minus a residue that expects an INFO chain-break finding under `--completeness-severity info` and a WARNING under `warning`, with a new disposition entry
 - Test the bio command line's entry points: nothing runs `python -m vallis.bio.StructureHealth.cli`, and nothing checks that each key of the bio `SUITES` and `ASSESSMENTS` tables equals the `GetName()` of the suite or assessment it builds
 - `scripts/generate_engh_huber.py` (its usage text and the command it writes) and the header of the committed `src/StructureHealth/data/engh_huber_2001.cpp` still name the old output path `src/data/engh_huber_2001.cpp`. Update both together; the regeneration test compares the table byte for byte
 - The configure probe for `vallis.chem` (`CMakeLists.txt`, `execute_process` with `ERROR_QUIET`) reports any import failure as "not importable ... install vallis-chem"; include the probe's stderr in the message

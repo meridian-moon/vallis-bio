@@ -98,6 +98,15 @@ def trimmed_crambin(tmp_path):
     return write_molecules(tmp_path / "trimmed.pdb", [mol])
 
 
+def gapped_crambin(tmp_path):
+    """Crambin without residue 20, so chain_breaks sees one gap in the chain."""
+    mol = read_first(CRAMBIN)
+    for atom in list(mol.GetAtoms()):
+        if oechem.OEAtomGetResidue(atom).GetResidueNumber() == 20:
+            mol.DeleteAtom(atom)
+    return write_molecules(tmp_path / "gapped.pdb", [mol])
+
+
 def bfactors(path):
     return [oechem.OEAtomGetResidue(atom).GetBFactor() for atom in read_first(path).GetAtoms()]
 
@@ -158,6 +167,25 @@ class TestRoot:
             )
             root = json.loads(result.stdout)["molecules"][0]["result"]
             assert [f["severity"] for f in all_findings(root)] == [severity]
+
+    def test_completeness_severity_reaches_chain_breaks(self, tmp_path):
+        path = gapped_crambin(tmp_path)
+        for flag, severity in [("warning", "WARNING"), ("info", "INFO")]:
+            result = run(
+                "check",
+                path,
+                "--format",
+                "json",
+                "--assessment",
+                "chain_breaks",
+                "--completeness-severity",
+                flag,
+            )
+            assert result.exit_code == 0, result.output
+            root = json.loads(result.stdout)["molecules"][0]["result"]
+            findings = list(all_findings(root))
+            assert [f["severity"] for f in findings] == [severity]
+            assert findings[0]["code"] == "chain_break"
 
 
 class TestCsv:
