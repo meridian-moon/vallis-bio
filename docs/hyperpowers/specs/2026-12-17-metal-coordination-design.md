@@ -83,7 +83,7 @@ as MetalCoord uses them, written into the generated table.
 2. `n0`, the definite ligands, are candidates with `k(a) <= alpha1`, where
    `alpha1 = 1.1`, lowered to `alpha - 0.2` when `1.1 > alpha - 0.1`.
    `n1`, the tentative ligands, are the other candidates.
-3. For each `beta` in `{1.2, 1.3, ..., 2.0}` strictly between `alpha1` and
+3. For each `beta` in `{0.8, 0.9, ..., 2.0}` (MetalCoord's list) strictly between `alpha1` and
    `alpha`, from largest to smallest, repeat these steps until one of them
    says stop:
    a. If `n1` is empty, stop.
