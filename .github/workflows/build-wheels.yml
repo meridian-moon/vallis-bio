@@ -527,6 +527,108 @@ jobs:
           path: dist/*.whl
           retention-days: 2
 
+  # The wheel jobs build without the C++ tests, on RHEL-family toolchains that
+  # do not pass --as-needed by default. This job builds libvallis_bio and its
+  # C++ tests on Ubuntu, whose GCC does, so it exercises the tests' Linux link
+  # setup (tests/cpp/StructureHealth/CMakeLists.txt), and runs them.
+  test-cpp-linux:
+
+    permissions:
+      contents: read
+      id-token: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Install prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ cmake ninja-build
+
+      - uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Validate configuration
+        run: |
+          errors=0
+          if [ -z "${{ vars.OPENEYE_VERSION }}" ]; then
+            echo "::error::GitHub variable OPENEYE_VERSION is not set"
+            errors=1
+          fi
+          if [ -z "${{ vars.SDK_BUCKET }}" ]; then
+            echo "::error::GitHub variable SDK_BUCKET is not set"
+            errors=1
+          fi
+          SDK_FILENAME="${{ matrix.arch == 'x86_64' && vars.SDK_LINUX_X86_64 || vars.SDK_LINUX_AARCH64 }}"
+          if [ -z "$SDK_FILENAME" ]; then
+            echo "::error::GitHub variable for SDK filename (SDK_LINUX_X86_64 or SDK_LINUX_AARCH64) is not set"
+            errors=1
+          fi
+          exit $errors
+
+      - name: Authenticate to Google Cloud
+        id: gcp-auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - name: Download OpenEye SDK and license from GCS
+        env:
+          SDK_FILENAME: ${{ matrix.arch == 'x86_64' && vars.SDK_LINUX_X86_64 || vars.SDK_LINUX_AARCH64 }}
+        run: |
+          OE="$RUNNER_TEMP/openeye"
+          mkdir -p "$OE"
+          curl -fsSL \
+            -H "Authorization: Bearer ${{ steps.gcp-auth.outputs.access_token }}" \
+            "https://storage.googleapis.com/${{ vars.SDK_BUCKET }}/$SDK_FILENAME" \
+            -o "$RUNNER_TEMP/sdk.tar.gz"
+          tar -xzf "$RUNNER_TEMP/sdk.tar.gz" -C "$OE" --strip-components=2
+          rm "$RUNNER_TEMP/sdk.tar.gz"
+          curl -fsSL \
+            -H "Authorization: Bearer ${{ steps.gcp-auth.outputs.access_token }}" \
+            "https://storage.googleapis.com/${{ vars.SDK_BUCKET }}/oe_license.txt" \
+            -o "$OE/oe_license.txt"
+          echo "OE_LICENSE=$OE/oe_license.txt" >> "$GITHUB_ENV"
+
+      - name: Install openeye-toolkits and vallis-chem
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install "openeye-toolkits==${{ vars.OPENEYE_VERSION }}" \
+            --index-url https://pypi.anaconda.org/openeye/simple \
+            --no-cache-dir
+          "$RUNNER_TEMP/venv/bin/pip" install "vallis-chem==$VALLIS_CHEM_VERSION"
+
+      - name: Build the C++ library and tests
+        run: |
+          cmake -S . -B build/cpp -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DVALLIS_BIO_BUILD_PYTHON=OFF \
+            -DVALLIS_BIO_BUILD_TESTS=ON \
+            -DOPENEYE_ROOT="$RUNNER_TEMP/openeye" \
+            -DPython3_EXECUTABLE="$RUNNER_TEMP/venv/bin/python"
+          cmake --build build/cpp
+          grep -c -- --no-as-needed build/cpp/tests/cpp/StructureHealth/CMakeFiles/vallis_bio_tests.dir/link.txt
+          readelf -d build/cpp/tests/cpp/StructureHealth/vallis_bio_tests | grep -E "NEEDED|RUNPATH"
+
+      - name: Run the C++ tests
+        run: |
+          ctest --test-dir build/cpp --output-on-failure
+
   # Collect all wheels into a single artifact
   collect-wheels:
 
