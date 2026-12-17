@@ -30,8 +30,11 @@ struct MetalCoordinationOptions {
 ///
 /// Every site gives a "metal_site" INFO finding naming its motif, coordination
 /// number, and best-fitting ideal polyhedron. Carbon ligands, which
-/// MetalCoord's finder keeps beside a bidentate carboxylate, are listed as
-/// context but not counted, fitted, or judged. Problem findings are
+/// MetalCoord's finder keeps beside a bidentate carboxylate, and the far
+/// second oxygen of a carboxylate that binds through one oxygen are listed as
+/// context but not counted, fitted, matched against motifs, or judged. The
+/// axial Met S of a type 1 (blue) Cu site is not distance-judged, since its
+/// long bond is real. Problem findings are
 /// "metal_undercoordinated" and "metal_overcoordinated" (CN outside the
 /// motif's range, or the metal's generic COD range), "metal_geometry_irregular"
 /// (best Procrustes distance above max_procrustes_distance),

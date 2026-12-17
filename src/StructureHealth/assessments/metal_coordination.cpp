@@ -1,6 +1,7 @@
 #include "vallis/bio/StructureHealth/assessments/metal_coordination.h"
 
 #include "data/metalcoord_reference.h"
+#include "metal/counted_ligands.h"
 #include "metal/motifs.h"
 #include "metal/polyhedra.h"
 #include "metal/sites.h"
@@ -28,12 +29,10 @@ void require_positive(const std::string& name, double value) {
     }
 }
 
-// MetalCoord's finder keeps a carbon beside a bidentate carboxylate's
-// oxygens, but a carbon is not a donor: counting it would read calmodulin's
-// EF-hand Ca sites as overcoordinated.
-bool is_carbon(const metal::Ligand& ligand) {
-    return ligand.atom->GetAtomicNum() == OEChem::OEElemNo::C;
-}
+// A type 1 Cu's axial Met S sits well beyond the Cu-S modes (2.82 A in
+// plastocyanin) although the bond is real, so judging it would warn on
+// every well-refined blue copper site.
+constexpr const char* TYPE_1_CU = "type 1 (blue) Cu";
 
 struct NearestMode {
     double mean;
@@ -66,7 +65,10 @@ std::optional<NearestMode> nearest_mode(const std::string& metal, const std::str
     return nearest ? nearest : search("");
 }
 
-/// \brief The metal as SUBJECT followed by every ligand, carbons included, as CONTEXT.
+/// \brief The metal as SUBJECT followed by every ligand the finder kept as CONTEXT.
+///
+/// Carbons and dropped carboxylate oxygens are listed too, so that a reader
+/// sees every atom the finder considered.
 std::vector<AtomRef> site_atoms(const metal::MetalSite& site) {
     std::vector<AtomRef> atoms{make_atom_ref(site.metal)};
     for (const metal::Ligand& ligand : site.ligands) {
@@ -159,22 +161,22 @@ AssessmentResult MetalCoordinationAssessment::Assess(const StructureContext& ctx
         const std::string label = residue_label(metal_ref) + " " + metal_ref.atom_name;
         const std::string symbol = OEChem::OEGetAtomicSymbol(site.metal->GetAtomicNum());
 
-        std::vector<const metal::Ligand*> donors;
+        // The counted site holds only the donors, so the motif's denticity
+        // agrees with the CN and the fit.
+        metal::MetalSite counted = site;
+        counted.ligands =
+            metal::counted_ligands(site, options_.max_distance_z, options_.min_distance_std_dev);
         std::vector<metal::Point> points{MolHealth::geometry::coordinates(mol, site.metal)};
         std::size_t n_waters = 0;
-        for (const metal::Ligand& ligand : site.ligands) {
-            if (is_carbon(ligand)) {
-                continue;
-            }
-            donors.push_back(&ligand);
+        for (const metal::Ligand& ligand : counted.ligands) {
             points.push_back(MolHealth::geometry::coordinates(mol, ligand.atom));
             if (ligand.type == metal::DonorType::WATER_O) {
                 ++n_waters;
             }
         }
-        const int cn = static_cast<int>(donors.size());
+        const int cn = static_cast<int>(counted.ligands.size());
         const std::optional<metal::ClassFit> fit = metal::best_fit(points);
-        const metal::Expectation expectation = metal::expectation_for(site, ctx);
+        const metal::Expectation expectation = metal::expectation_for(counted, ctx);
         const bool matched = !expectation.motif.empty();
         if (matched) {
             ++n_motif_matched;
@@ -233,10 +235,11 @@ AssessmentResult MetalCoordinationAssessment::Assess(const StructureContext& ctx
         }
 
         const std::string fitted_class = fit ? fit->class_name : "";
-        for (std::size_t i = 0; i < site.ligands.size(); ++i) {
-            const metal::Ligand& ligand = site.ligands[i];
-            if (is_carbon(ligand) || (cofactor && (ligand.type == metal::DonorType::PORPHYRIN_N ||
-                                                   ligand.type == metal::DonorType::CLUSTER_S))) {
+        const bool blue_copper = expectation.motif == TYPE_1_CU;
+        for (const metal::Ligand& ligand : counted.ligands) {
+            if ((cofactor && (ligand.type == metal::DonorType::PORPHYRIN_N ||
+                              ligand.type == metal::DonorType::CLUSTER_S)) ||
+                (blue_copper && ligand.type == metal::DonorType::MET_S)) {
                 continue;
             }
             const std::optional<NearestMode> mode = nearest_mode(
@@ -251,8 +254,13 @@ AssessmentResult MetalCoordinationAssessment::Assess(const StructureContext& ctx
                 continue;
             }
             ++n_distance_outliers;
+            // atoms lists the site's ligands in order after the metal.
+            const auto position =
+                std::find_if(site.ligands.begin(), site.ligands.end(),
+                             [&ligand](const metal::Ligand& l) { return l.atom == ligand.atom; });
             std::vector<AtomRef> distance_atoms = atoms;
-            distance_atoms[i + 1].role = AtomRole::SUBJECT;
+            distance_atoms[1 + static_cast<std::size_t>(position - site.ligands.begin())].role =
+                AtomRole::SUBJECT;
             Finding finding =
                 group_finding("metal_ligand_distance", options_.distance_severity,
                               label + "-" + atom_path({make_atom_ref(ligand.atom)}) + " distance " +

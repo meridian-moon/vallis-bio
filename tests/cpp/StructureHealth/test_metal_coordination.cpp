@@ -355,13 +355,21 @@ TEST(MetalCoordinationAssessment, CarbonLigandsAreNotCounted) {
     std::map<unsigned int, Finding> site_of_metal;
     for (const Finding& finding : with_code(result, "metal_site")) {
         site_of_metal[finding.atoms.at(0).atom_idx] = finding;
-        const int number = finding.atoms[0].residue_number;
-        const std::string cn = number == 152 ? "8" : "7";
-        EXPECT_NE(finding.message.find(", CN " + cn + ", "), std::string::npos) << finding.message;
-        EXPECT_EQ(detail(finding, "coordination_number"), std::stod(cn)) << finding.message;
+        EXPECT_NE(finding.message.find(": EF-hand Ca, CN 7, "), std::string::npos)
+            << finding.message;
+        EXPECT_EQ(detail(finding, "coordination_number"), 7.0) << finding.message;
     }
     EXPECT_EQ(site_of_metal.size(), 4U);
     EXPECT_EQ(count_code(result, "metal_overcoordinated"), 0U);
+
+    // Asp131 OD2 is 3.60 A from CA 152, inside the finder's cutoff, while
+    // OD1 binds at 2.45 A: the far oxygen is not counted or distance-checked,
+    // but stays listed as context.
+    const OEChem::OEAtomBase* ca152 = find_named(mol, 152, "CA");
+    const OEChem::OEAtomBase* od2 = find_named(mol, 131, "OD2");
+    ASSERT_EQ(site_of_metal.count(ca152->GetIdx()), 1U);
+    EXPECT_TRUE(lists_as(site_of_metal[ca152->GetIdx()], od2, AtomRole::CONTEXT));
+    EXPECT_TRUE(distance_findings_on(mol, result, od2).empty());
 
     // Every carbon the finder keeps is a Glu CD, listed as context.
     std::size_t n_carbons = 0;
@@ -385,6 +393,32 @@ TEST(MetalCoordinationAssessment, CarbonLigandsAreNotCounted) {
             EXPECT_NE(atom->GetAtomicNum(), OEChem::OEElemNo::C) << finding.message;
         }
     }
+}
+
+TEST(MetalCoordinationAssessment, BlueCopperAxialMetIsNotDistanceChecked) {
+    // Plastocyanin's Cu-SD(Met92) is 2.82 A, far from the Cu-S modes, but the
+    // long axial bond is real and typical of type 1 copper.
+    OEChem::OEGraphMol mol;
+    read_test_molecule(mol, "1PLC.pdb");
+    const OEChem::OEAtomBase* sd = find_named(mol, 92, "SD");
+    const AssessmentResult result = run(mol);
+    const std::vector<Finding> sites = with_code(result, "metal_site");
+    ASSERT_EQ(sites.size(), 1U);
+    EXPECT_TRUE(starts_with(sites[0].message, "A CU 100 CU: type 1 (blue) Cu, CN 4, "))
+        << sites[0].message;
+    EXPECT_TRUE(lists_as(sites[0], sd, AtomRole::CONTEXT));
+    EXPECT_TRUE(distance_findings_on(mol, result, sd).empty());
+
+    // The Cys S of the same site is still judged.
+    OEChem::OEAtomBase* cu = find_named(mol, 100, "CU");
+    OEChem::OEAtomBase* sg = find_named(mol, 84, "SG");
+    translate(mol, sg, scaled(direction_between(mol, cu, sg), 0.9));
+    const AssessmentResult moved = run(mol);
+    EXPECT_TRUE(starts_with(with_code(moved, "metal_site").at(0).message,
+                            "A CU 100 CU: type 1 (blue) Cu, CN 4, "))
+        << with_code(moved, "metal_site").at(0).message;
+    EXPECT_EQ(distance_findings_on(mol, moved, sg).size(), 1U);
+    EXPECT_TRUE(distance_findings_on(mol, moved, sd).empty());
 }
 
 TEST(MetalCoordinationAssessment, NarrowModesUseTheStdDevFloor) {
@@ -694,18 +728,16 @@ TEST(MetalCoordinationAssessment, MetricsOnFixtures) {
         "n_undercoordinated", "n_overcoordinated", "n_geometry_irregular", "n_geometry_unexpected",
         "n_distance_outliers"};
     // Counts set after hand-checking every WARNING finding on each fixture.
-    // Each fixture's one distance outlier:
+    // The two distance outliers:
     // - 3KS3: Zn-O of HOH 707 is 2.57 A (LINK record), a water at occupancy 0.29.
-    // - 1CLL: Asp131 OD2 of CA 152 is 3.60 A away, inside the finder's
-    //   1.5 x radius-sum cutoff (MetalCoord lists it too) but not at bonding distance.
-    // - 1PLC: the type 1 Cu axial Met92 SD at 2.82 A, a real long bond the
-    //   per-element COD modes do not describe.
     // - 5P21: Mg-O of HOH 172 is 2.30 A (LINK record), the longest of a
     //   slightly expanded Mg site.
+    // 1CLL's Asp131 OD2 (3.60 A from CA 152) is a far second carboxylate
+    // oxygen and 1PLC's Met92 SD is a type 1 Cu axial Met, so neither is judged.
     const std::vector<Expected> cases{
         {"3KS3.pdb", {1, 1, 0, 1, 0, 0, 0, 0, 1}}, {"1AAY.pdb", {3, 3, 0, 3, 0, 0, 0, 0, 0}},
-        {"1IRO.pdb", {1, 1, 0, 1, 0, 0, 0, 0, 0}}, {"1CLL.pdb", {4, 4, 0, 4, 0, 0, 0, 0, 1}},
-        {"1PLC.pdb", {1, 1, 0, 1, 0, 0, 0, 0, 1}}, {"5P21.pdb", {1, 1, 0, 0, 0, 0, 0, 0, 1}},
+        {"1IRO.pdb", {1, 1, 0, 1, 0, 0, 0, 0, 0}}, {"1CLL.pdb", {4, 4, 0, 4, 0, 0, 0, 0, 0}},
+        {"1PLC.pdb", {1, 1, 0, 1, 0, 0, 0, 0, 0}}, {"5P21.pdb", {1, 1, 0, 0, 0, 0, 0, 0, 1}},
         {"2FDN.pdb", {8, 8, 0, 8, 0, 0, 0, 0, 0}}, {"1A6M.pdb", {1, 1, 0, 1, 0, 0, 0, 0, 0}},
     };
     for (const Expected& fixture : cases) {
