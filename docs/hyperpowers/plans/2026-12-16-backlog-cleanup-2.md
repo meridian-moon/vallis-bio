@@ -174,7 +174,7 @@ The second test depends on `check_manifest` listing problems in the order `missi
 
 **Risk tier:** low. It is a verbatim copy of reviewed upstream files plus a one-line test marker.
 
-**Depends on:** Task 3 (both edit `tests/python/test_check_wheel.py`)
+**Depends on:** Task 3
 
 **Files:**
 - Replace: `scripts/build_python.py` and `tests/python/test_build_python.py`, copied from `git -C ../vallis-chem show 0a722de:<path>`
