@@ -128,75 +128,29 @@ find_package(OpenEye REQUIRED)
 
 # Library
 #
-# Each check in VALLIS_BIO_CHECKS contributes the sources listed in
-# VALLIS_BIO_<check>_SOURCES. The protein suites (suites.cpp) nest every
-# check, so the list must name all nine.
-set(VALLIS_BIO_CHECKS
-    chain_breaks
-    bond_lengths
-    bond_angles
-    ramachandran
-    peptide_omega
-    cbeta_deviation
-    ca_chirality
-    missing_atoms
-    buried_unsatisfied_hbonds
-)
-
-set(VALLIS_BIO_COMMON_SOURCES
-    src/StructureHealth/detail/peptide.cpp
-    src/StructureHealth/suites.cpp
-)
-
-set(VALLIS_BIO_bond_lengths_SOURCES
-    src/StructureHealth/assessments/bond_lengths.cpp
-    src/StructureHealth/assessments/geometry_outliers.cpp
-    src/StructureHealth/data/engh_huber_2001.cpp
-    src/StructureHealth/geometry/targets.cpp
-)
-set(VALLIS_BIO_bond_angles_SOURCES
+# The protein suites (suites.cpp) nest every check, so the library always
+# builds all of them.
+set(VALLIS_BIO_SOURCES
     src/StructureHealth/assessments/bond_angles.cpp
-    src/StructureHealth/assessments/geometry_outliers.cpp
-    src/StructureHealth/data/engh_huber_2001.cpp
-    src/StructureHealth/geometry/targets.cpp
-)
-set(VALLIS_BIO_ramachandran_SOURCES
-    src/StructureHealth/assessments/ramachandran.cpp
-)
-set(VALLIS_BIO_peptide_omega_SOURCES
-    src/StructureHealth/assessments/peptide_omega.cpp
-)
-set(VALLIS_BIO_cbeta_deviation_SOURCES
-    src/StructureHealth/assessments/cbeta_deviation.cpp
-    src/StructureHealth/geometry/ideal_cbeta.cpp
-)
-set(VALLIS_BIO_ca_chirality_SOURCES
-    src/StructureHealth/assessments/ca_chirality.cpp
-)
-set(VALLIS_BIO_chain_breaks_SOURCES
-    src/StructureHealth/assessments/chain_breaks.cpp
-)
-set(VALLIS_BIO_missing_atoms_SOURCES
-    src/StructureHealth/assessments/missing_atoms.cpp
-    src/StructureHealth/data/engh_huber_2001.cpp
-    src/StructureHealth/geometry/expected_atoms.cpp
-)
-set(VALLIS_BIO_buried_unsatisfied_hbonds_SOURCES
+    src/StructureHealth/assessments/bond_lengths.cpp
     src/StructureHealth/assessments/buried_unsatisfied_hbonds.cpp
+    src/StructureHealth/assessments/ca_chirality.cpp
+    src/StructureHealth/assessments/cbeta_deviation.cpp
+    src/StructureHealth/assessments/chain_breaks.cpp
+    src/StructureHealth/assessments/geometry_outliers.cpp
+    src/StructureHealth/assessments/missing_atoms.cpp
+    src/StructureHealth/assessments/peptide_omega.cpp
+    src/StructureHealth/assessments/ramachandran.cpp
+    src/StructureHealth/data/engh_huber_2001.cpp
     src/StructureHealth/data/protor_radii.cpp
+    src/StructureHealth/detail/peptide.cpp
+    src/StructureHealth/geometry/expected_atoms.cpp
+    src/StructureHealth/geometry/ideal_cbeta.cpp
+    src/StructureHealth/geometry/targets.cpp
     src/StructureHealth/hbond/criteria.cpp
     src/StructureHealth/hbond/polar_atoms.cpp
+    src/StructureHealth/suites.cpp
 )
-
-set(VALLIS_BIO_SOURCES ${VALLIS_BIO_COMMON_SOURCES})
-foreach(_check IN LISTS VALLIS_BIO_CHECKS)
-    if(NOT DEFINED VALLIS_BIO_${_check}_SOURCES)
-        message(FATAL_ERROR "VALLIS_BIO_CHECKS names an unknown check: ${_check}")
-    endif()
-    list(APPEND VALLIS_BIO_SOURCES ${VALLIS_BIO_${_check}_SOURCES})
-endforeach()
-# Checks share data tables and geometry helpers.
-list(REMOVE_DUPLICATES VALLIS_BIO_SOURCES)
 
 add_library(vallis_bio SHARED ${VALLIS_BIO_SOURCES})
 

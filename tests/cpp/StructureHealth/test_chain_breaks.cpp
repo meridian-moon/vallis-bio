@@ -3,9 +3,7 @@
 #include "vallis/bio/StructureHealth/assessments/chain_breaks.h"
 #include "vallis/chem/MolHealth/detail/common.h"
 #include "vallis/chem/MolHealth/detail/measure.h"
-#ifdef VALLIS_BIO_CHECK_MISSING_ATOMS
 #include "vallis/bio/StructureHealth/assessments/missing_atoms.h"
-#endif
 #include "test_helpers.h"
 
 #include <array>
@@ -113,9 +111,6 @@ TEST(ChainBreakAssessment, ResiduesOfAnotherChainAreNotChecked) {
     EXPECT_EQ(metric(result, "n_links_checked"), 44.0);
 }
 
-// MissingAtomAssessment is compiled only once missing_atoms is in
-// VALLIS_BIO_CHECKS; until then this case would not link.
-#ifdef VALLIS_BIO_CHECK_MISSING_ATOMS
 TEST(ChainBreakAssessment, MissingNitrogenIsNotABreak) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
@@ -128,7 +123,6 @@ TEST(ChainBreakAssessment, MissingNitrogenIsNotABreak) {
     ASSERT_EQ(missing.findings.size(), 1U);
     EXPECT_EQ(missing.findings[0].message, "A THR 21 missing N");
 }
-#endif
 
 TEST(ChainBreakAssessment, NonFiniteCoordinatesAreSkipped) {
     OEChem::OEGraphMol mol;
