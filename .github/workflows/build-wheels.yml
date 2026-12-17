@@ -622,7 +622,7 @@ jobs:
             -DOPENEYE_ROOT="$RUNNER_TEMP/openeye" \
             -DPython3_EXECUTABLE="$RUNNER_TEMP/venv/bin/python"
           cmake --build build/cpp
-          grep -c -- --no-as-needed build/cpp/tests/cpp/StructureHealth/CMakeFiles/vallis_bio_tests.dir/link.txt
+          grep -c -- --no-as-needed build/cpp/build.ninja
           readelf -d build/cpp/tests/cpp/StructureHealth/vallis_bio_tests | grep -E "NEEDED|RUNPATH"
 
       - name: Run the C++ tests
