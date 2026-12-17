@@ -84,11 +84,17 @@ as MetalCoord uses them, written into the generated table.
    `alpha1 = 1.1`, lowered to `alpha - 0.2` when `1.1 > alpha - 0.1`.
    `n1`, the tentative ligands, are the other candidates.
 3. For each `beta` in `{1.2, 1.3, ..., 2.0}` strictly between `alpha1` and
-   `alpha`, from largest to smallest: repeat until no change. Among all pairs
-   of atoms in `n0 ∪ n1` with at least one in `n1`, take the pair with the
-   smallest angle at the metal. If every pair angle exceeds 60°, stop. Of
-   the two atoms, take the one with the larger k; if it is in `n1` and its
-   k exceeds `beta`, remove it from `n1`.
+   `alpha`, from largest to smallest, repeat these steps until one of them
+   says stop:
+   a. If `n1` is empty, stop.
+   b. If every pair of distinct atoms in `n0 ∪ n1`, definite pairs included,
+      makes an angle at the metal above 60°, stop.
+   c. Otherwise, among the pairs with at least one atom in `n1`, take the
+      pair with the smallest angle at the metal, even if that angle is above
+      60° (MetalCoord does this when only a definite-definite pair is within
+      60°).
+   d. Of the two atoms, take the one with the larger k. If it is in `n1` and
+      its k exceeds `beta`, remove it from `n1`; otherwise stop.
 4. The ligands are `n0 ∪ n1`.
 
 At the defaults this means atoms out to 1.5 × the radius sum are considered,
@@ -456,7 +462,9 @@ in the test, as the existing tests build them:
 
 - `test_metal_sites.cpp`: an atom at exactly 1.1 × the radius sum is a
   definite ligand; a tentative atom within 60° of a closer ligand is pruned
-  and one beyond 60° is kept; an atom at 1.5 × is not a candidate;
+  and one beyond 60° is kept; when only two definite ligands are within 60°
+  of each other, the tentative pair with the smallest angle is still
+  considered, as in MetalCoord; an atom at 1.5 × is not a candidate;
   hydrogens excluded; a carbon that survives pruning is typed `OTHER`; metal
   neighbors kept out of the ligand list; each donor type; backbone N typed
   `BACKBONE_N` only for Cu and Ni; alternate locations never mixed;
