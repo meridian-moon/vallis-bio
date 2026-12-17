@@ -670,3 +670,24 @@ The plan runs these stages in order, each ending with its tests passing:
   deviations of a few hundredths of an Ångström. `min_distance_std_dev = 0.05`
   is an option of `MetalCoordinationOptions`. Rejected: skipping narrow modes;
   using them unchanged.
+- **The axial Met of a type 1 Cu site is not distance-checked.** (2026-12-17,
+  after the fixture hand-check.) Plastocyanin's Cu–SD(Met92) is 2.82 Å, 5.3
+  sigma from the 2.35 Å Cu–S mode, yet the long axial bond is real and typical
+  of type 1 copper. At a site classified "type 1 (blue) Cu", Met SD ligands are
+  left out of `metal_ligand_distance`; Cys S distances are still judged.
+  Rejected: keeping the warning (it fires on every well-refined blue copper
+  site); skipping Met SD distances at every metal (it hides real errors
+  elsewhere).
+- **A far second carboxylate oxygen does not coordinate.** (2026-12-17, after
+  the fixture hand-check.) Calmodulin's Asp131 OD2 is 3.60 Å from Ca 152, just
+  inside the 1.5 × cutoff, and MetalCoord lists it, but Asp131 binds through
+  OD1 only. When both carboxylate oxygens of one residue are ligands, the
+  farther one is dropped when its distance is longer than the mean of the
+  nearest (metal, no class, O) distance mode by more than `max_distance_z`
+  standard deviations (with the `min_distance_std_dev` floor); with no such
+  mode nothing is dropped. A dropped oxygen is left out of the coordination
+  number, the polyhedron fit, the distance checks, the motif denticity and the
+  residue donors, and stays a CONTEXT atom. 1CLL Ca 152 reads CN 7. Rejected:
+  keeping MetalCoord's CN 8 and a distance warning on a correct site; a
+  tighter finder cutoff (it would drop real long bonds such as the Cu–Met
+  above and break ligand parity with MetalCoord).
