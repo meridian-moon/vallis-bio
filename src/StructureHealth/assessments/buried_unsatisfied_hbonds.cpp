@@ -77,11 +77,13 @@ unsigned all_roles(const OEChem::OEAtomBase* atom, const hbond::PolarType& type)
 
 // Whether the two atoms take complementary roles in one conformer view they
 // share. A union of each atom's roles over all views would pair a donor in
-// conformer A with an acceptor in conformer B, which never coexist.
-bool roles_complement_in_shared_view(const OEChem::OEAtomBase* atom, const hbond::PolarType& type,
-                                     const OEChem::OEAtomBase* partner,
-                                     const hbond::PolarType& partner_type) {
-    std::vector<const OEChem::OEAtomBase*> deps = hbond::role_dependencies(atom, type);
+// conformer A with an acceptor in conformer B, which never coexist. The atom's
+// dependencies are passed in because they are fixed per assessed atom.
+bool roles_complement_in_shared_view(
+    const OEChem::OEAtomBase* atom, const hbond::PolarType& type,
+    const std::vector<const OEChem::OEAtomBase*>& atom_dependencies,
+    const OEChem::OEAtomBase* partner, const hbond::PolarType& partner_type) {
+    std::vector<const OEChem::OEAtomBase*> deps = atom_dependencies;
     const std::vector<const OEChem::OEAtomBase*> partner_deps =
         hbond::role_dependencies(partner, partner_type);
     deps.insert(deps.end(), partner_deps.begin(), partner_deps.end());
@@ -252,6 +254,8 @@ AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext
         const Vec xyz = MolHealth::geometry::coordinates(mol, atom);
         const char code = alternate_location(atom);
         const unsigned roles = all_roles(atom, type);
+        const std::vector<const OEChem::OEAtomBase*> atom_dependencies =
+            hbond::role_dependencies(atom, type);
         bool satisfied = false;
         hbond::BondStrength strength = hbond::BondStrength::NONE;
         double nearest = std::numeric_limits<double>::infinity();
@@ -279,19 +283,34 @@ AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext
                 }
                 satisfied = satisfied || hbond::metal_satisfies(mol, atom, type, partner.atom,
                                                                 options_.max_metal_distance);
+                // A satisfied atom gets no finding, so its nearest partner is
+                // never read and the remaining partners cannot change a result.
+                if (satisfied) {
+                    break;
+                }
                 continue;
             }
             if (within_three_bonds(atom, partner.atom) ||
                 !meets_threshold(options_.max_donor_acceptor_distance, d)) {
                 continue;
             }
-            if (roles_complement_in_shared_view(atom, type, partner.atom, *partner.type)) {
+            if (roles_complement_in_shared_view(atom, type, atom_dependencies, partner.atom,
+                                                *partner.type)) {
                 consider(d, partner.atom);
             }
-            strength = std::max(
-                {strength,
-                 hbond::hbond_strength(mol, atom, type, partner.atom, *partner.type, criteria),
-                 hbond::hbond_strength(mol, partner.atom, *partner.type, atom, type, criteria)});
+            // The second direction is only needed when the first is not already
+            // STANDARD, the strongest result.
+            strength = std::max(strength, hbond::hbond_strength(mol, atom, type, partner.atom,
+                                                                *partner.type, criteria));
+            if (strength != hbond::BondStrength::STANDARD) {
+                strength = std::max(
+                    strength,
+                    hbond::hbond_strength(mol, partner.atom, *partner.type, atom, type, criteria));
+            }
+            // A STANDARD bond means no finding, so stop as for a satisfied atom.
+            if (strength == hbond::BondStrength::STANDARD) {
+                break;
+            }
         }
         if (satisfied || strength == hbond::BondStrength::STANDARD) {
             continue;

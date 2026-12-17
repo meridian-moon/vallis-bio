@@ -1,6 +1,5 @@
 # Backlog
 
-- The buried hydrogen-bond partner loop does duplicate work (from oehealth's backlog, 2026-11-30): the partner loop in `src/StructureHealth/assessments/buried_unsatisfied_hbonds.cpp` calls `all_roles` and `hbond_strength` twice for each partner in range and does not stop at the first standard-strength bond. Results are correct; only run time is affected. Compute both once per partner and stop once a standard bond is found
 - Test `chain_breaks` under `--completeness-severity`: the bio command line test covers `missing_atoms` only. Add a case on crambin minus a residue that expects an INFO chain-break finding under `--completeness-severity info` and a WARNING under `warning`, with a new disposition entry
 - Test the bio command line's entry points: nothing runs `python -m vallis.bio.StructureHealth.cli`, and nothing checks that each key of the bio `SUITES` and `ASSESSMENTS` tables equals the `GetName()` of the suite or assessment it builds
 - `scripts/generate_engh_huber.py` (its usage text and the command it writes) and the header of the committed `src/StructureHealth/data/engh_huber_2001.cpp` still name the old output path `src/data/engh_huber_2001.cpp`. Update both together; the regeneration test compares the table byte for byte
