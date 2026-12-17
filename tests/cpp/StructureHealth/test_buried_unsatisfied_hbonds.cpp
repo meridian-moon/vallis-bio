@@ -515,10 +515,31 @@ TEST(BuriedUnsatisfiedHBondAssessment, MyoglobinPinnedWithAndWithoutWaters) {
     EXPECT_EQ(metric(with_waters, "n_unsatisfied"), 8.0);
     EXPECT_EQ(metric(with_waters, "n_highly_unsatisfied"), 0.0);
     expect_counts_match_findings(with_waters);
+    // Checked by hand: each is a donor with SASA at most 0.4 A^2. Every partner
+    // in range is within three bonds or fails the standard limits, and at
+    // least one passes the relaxed ones (GLU 41 N's hydrogen is 2.62 A from
+    // PRO 37 O). The nearest acceptor can be one that fails outright: ARG 31
+    // NE's hydrogen is 3.31 A from SER 35 OG, and GLU 41 N's is 3.35 A from
+    // THR 39 O.
+    EXPECT_EQ(finding_labels(with_waters),
+              (std::vector<std::string>{"A ARG 31 NE", "A GLU 41 N", "A THR 51 N", "A HIS 82 N",
+                                        "A GLU 83 N", "A GLU 85 N", "A LEU 89 N", "A ALA 127 N"}));
+    std::vector<std::string> wet_nearest;
+    std::vector<std::string> wet_partners;
     for (const Finding& finding : with_waters.findings) {
         EXPECT_EQ(finding.code, "buried_unsatisfied");
         EXPECT_EQ(finding.severity, Severity::INFO);
+        wet_nearest.push_back(
+            finding.details.empty() ? "none" : format_fixed(finding.details.at(0).value, 2));
+        wet_partners.push_back(finding.atoms.size() < 2 ? "none"
+                                                        : residue_label(finding.atoms[1]) + " " +
+                                                              finding.atoms[1].atom_name);
     }
+    EXPECT_EQ(wet_nearest, (std::vector<std::string>{"3.36", "3.29", "3.45", "2.99", "2.76", "2.94",
+                                                     "3.20", "2.85"}));
+    EXPECT_EQ(wet_partners, (std::vector<std::string>{"A SER 35 OG", "A THR 39 O", "A GLU 54 OE1",
+                                                      "A GLY 80 O", "A GLU 83 OE1", "A GLU 85 OE1",
+                                                      "A LEU 86 O", "A ASP 126 OD1"}));
 
     OEChem::OEGraphMol dry;
     read_without_waters(dry, "1A6M.pdb");
@@ -530,6 +551,23 @@ TEST(BuriedUnsatisfiedHBondAssessment, MyoglobinPinnedWithAndWithoutWaters) {
     EXPECT_EQ(metric(without_waters, "n_unsatisfied"), 14.0);
     EXPECT_EQ(metric(without_waters, "n_highly_unsatisfied"), 2.0);
     expect_counts_match_findings(without_waters);
+    // Checked by hand: the heme shields ARG 45 N (0.6 A^2; about 2 A^2 without
+    // it), and each N's only partner beyond three bonds is a backbone O whose
+    // hydrogen distance fails even the relaxed limit (3.22 A and 3.35 A).
+    std::vector<std::string> highly;
+    for (const Finding& finding : without_waters.findings) {
+        if (finding.code != "buried_highly_unsatisfied") {
+            continue;
+        }
+        EXPECT_EQ(finding.severity, Severity::WARNING);
+        ASSERT_EQ(finding.details.size(), 1U);
+        ASSERT_EQ(finding.atoms.size(), 2U);
+        highly.push_back(residue_label(finding.atoms[0]) + " " + finding.atoms[0].atom_name + " " +
+                         format_fixed(finding.details[0].value, 2) + " " +
+                         residue_label(finding.atoms[1]) + " " + finding.atoms[1].atom_name);
+    }
+    EXPECT_EQ(highly, (std::vector<std::string>{"A ARG 45 N 3.17 A PHE 43 O",
+                                                "A GLY 80 N 3.16 A LYS 78 O"}));
     // Waters can only remove findings.
     const auto wet = finding_labels(with_waters);
     const auto dry_labels = finding_labels(without_waters);
@@ -565,6 +603,43 @@ TEST(BuriedUnsatisfiedHBondAssessment, AntibodyPinnedWithAndWithoutHydrogens) {
     EXPECT_EQ(metric(with_hydrogens, "n_unsatisfied"), 491.0);
     EXPECT_EQ(metric(with_hydrogens, "n_highly_unsatisfied"), 240.0);
     expect_counts_match_findings(with_hydrogens);
+    // Checked by hand, using the file's hydrogens:
+    // - A GLN 6 OE1 (0.0 A^2): TYR 86 O at 2.63 A is another acceptor, and the
+    //   hydrogens of THR 102 N (3.21 A) and TYR 87 N (4.53 A) are out of reach.
+    // - C ASN 137 ND2 (0.2 A^2): its hydrogens are 3.22 A from D THR 192 OG1
+    //   and 3.12 A from D THR 139 OG1, beyond the relaxed limit.
+    // - B TRP 36 NE1 (0.0 A^2): its hydrogen is 1.90 A from TYR 79 O, but an
+    //   angle at the O is 89.9 degrees, so the bond is only weak; LEU 80 N is
+    //   another donor.
+    struct Sampled {
+        std::string label;
+        std::string code;
+        Severity severity;
+        std::string nearest;
+        std::string partner;
+    };
+    for (const Sampled& expected :
+         {Sampled{"A GLN 6 OE1", "buried_highly_unsatisfied", Severity::WARNING, "3.40",
+                  "A THR 102 N"},
+          Sampled{"C ASN 137 ND2", "buried_highly_unsatisfied", Severity::WARNING, "3.33",
+                  "D THR 192 OG1"},
+          Sampled{"B TRP 36 NE1", "buried_unsatisfied", Severity::INFO, "2.83", "B TYR 79 O"}}) {
+        SCOPED_TRACE(expected.label);
+        const auto found = std::find_if(
+            with_hydrogens.findings.begin(), with_hydrogens.findings.end(),
+            [&expected](const Finding& finding) {
+                return residue_label(finding.atoms.at(0)) + " " + finding.atoms.at(0).atom_name ==
+                       expected.label;
+            });
+        ASSERT_NE(found, with_hydrogens.findings.end());
+        EXPECT_EQ(found->code, expected.code);
+        EXPECT_EQ(found->severity, expected.severity);
+        ASSERT_EQ(found->details.size(), 1U);
+        ASSERT_EQ(found->atoms.size(), 2U);
+        EXPECT_EQ(format_fixed(found->details[0].value, 2), expected.nearest);
+        EXPECT_EQ(residue_label(found->atoms[1]) + " " + found->atoms[1].atom_name,
+                  expected.partner);
+    }
 
     OEChem::OESuppressHydrogens(mol);
     const AssessmentResult without_hydrogens = assess(mol);
