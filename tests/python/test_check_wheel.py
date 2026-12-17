@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import configparser
 import importlib.util
+import os
 import sys
 import zipfile
 from pathlib import Path
@@ -154,8 +155,15 @@ def test_linking_on_the_installed_package():
     report = check.check_linking("vallis.bio")
     assert report.problems == []
     assert report.checks > 1
+    if os.environ.get("VALLIS_BIO_CHECK_INSTALLED") == "1":
+        assert report.notes == []  # an installed wheel must not take the editable branch
 
 
+# CI runs this module against an installed wheel, where no note is due.
+@pytest.mark.skipif(
+    os.environ.get("VALLIS_BIO_CHECK_INSTALLED") == "1",
+    reason="needs the editable install of this checkout",
+)
 def test_editable_install_prints_a_note(capsys):
     # The checkout is an editable install. On macOS the checks are the two
     # imports (vallis.bio and its one extension) and nothing else, because the

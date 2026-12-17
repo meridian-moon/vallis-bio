@@ -173,7 +173,7 @@ jobs:
           /opt/testenv/bin/pip install pytest "vallis-chem==$VALLIS_CHEM_VERSION"
           /opt/testenv/bin/pip install dist/vallis_bio-*.whl
           /opt/testenv/bin/python scripts/check_wheel.py linking vallis.bio
-          VALLIS_CHEM_CHECKOUT="$GITHUB_WORKSPACE/_vallis-chem" /opt/testenv/bin/python -m pytest tests/python/ -v
+          VALLIS_BIO_CHECK_INSTALLED=1 VALLIS_CHEM_CHECKOUT="$GITHUB_WORKSPACE/_vallis-chem" /opt/testenv/bin/python -m pytest tests/python/ -v
 
       - name: List built artifacts
         run: |
@@ -320,7 +320,7 @@ jobs:
           "$RUNNER_TEMP/testenv/bin/pip" install pytest "vallis-chem==$VALLIS_CHEM_VERSION"
           "$RUNNER_TEMP/testenv/bin/pip" install dist/vallis_bio-*.whl
           "$RUNNER_TEMP/testenv/bin/python" scripts/check_wheel.py linking vallis.bio
-          VALLIS_CHEM_CHECKOUT="$GITHUB_WORKSPACE/_vallis-chem" "$RUNNER_TEMP/testenv/bin/python" -m pytest tests/python/ -v
+          VALLIS_BIO_CHECK_INSTALLED=1 VALLIS_CHEM_CHECKOUT="$GITHUB_WORKSPACE/_vallis-chem" "$RUNNER_TEMP/testenv/bin/python" -m pytest tests/python/ -v
 
       - name: List built artifacts
         run: |
@@ -497,7 +497,7 @@ jobs:
           "$RUNNER_TEMP/testenv/Scripts/pip" install pytest "vallis-chem==$VALLIS_CHEM_VERSION"
           "$RUNNER_TEMP/testenv/Scripts/pip" install dist/vallis_bio-*.whl
           "$RUNNER_TEMP/testenv/Scripts/python" scripts/check_wheel.py linking vallis.bio
-          VALLIS_CHEM_CHECKOUT="$GITHUB_WORKSPACE/_vallis-chem" "$RUNNER_TEMP/testenv/Scripts/python" -m pytest tests/python/ -v
+          VALLIS_BIO_CHECK_INSTALLED=1 VALLIS_CHEM_CHECKOUT="$GITHUB_WORKSPACE/_vallis-chem" "$RUNNER_TEMP/testenv/Scripts/python" -m pytest tests/python/ -v
 
       - name: List built artifacts
         run: |
