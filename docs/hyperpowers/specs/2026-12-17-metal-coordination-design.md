@@ -533,7 +533,7 @@ Fixtures and reference:
 Suite and Python:
 
 - `test_protein_suite.cpp` and `tests/python/StructureHealth/test_protein_health.py`
-  expect nine children in the new order.
+  expect ten children (`protein_geometry` and nine checks) in the new order.
 - `test_cli_golden.py`: before comparing a report with the oehealth 0.4.0
   baseline, the comparison removes the `metal_coordination` and
   `metal_ligand_residues` nodes from the actual report. The baseline files are
