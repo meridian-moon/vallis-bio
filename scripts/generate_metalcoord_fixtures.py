@@ -2,15 +2,22 @@
 
 MetalCoord 0.2.7 (distributed with CCP4 9) runs once per fixture and metal
 residue name, with ``-l`` selecting every residue of that name. For each metal
-site it reports, the output keeps the ligand class with the smallest
-Procrustes distance and records its ligand atoms, coordination number, class
-and distance, plus the coordination number MetalCoord found before it
-removed the farthest ligand (``clean_the_farthest``) to fit a class.
+site it reports, the output records MetalCoord's ligand atoms and coordination
+number, the coordination number MetalCoord found before it removed the
+farthest ligand (``clean_the_farthest``) to fit a class, and the best class
+with its Procrustes distance.
+
+The ligand atoms and coordination number are the site's, shared by every class
+entry MetalCoord lists for it. The best class is the entry with the smallest
+Procrustes distance (ties keep MetalCoord's order), leaving out the sandwich
+classes, which the C++ checks do not fit, and MetalCoord's no-class fallback
+entry (class "" and Procrustes -1).
 
 The output is ``tests/data/metalcoord_reference.tsv``. Ligand atoms are
 ``chain:residue_name:residue_number:insert_code:atom_name:alt_loc`` keys,
-joined with ``;`` in sorted order. A site for which MetalCoord fits no class
-has an empty ``best_class`` and MetalCoord's ``procrustes`` value of -1.
+joined with ``;`` in sorted order. An empty ``best_class``, with ``procrustes``
+-1, means MetalCoord listed no non-sandwich class with a fit; tests compare only
+the ligand atoms and coordination numbers of such rows.
 
 Run it with CCP4's Python, which provides MetalCoord and gemmi::
 
@@ -31,10 +38,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-import gemmi  # type: ignore[import-not-found]
-import metalCoord  # type: ignore[import-not-found]
-import numpy as np  # type: ignore[import-not-found]
-from metalCoord.run import main_func  # type: ignore[import-not-found]
+# gemmi, numpy and MetalCoord come from CCP4's Python and are imported where
+# they are used, so the tests can load the selection logic without them.
 
 METALCOORD_VERSION = "0.2.7"
 DISTANCE_THRESHOLD = "0.5"
@@ -110,6 +115,8 @@ def metal_atoms(path: Path) -> set[tuple[str, str, int, str, str]]:
 
     Like MetalCoord, only the first model is read.
     """
+    import gemmi  # type: ignore[import-not-found]
+
     structure = gemmi.read_structure(str(path))
     return {
         (chain.name, residue.name, residue.seqid.num, blank(residue.seqid.icode), atom.name)
@@ -122,6 +129,9 @@ def metal_atoms(path: Path) -> set[tuple[str, str, int, str, str]]:
 
 def run_metalcoord(residue: str, pdb: Path, output: Path) -> tuple[list[dict], list[str]]:
     """Run MetalCoord's stats command in-process and return its report and log messages."""
+    import numpy as np  # type: ignore[import-not-found]
+    from metalCoord.run import main_func  # type: ignore[import-not-found]
+
     logger = logging.getLogger("MetalCoord")
     capture = MessageCapture()
     logger.handlers = [capture]
@@ -177,17 +187,50 @@ def atom_key(atom: dict) -> str:
     return ":".join(fields)
 
 
-def site_row(fixture: str, site: dict, counts: dict[SiteKey, int]) -> tuple[str, ...]:
-    """Return the TSV row of one reported metal site."""
+def site_ligands(fixture: str, site: dict) -> tuple[list[str], int]:
+    """Return the sorted ligand atom keys and coordination number of a site.
+
+    :raises GeneratorError: When the site has no class entry, or its entries
+        disagree on the ligand atoms or coordination number.
+    """
     if not site["ligands"]:
         raise GeneratorError(f"{fixture}: MetalCoord reported no ligands for {site}")
+    found = {
+        (tuple(sorted(atom_key(bond["ligand"]) for bond in entry["base"] + entry["pdb"])),
+         entry["coordination"])
+        for entry in site["ligands"]
+    }  # fmt: skip
+    if len(found) != 1:
+        raise GeneratorError(f"{fixture}: class entries disagree on the ligands of {site}")
+    (ligands, coordination) = found.pop()
+    return list(ligands), coordination
+
+
+def select_class(site: dict) -> tuple[str, float]:
+    """Return the best class and Procrustes distance of a site, or ``("", -1.0)``.
+
+    Sandwich classes and entries with a negative distance (MetalCoord's
+    no-class fallback) do not qualify.
+    """
+    candidates = [
+        entry
+        for entry in site["ligands"]
+        if not entry["class"].startswith("sandwich") and entry["procrustes"] >= 0
+    ]
+    if not candidates:
+        return "", -1.0
     # min keeps the first of equal distances, so ties go to MetalCoord's own order.
-    best = min(site["ligands"], key=lambda entry: entry["procrustes"])
-    ligands = sorted(atom_key(bond["ligand"]) for bond in best["base"] + best["pdb"])
+    best = min(candidates, key=lambda entry: entry["procrustes"])
+    return best["class"], best["procrustes"]
+
+
+def site_row(fixture: str, site: dict, counts: dict[SiteKey, int]) -> tuple[str, ...]:
+    """Return the TSV row of one reported metal site."""
+    ligands, coordination = site_ligands(fixture, site)
+    best_class, procrustes = select_class(site)
     key = (site["metal"], site["chain"], site["residue"], site["sequence"])
     if key not in counts:
         raise GeneratorError(f"{fixture}: no logged coordination number for {key}")
-    coordination = best["coordination"]
     initial = counts[key]
     return (
         fixture,
@@ -200,8 +243,8 @@ def site_row(fixture: str, site: dict, counts: dict[SiteKey, int]) -> tuple[str,
         ";".join(ligands),
         str(coordination),
         str(initial),
-        best["class"],
-        f"{best['procrustes']:.3f}",
+        best_class,
+        f"{procrustes:.3f}",
         "1" if coordination < initial else "0",
     )
 
@@ -237,6 +280,8 @@ def sort_key(row: tuple[str, ...]) -> tuple[str, str, int, str, str, str]:
 
 def generate(data: Path, output: Path) -> None:
     """Write the reference TSV for the fixtures in ``data``."""
+    import metalCoord  # type: ignore[import-not-found]
+
     if metalCoord.__version__ != METALCOORD_VERSION:
         raise GeneratorError(
             f"MetalCoord {metalCoord.__version__} is installed; the reference records "

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import importlib.util
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -25,6 +27,14 @@ FIXTURES = (
     "5P21.pdb",
 )
 DEFAULT_CCP4_PYTHON = Path.home() / "Applications" / "ccp4-9" / "bin" / "ccp4-python"
+
+# The script imports gemmi, numpy and MetalCoord only where it runs them, so its
+# selection logic loads under the project's Python, which has none of them.
+SPEC = importlib.util.spec_from_file_location("generate_metalcoord_fixtures", SCRIPT)
+assert SPEC is not None and SPEC.loader is not None
+generator = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = generator
+SPEC.loader.exec_module(generator)
 
 
 def sha256(path: Path) -> str:
@@ -87,6 +97,61 @@ def test_rows_are_internally_consistent() -> None:
         assert len(ligands) == int(row["coordination"])
         cleaned = int(row["coordination"]) < int(row["initial_coordination"])
         assert row["cleaned"] == str(int(cleaned))
+
+
+def test_no_row_names_a_sandwich_class() -> None:
+    # The C++ checks fit classes for CN 2 to 9 without the sandwich classes.
+    for row in read_rows(TSV):
+        assert not row["best_class"].startswith("sandwich"), row
+
+
+def atom(name: str) -> dict[str, object]:
+    """Return a MetalCoord ligand atom of residue A GLU 10."""
+    return {
+        "name": name, "element": "O", "chain": "A", "residue": "GLU", "sequence": 10,
+        "icode": ".", "altloc": "", "symmetry": 0, "operator": "",
+    }  # fmt: skip
+
+
+def entry(name: str, procrustes: float, atoms: tuple[str, ...] = ("O1", "O2")) -> dict[str, object]:
+    """Return a MetalCoord class entry whose ligands are ``atoms``."""
+    return {
+        "class": name,
+        "procrustes": procrustes,
+        "coordination": len(atoms),
+        "base": [],
+        "pdb": [{"ligand": atom(atom_name)} for atom_name in atoms],
+    }
+
+
+def test_select_class_skips_sandwich_and_fallback_entries() -> None:
+    site = {
+        "ligands": [
+            entry("sandwich_4h_4", 0.05),
+            entry("", -1.0),
+            entry("square-antiprism", 0.20),
+            entry("hexagonal-bipyramid", 0.10),
+            entry("cube", 0.10),
+        ]
+    }
+    # Ties keep MetalCoord's order.
+    assert generator.select_class(site) == ("hexagonal-bipyramid", 0.10)
+
+
+def test_select_class_without_a_qualifying_entry() -> None:
+    site = {"ligands": [entry("sandwich_4h_4", 0.05), entry("", -1.0)]}
+    assert generator.select_class(site) == ("", -1.0)
+
+
+def test_site_ligands_come_from_every_entry() -> None:
+    site = {"ligands": [entry("sandwich_4h_4", 0.05), entry("cube", 0.10)]}
+    assert generator.site_ligands("X.pdb", site) == (["A:GLU:10::O1:", "A:GLU:10::O2:"], 2)
+
+
+def test_site_ligands_reject_entries_that_disagree() -> None:
+    site = {"ligands": [entry("cube", 0.10), entry("tetrahedral", 0.20, ("O1",))]}
+    with pytest.raises(generator.GeneratorError):
+        generator.site_ligands("X.pdb", site)
 
 
 def ccp4_python() -> Path:
