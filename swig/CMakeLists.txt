@@ -84,8 +84,9 @@ if(UNIX AND NOT _VALLIS_BIO_RPATH_TOOL)
 endif()
 foreach(_copy IN LISTS _VALLIS_BIO_EDITABLE_COPIES)
     if(APPLE AND _VALLIS_BIO_RPATH_TOOL)
-        # install_name_tool invalidates the ad hoc signature and warns about
-        # it whenever one is present. Removing the signature first leaves
+        # install_name_tool warns when it invalidates a full ad hoc signature,
+        # such as the one cmake-openeye's step puts on the extension (it stays
+        # quiet on a linker-signed file). Removing the signature first leaves
         # nothing to invalidate, so the warning goes away; the file is then
         # re-signed ad hoc, which arm64 requires before dyld loads it.
         add_custom_command(TARGET _StructureHealth_python POST_BUILD
