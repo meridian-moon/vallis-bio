@@ -1,7 +1,6 @@
 # Backlog
 
 - Linux: the `libvallis_bio` build-tree RPATH lacks the absolute vallis-chem and OpenEye directories, so with `--as-needed` the test binary may not resolve them; re-check in the CI round
-- The post-build `install_name_tool -add_rpath` step prints two code-signature warnings per build; `codesign --remove-signature` first, or re-sign after, would quiet them
 - The `dev` extra pins `cnotebook>=4.0` on its own instead of depending on `vallis-chem[view]`
 - `tests/python/StructureHealth/test_cli_golden.py`: the root `description` substitution branch never runs (no golden root has one); keep it in step with vallis-chem's golden test or drop both
 - `.github/workflows/build-wheels.yml` installs openeye-toolkits with `--extra-index-url`, so a file uploaded under the empty `openeye-toolkits` project on PyPI would compete with OpenEye's even under the exact pin; switch to `--index-url https://pypi.anaconda.org/openeye/simple` for that install (same in vallis-chem)

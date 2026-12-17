@@ -84,9 +84,12 @@ if(UNIX AND NOT _VALLIS_BIO_RPATH_TOOL)
 endif()
 foreach(_copy IN LISTS _VALLIS_BIO_EDITABLE_COPIES)
     if(APPLE AND _VALLIS_BIO_RPATH_TOOL)
-        # install_name_tool invalidates the ad hoc signature, which arm64
-        # requires before dyld loads the file.
+        # install_name_tool invalidates the ad hoc signature and warns about
+        # it whenever one is present. Removing the signature first leaves
+        # nothing to invalidate, so the warning goes away; the file is then
+        # re-signed ad hoc, which arm64 requires before dyld loads it.
         add_custom_command(TARGET _StructureHealth_python POST_BUILD
+            COMMAND codesign --remove-signature "${_copy}"
             COMMAND ${_VALLIS_BIO_RPATH_TOOL} -add_rpath "${VALLIS_CHEM_LIBRARY_DIR}" "${_copy}"
             COMMAND codesign -f -s - "${_copy}"
             COMMENT "Adding the vallis-chem RPATH for editable development"
