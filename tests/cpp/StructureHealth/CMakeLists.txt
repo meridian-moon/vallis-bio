@@ -9,6 +9,7 @@ add_executable(vallis_bio_tests
     test_hbond_criteria.cpp
     test_index.cpp
     test_json.cpp
+    test_metal_motifs.cpp
     test_metal_polyhedra.cpp
     test_metal_reference.cpp
     test_metal_sites.cpp
