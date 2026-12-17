@@ -295,6 +295,8 @@ TEST(MetalSites, DonorTypes) {
     EXPECT_EQ(typed(mol, "GLU", "OE1", OEChem::OEElemNo::O), DonorType::CARBOXYLATE_O);
     EXPECT_EQ(typed(mol, "GLU", "OE2", OEChem::OEElemNo::O), DonorType::CARBOXYLATE_O);
     EXPECT_EQ(typed(mol, "ALA", "OXT", OEChem::OEElemNo::O), DonorType::CARBOXYLATE_O);
+    EXPECT_EQ(typed(mol, "KCX", "OXT", OEChem::OEElemNo::O), DonorType::OTHER);
+    EXPECT_EQ(typed(mol, "LIG", "OXT", OEChem::OEElemNo::O), DonorType::OTHER);
     EXPECT_EQ(typed(mol, "ASN", "OD1", OEChem::OEElemNo::O), DonorType::AMIDE_O);
     EXPECT_EQ(typed(mol, "GLN", "OE1", OEChem::OEElemNo::O), DonorType::AMIDE_O);
     EXPECT_EQ(typed(mol, "SER", "OG", OEChem::OEElemNo::O), DonorType::HYDROXYL_O);

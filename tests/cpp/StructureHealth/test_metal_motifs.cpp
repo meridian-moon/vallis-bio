@@ -549,6 +549,18 @@ TEST(MetalMotifs, EfHandNeedsFourProteinOxygens) {
     EXPECT_EQ(four.Motif(), "EF-hand Ca");
 }
 
+TEST(MetalMotifs, EfHandIgnoresNonStandardOxt) {
+    // The OXT of a non-standard residue inside the loop is not a protein O,
+    // so it neither makes up the fourth O nor counts as a loop residue.
+    SiteBuilder site(OEChem::OEElemNo::Ca);
+    site.Ligand(asp(20));
+    site.Ligand({"KCX", 25, "OXT", OEChem::OEElemNo::O});
+    site.Ligand({"GLU", 31, "OE1", OEChem::OEElemNo::O});
+    site.Ligand({"GLU", 31, "OE2", OEChem::OEElemNo::O});
+    site.Ligands({water(500), water(501)});
+    EXPECT_EQ(site.Motif(), "");
+}
+
 TEST(MetalMotifs, EfHandNeedsBidentateLastResidue) {
     SiteBuilder monodentate(OEChem::OEElemNo::Ca);
     add_ef_hand_loop(monodentate, 20, false);

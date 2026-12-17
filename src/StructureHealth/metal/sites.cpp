@@ -215,13 +215,14 @@ DonorType donor_type(const OEChem::OEAtomBase* atom, unsigned int metal_atomic_n
     if (is_one_of(residue, CLUSTER_RESIDUES) && element == OEChem::OEElemNo::S) {
         return DonorType::CLUSTER_S;
     }
-    // The spec's table lists OXT without a residue condition: a terminal
-    // carboxylate is one whatever residue carries it.
-    if (name == "OXT") {
-        return DonorType::CARBOXYLATE_O;
-    }
+    // Only a standard residue's OXT is a protein carboxylate. On a ligand or
+    // a non-standard residue it is OTHER, like every other atom there, so it
+    // cannot count toward protein-donor rules such as the EF-hand loop.
     if (!is_standard_amino_acid(residue)) {
         return DonorType::OTHER;
+    }
+    if (name == "OXT") {
+        return DonorType::CARBOXYLATE_O;
     }
     for (const SideChainRule& rule : SIDE_CHAIN_RULES) {
         if (residue == rule.residue && name == rule.atom) {
