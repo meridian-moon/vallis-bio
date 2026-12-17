@@ -120,6 +120,45 @@ def run_command(cmd, cwd=None, check=True, capture_output=False, verbose=False):
     return result
 
 
+def _applicable_requirements(requires, python_exe):
+    """Drop requirements whose environment marker is false in ``python_exe``.
+
+    Markers must be evaluated by the interpreter that runs the build, not by
+    this script. If ``packaging`` cannot be imported there, every requirement
+    is kept so that nothing is silently skipped.
+
+    :param requires: Requirement strings from ``[build-system] requires``.
+    :param python_exe: Python interpreter that will run the build.
+    :returns: The requirement strings that apply, in their original order.
+    """
+    # The requirement strings travel as JSON on stdin so that no
+    # pyproject.toml content is ever interpolated into source code.
+    filter_script = (
+        "import json, sys\n"
+        "from packaging.requirements import Requirement\n"
+        "keep = []\n"
+        "for text in json.load(sys.stdin):\n"
+        "    try:\n"
+        "        req = Requirement(text)\n"
+        "        applies = req.marker is None or req.marker.evaluate()\n"
+        "    except Exception:\n"
+        "        applies = True\n"
+        "    if applies:\n"
+        "        keep.append(text)\n"
+        "json.dump(keep, sys.stdout)\n"
+    )
+    result = subprocess.run(
+        [python_exe, '-c', filter_script],
+        input=json.dumps(list(requires)),
+        capture_output=True, text=True, check=False,
+    )
+    try:
+        kept = json.loads(result.stdout)
+    except ValueError:
+        return list(requires)
+    return kept if isinstance(kept, list) else list(requires)
+
+
 def check_build_backend_available(project_dir, python_exe):
     """Verify that the build backend required by pyproject.toml is importable.
 
@@ -173,7 +212,7 @@ def check_build_backend_available(project_dir, python_exe):
     to_check = set()
     if backend:
         to_check.add(backend.split('.')[0])
-    for dep in requires:
+    for dep in _applicable_requirements(requires, python_exe):
         to_check.add(_import_name(dep))
 
     check_script = (
@@ -200,6 +239,115 @@ def check_build_backend_available(project_dir, python_exe):
     print("This script runs pip with --no-build-isolation, so the build")
     print("backend and its dependencies must already be installed in the")
     print("active Python environment.")
+    print()
+    print("Fix:")
+    print(f"  pip install {' '.join(requires)}")
+    print()
+    print("Or run the build from an environment that already has these")
+    print("packages installed (e.g. your 'main' env).")
+    return False
+
+
+def check_build_requirement_versions(project_dir, python_exe):
+    """Verify installed versions satisfy ``[build-system] requires``.
+
+    With ``--no-build-isolation`` pip uses whatever is installed, so an
+    out-of-date build requirement fails late and obscurely. The check runs
+    inside ``python_exe`` so that markers and installed metadata are those of
+    the interpreter that will run the build.
+
+    :param project_dir: Root directory of the project.
+    :param python_exe: Python interpreter that will run the build.
+    :returns: ``True`` if every applicable requirement is satisfied.
+    """
+    pyproject_path = Path(project_dir) / 'pyproject.toml'
+    if not pyproject_path.exists():
+        return True
+
+    if sys.version_info >= (3, 11):
+        import tomllib
+    else:
+        try:
+            import tomllib
+        except ImportError:
+            import tomli as tomllib
+
+    with open(pyproject_path, 'rb') as f:
+        data = tomllib.load(f)
+
+    requires = data.get('build-system', {}).get('requires', [])
+    if not requires:
+        return True
+
+    # The requirement strings travel as JSON on stdin so that no
+    # pyproject.toml content is ever interpolated into source code.
+    check_script = (
+        "import json, sys\n"
+        "try:\n"
+        "    from importlib.metadata import PackageNotFoundError, version\n"
+        "    from packaging.requirements import Requirement\n"
+        "except Exception as exc:\n"
+        "    json.dump([{'name': 'packaging', 'installed': None,\n"
+        "                'required': '', 'import_error': str(exc)}],\n"
+        "              sys.stdout)\n"
+        "    sys.exit(0)\n"
+        "problems = []\n"
+        "for text in json.load(sys.stdin):\n"
+        "    req = Requirement(text)\n"
+        "    if req.marker is not None and not req.marker.evaluate():\n"
+        "        continue\n"
+        "    try:\n"
+        "        installed = version(req.name)\n"
+        "    except PackageNotFoundError:\n"
+        "        installed = None\n"
+        "    if installed is None or not req.specifier.contains(\n"
+        "            installed, prereleases=True):\n"
+        "        problems.append({'name': req.name, 'installed': installed,\n"
+        "                         'required': str(req.specifier)})\n"
+        "json.dump(problems, sys.stdout)\n"
+    )
+    result = subprocess.run(
+        [python_exe, '-c', check_script],
+        input=json.dumps(requires),
+        capture_output=True, text=True, check=False,
+    )
+    try:
+        problems = json.loads(result.stdout)
+    except ValueError:
+        print_error(
+            f"Could not check build requirement versions in {python_exe}"
+        )
+        if result.stderr:
+            print(result.stderr.strip())
+        return False
+    if not problems:
+        return True
+
+    if any('import_error' in problem for problem in problems):
+        problem = problems[0]
+        print(
+            f"packaging is not importable in {python_exe} "
+            f"({problem['import_error']}), so build requirement versions "
+            "cannot be checked"
+        )
+        problems = []
+    else:
+        print_error(
+            "Installed build requirements do not match pyproject.toml:"
+        )
+    for problem in problems:
+        name = problem['name']
+        required = problem['required']
+        if problem['installed'] is None:
+            print(
+                f"{name} is not installed (no distribution metadata) in "
+                f"{python_exe}, but the build requires {name}{required}"
+            )
+        else:
+            print(
+                f"{name} {problem['installed']} is installed in "
+                f"{python_exe}, but the build requires {name}{required}"
+            )
     print()
     print("Fix:")
     print(f"  pip install {' '.join(requires)}")
@@ -311,6 +459,9 @@ def verify_openeye_root(openeye_root):
     return True
 
 
+_CMAKE_MACRO = re.compile(r"\$[A-Za-z]*\{")
+
+
 def get_openeye_root_from_cmake_presets(project_dir):
     """Read OPENEYE_ROOT from CMake preset files.
 
@@ -360,15 +511,29 @@ def get_openeye_root_from_cmake_presets(project_dir):
         merged.update(entry.get("cacheVariables", {}))
         return merged
 
-    # Check non-hidden presets first, then hidden ones
+    # Hidden presets are consulted only when no visible preset defines
+    # OPENEYE_ROOT at all, so an empty or macro override on a visible preset
+    # is not undone by the hidden parent it inherits.
     for hidden in (False, True):
+        defined = False
         for name, preset in all_presets.items():
             if preset.get("hidden", False) != hidden:
                 continue
             cache_vars = resolve_cache_variables(name)
-            value = cache_vars.get("OPENEYE_ROOT")
-            if value and isinstance(value, str):
+            if "OPENEYE_ROOT" not in cache_vars:
+                continue
+            defined = True
+            value = cache_vars["OPENEYE_ROOT"]
+            # A cache variable is either a bare string or {"type", "value"}.
+            if isinstance(value, dict):
+                value = value.get("value")
+            # CMake macros such as $env{...} are not expanded here; treating
+            # them as unset lets the environment variable and command-line
+            # option take precedence, as for a preset that sets nothing.
+            if value and isinstance(value, str) and not _CMAKE_MACRO.search(value):
                 return value
+        if defined:
+            return None
 
     return None
 
@@ -813,6 +978,9 @@ def main():
         return 1
 
     if not check_build_backend_available(project_dir, args.python):
+        return 1
+
+    if not check_build_requirement_versions(project_dir, args.python):
         return 1
 
     wheel = build_wheel(
