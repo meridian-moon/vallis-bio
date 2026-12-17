@@ -306,8 +306,9 @@ def render(
         f"// Source SHA-256: {source_sha256}",
         "// Reference: Engh, R.A. & Huber, R. (2001). International Tables for",
         "// Crystallography, Vol. F, pp. 382-392. Dordrecht: Kluwer Academic Publishers.",
-        "// Command:",
-        f"//   python3 scripts/generate_engh_huber.py {source_name} src/StructureHealth/data/engh_huber_2001.cpp",  # noqa: E501
+        "// Command (one command, run from the repository root):",
+        f"//   python3 scripts/generate_engh_huber.py {source_name}",
+        "//       src/StructureHealth/data/engh_huber_2001.cpp",
         "",
         '#include "data/engh_huber_2001.h"',
         "",

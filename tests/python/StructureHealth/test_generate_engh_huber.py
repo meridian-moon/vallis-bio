@@ -41,6 +41,35 @@ def generate_excerpt(tmp_path: Path) -> str:
     return output.read_text(encoding="utf-8")
 
 
+COLUMN_LIMIT = 100  # .clang-format ColumnLimit
+
+
+def command_block(text: str) -> list[str]:
+    """Return the header lines from ``// Command`` up to the first blank line."""
+    lines = text.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("// Command"))
+    return lines[start : lines.index("", start)]
+
+
+def test_output_fits_the_column_limit(tmp_path: Path) -> None:
+    text = generate_excerpt(tmp_path)
+    assert [line for line in text.splitlines() if len(line) > COLUMN_LIMIT] == []
+
+
+def test_committed_table_fits_the_column_limit() -> None:
+    text = COMMITTED_TABLE.read_text(encoding="utf-8")
+    assert [line for line in text.splitlines() if len(line) > COLUMN_LIMIT] == []
+
+
+def test_committed_command_block_matches_the_generator(tmp_path: Path) -> None:
+    generated = command_block(generate_excerpt(tmp_path))
+    expected = [
+        line.replace("standard_geometry_excerpt.cif", "standard_geometry.cif") for line in generated
+    ]
+    assert command_block(COMMITTED_TABLE.read_text(encoding="utf-8")) == expected
+    assert not any(line.endswith("\\") for line in generated)
+
+
 def test_emits_heavy_atom_residue_rows(tmp_path: Path) -> None:
     text = generate_excerpt(tmp_path)
     assert '{"ALA", "N", "CA", ".", 1.459, 0.020},' in text

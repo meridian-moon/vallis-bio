@@ -6,8 +6,9 @@
 // Source SHA-256: 2e08ceb7998546dbe36fe552fdb243744737fe1fb06f25bc0bbf729e72f0b124
 // Reference: Engh, R.A. & Huber, R. (2001). International Tables for
 // Crystallography, Vol. F, pp. 382-392. Dordrecht: Kluwer Academic Publishers.
-// Command:
-//   python3 scripts/generate_engh_huber.py standard_geometry.cif src/StructureHealth/data/engh_huber_2001.cpp
+// Command (one command, run from the repository root):
+//   python3 scripts/generate_engh_huber.py standard_geometry.cif
+//       src/StructureHealth/data/engh_huber_2001.cpp
 
 #include "data/engh_huber_2001.h"
 
