@@ -1,6 +1,5 @@
 # Backlog
 
-- `scripts/generate_engh_huber.py` (its usage text and the command it writes) and the header of the committed `src/StructureHealth/data/engh_huber_2001.cpp` still name the old output path `src/data/engh_huber_2001.cpp`. Update both together; the regeneration test compares the table byte for byte
 - The configure probe for `vallis.chem` (`CMakeLists.txt`, `execute_process` with `ERROR_QUIET`) reports any import failure as "not importable ... install vallis-chem"; include the probe's stderr in the message
 - Linux: the `libvallis_bio` build-tree RPATH lacks the absolute vallis-chem and OpenEye directories, so with `--as-needed` the test binary may not resolve them; re-check in the CI round
 - The post-build `install_name_tool -add_rpath` step prints two code-signature warnings per build; `codesign --remove-signature` first, or re-sign after, would quiet them

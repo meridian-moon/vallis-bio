@@ -7,7 +7,8 @@ standard amino acids, plus the peptide and disulfide link targets.
 
 Usage::
 
-    python3 scripts/generate_engh_huber.py standard_geometry.cif src/data/engh_huber_2001.cpp
+    python3 scripts/generate_engh_huber.py standard_geometry.cif \\
+        src/StructureHealth/data/engh_huber_2001.cpp
 
 The output is already clang-format clean; the tables are kept one row per
 line inside ``clang-format off`` regions.
@@ -306,7 +307,7 @@ def render(
         "// Reference: Engh, R.A. & Huber, R. (2001). International Tables for",
         "// Crystallography, Vol. F, pp. 382-392. Dordrecht: Kluwer Academic Publishers.",
         "// Command:",
-        f"//   python3 scripts/generate_engh_huber.py {source_name} src/data/engh_huber_2001.cpp",
+        f"//   python3 scripts/generate_engh_huber.py {source_name} src/StructureHealth/data/engh_huber_2001.cpp",  # noqa: E501
         "",
         '#include "data/engh_huber_2001.h"',
         "",
