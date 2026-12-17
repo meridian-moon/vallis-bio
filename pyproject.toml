@@ -31,8 +31,8 @@ dependencies = [
 structure_doctor = "vallis.bio.StructureHealth.cli:main"
 
 [project.optional-dependencies]
-# cnotebook runs the viewer tests (vallis-chem's view extra).
-dev = ["pytest>=7.0", "vrzn>=0.1.0", "cnotebook>=4.0"]
+# vallis-chem's view extra brings cnotebook for the viewer tests.
+dev = ["pytest>=7.0", "vrzn>=0.1.0", "vallis-chem[view]"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]
