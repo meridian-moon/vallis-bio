@@ -12,3 +12,7 @@
 - `VALLIS_BIO_CHECKS` in `CMakeLists.txt` is now a vestigial selector, because `suites.cpp` needs all nine checks; remove it
 - The `dev` extra pins `cnotebook>=4.0` on its own instead of depending on `vallis-chem[view]`
 - `tests/python/StructureHealth/test_cli_golden.py`: the root `description` substitution branch never runs (no golden root has one); keep it in step with vallis-chem's golden test or drop both
+- `.github/workflows/build-wheels.yml` installs openeye-toolkits with `--extra-index-url`, so a file uploaded under the empty `openeye-toolkits` project on PyPI would compete with OpenEye's even under the exact pin; switch to `--index-url https://pypi.anaconda.org/openeye/simple` for that install (same in vallis-chem)
+- `scripts/check_wheel.py`: require `StructureHealth/cli/__main__.py` in the manifest, and make `linking` assert a bare `$ORIGIN` / `@loader_path` entry (same in vallis-chem)
+- The golden test's float comparison is relative-ULP only, so near-zero values (cis-proline omega torsions drift 136 ulps) can fail on harmless absolute drift; add an absolute floor such as `max(MAX_ULPS * math.ulp(e), 1e-12)`, in both repositories together
+- README "Install from PyPI": a venv that already holds an older openeye-toolkits makes the first command a no-op; use `pip install --upgrade "openeye-toolkits>=2026.1" --index-url ...` (same in vallis-chem)
