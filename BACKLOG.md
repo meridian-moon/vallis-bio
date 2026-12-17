@@ -16,3 +16,5 @@
 - `scripts/check_wheel.py`: require `StructureHealth/cli/__main__.py` in the manifest, and make `linking` assert a bare `$ORIGIN` / `@loader_path` entry (same in vallis-chem)
 - The golden test's float comparison is relative-ULP only, so near-zero values (cis-proline omega torsions drift 136 ulps) can fail on harmless absolute drift; add an absolute floor such as `max(MAX_ULPS * math.ulp(e), 1e-12)`, in both repositories together
 - README "Install from PyPI": a venv that already holds an older openeye-toolkits makes the first command a no-op; use `pip install --upgrade "openeye-toolkits>=2026.1" --index-url ...` (same in vallis-chem)
+- `tests/python/test_dll_directory.py`: `call_line` raises a bare StopIteration if the `os.add_dll_directory` call is later wrapped; give it a clear assertion message
+- `scripts/check_wheel.py`: the editable-install exemption in `linking` is silent, a missing or corrupt wheel ends in a traceback, the non-editable linking path has no mocked-tool tests, and the `openeye` directory match is case-sensitive (same in vallis-chem)
