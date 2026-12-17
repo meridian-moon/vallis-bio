@@ -657,3 +657,16 @@ The plan runs these stages in order, each ending with its tests passing:
   Rejected: re-recording the baseline (it would no longer be oehealth's
   output); keeping the checks out of the default report (see the
   two-assessment decision).
+- **Carbon ligands stay in the ligand set but are not counted.** (2026-12-17,
+  after the MetalCoord fixtures showed it.) MetalCoord's finder lists a
+  bidentate Glu's CD as a ligand, so calmodulin's Ca sites would read CN 8 and
+  9. The finder keeps MetalCoord's ligand set for parity, and carbon atoms are
+  left out of the coordination number, polyhedron fit, distance checks and motif
+  signature, and are not residue donors. Rejected: counting them as MetalCoord
+  does (a false overcoordination warning on calmodulin); dropping them in the
+  finder (the ligand lists would stop matching MetalCoord).
+- **Distance z-scores use a standard-deviation floor of 0.05 Å.** (2026-12-17.)
+  Nine MetalCoord modes have standard deviations below 0.01 Å, which would flag
+  deviations of a few hundredths of an Ångström. `min_distance_std_dev = 0.05`
+  is an option of `MetalCoordinationOptions`. Rejected: skipping narrow modes;
+  using them unchanged.

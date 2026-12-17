@@ -15,6 +15,7 @@
 - Scoped metals: Na, K, Mg, Ca, Mn, Fe, Co, Ni, Cu, Zn. Sites are single-atom residues of those metals, or those metals inside HEM, HEC, HEA, HEB (heme) or SF4, FES, F3S (Fe-S). Other multi-atom groups holding a scoped metal are counted in `n_skipped_cofactor` and not assessed.
 - Ligand finder defaults: `ligand_distance_threshold = 0.5` (alpha = 1.5), `alpha1 = 1.1`, pruning angle 60°, beta steps from `{1.2, ..., 2.0}` strictly between alpha1 and alpha, largest first; metal neighbors within `1.3 × (r_cov + r_cov)`; candidates closer than 0.1 Å to the metal are excluded (MetalCoord's `find_neighbors(min_dist=0.1)`).
 - `max_procrustes_distance = 0.3`, `max_distance_z = 4.0`; classes for CN 2 to 9 only, sandwich classes excluded.
+- Correction (2026-12-17), from the user's answers after Stage 1: the site finder keeps MetalCoord's ligand set, carbon atoms included (MetalCoord lists a bidentate Glu's CD), but carbon ligands are left out of the coordination number, the polyhedron fit, the distance checks and the motif signature in `metal_coordination`, and are not donors in `metal_ligand_residues`; they stay CONTEXT atoms of the site's findings. Distance z-scores use `max(std_dev, min_distance_std_dev)` with `min_distance_std_dev = 0.05` Å, an option of `MetalCoordinationOptions` (finite, positive), because 9 MetalCoord modes have std_dev below 0.01 Å.
 - Generic expectations: classes and coordination numbers at or above 5% of a metal's COD sites; distance groups need at least 30 distances.
 - Residue geometry defaults: His out of plane 25°, His off axis 20°, Cys CB-SG-M 90° to 125°, carboxylate out of plane 45°, Met CG-SD-M and CE-SD-M 90° to 130°; each finding's severity defaults to INFO.
 - Limits are exclusive: a finding needs the value strictly beyond its limit (Procrustes distance > `max_procrustes_distance`, z > `max_distance_z`, angle > a maximum or < a minimum); a CN equal to either end of a range is inside it.
@@ -456,7 +457,10 @@ TEST(MetalReference, AgreesWithMetalCoord) {
     // for each TSV row (skip '#' lines and the header): read the fixture, find_sites(mol, 0.5),
     // pick the site whose metal matches chain/residue/number/insert/atom and whose view matches alt_loc;
     // cleaned == 0: EXPECT the sorted ligand keys equal the row's ligands; EXPECT ligands.size() == coordination;
-    //   best_fit(...) has class_name == best_class and distance in [procrustes - 0.02, procrustes + 0.005]
+    //   when best_class is non-empty: best_fit(metal + every finder ligand, carbons included, as MetalCoord fits them)
+    //   has class_name == best_class and distance in [procrustes - 0.02, procrustes + 0.005];
+    //   an empty best_class (procrustes -1.000) means MetalCoord listed no non-sandwich class: check ligands and CN only
+    //   (1CLL CA 149 and CA 152). Never assert which side of 0.3 a distance falls (1CLL CA 150 is 0.299)
     // cleaned == 1: EXPECT ligands.size() == initial_coordination and best_fit has a value with distance > 0.3
     //   (the metal_geometry_irregular condition; Task 9's MetricsOnFixtures checks the finding itself)
     // SCOPED_TRACE with fixture and metal on every row
@@ -575,7 +579,7 @@ git commit -m "feat: classify metal sites by coordination motif"
 
 **Interfaces:**
 - Consumes: `metal::find_sites`, `metal::best_fit`, `metal::expectation_for`, `data::distance_modes()`.
-- Produces, in `namespace Vallis::StructureHealth`: `struct MetalCoordinationOptions` exactly as in the spec (`ligand_distance_threshold = 0.5`, `max_procrustes_distance = 0.3`, `max_distance_z = 4.0`, `coordination_number_severity`, `geometry_irregular_severity`, `geometry_unexpected_severity`, `distance_severity`), and `class MetalCoordinationAssessment : public Vallis::MolHealth::Assessment` with `explicit MetalCoordinationAssessment(const MetalCoordinationOptions& = {})`, `const MetalCoordinationOptions& GetOptions() const`, `GetName()` returning `"metal_coordination"`, `GetDescription()` returning `"Names metal-site coordination motifs and reports coordination numbers, polyhedra, and metal-ligand distances that depart from MetalCoord's reference data."`, and `Assess(const StructureContext&)`.
+- Produces, in `namespace Vallis::StructureHealth`: `struct MetalCoordinationOptions` exactly as in the spec (`ligand_distance_threshold = 0.5`, `max_procrustes_distance = 0.3`, `max_distance_z = 4.0`, `min_distance_std_dev = 0.05` (per the Global Constraints correction), `coordination_number_severity`, `geometry_irregular_severity`, `geometry_unexpected_severity`, `distance_severity`), and `class MetalCoordinationAssessment : public Vallis::MolHealth::Assessment` with `explicit MetalCoordinationAssessment(const MetalCoordinationOptions& = {})`, `const MetalCoordinationOptions& GetOptions() const`, `GetName()` returning `"metal_coordination"`, `GetDescription()` returning `"Names metal-site coordination motifs and reports coordination numbers, polyhedra, and metal-ligand distances that depart from MetalCoord's reference data."`, and `Assess(const StructureContext&)`.
 - Finding messages, with `L` = `residue_label(make_atom_ref(metal)) + " " + metal atom name`, `M` = motif name or `no recognized motif`:
   - `metal_site`: `L + ": " + M + ", CN " + n + ", " + class + " (Procrustes " + format_fixed(d, 3) + ")"`, or `L + ": " + M + ", CN " + n + ", no polyhedron fitted"`.
   - `metal_undercoordinated` / `metal_overcoordinated`: `L + ": CN " + n + " is below|above the expected " + min + "-" + max + " for " + (M or the metal symbol + " (generic)")`; a metal with no ligands reads `L + ": no ligands found"`.
@@ -596,8 +600,14 @@ TEST(MetalCoordinationAssessment, RejectsInvalidOptions)    // threshold NaN, in
 TEST(MetalCoordinationAssessment, AcceptsBoundaryOptions)   // threshold 1.0
 TEST(MetalCoordinationAssessment, NotApplicableWithoutMetals)   // crambin: NOT_APPLICABLE, message "no metal sites of Na, K, Mg, Ca, Mn, Fe, Co, Ni, Cu or Zn"
 TEST(MetalCoordinationAssessment, SmallMoleculeZincComplexIsNotApplicable)   // SMILES-built Zn complex in one residue: NOT_APPLICABLE, n_skipped_cofactor 1
-TEST(MetalCoordinationAssessment, SiteSummary)              // 3KS3: one metal_site INFO per site, message starts "A ZN 262 ZN: Zn catalytic His3, CN 4, tetrahedral (Procrustes "
-                                                            // (residue number as in the file), details coordination_number 4, procrustes_distance, n_waters 1
+TEST(MetalCoordinationAssessment, SiteSummary)              // 3KS3: one metal_site INFO per site, message starts "A ZN 262 ZN: Zn catalytic His3, CN 5, trigonal-bipyramid (Procrustes "
+                                                            // (the TSV row: three His and two waters), details coordination_number 5, procrustes_distance, n_waters 2
+TEST(MetalCoordinationAssessment, CarbonLigandsAreNotCounted)
+    // 1CLL: every Ca site's metal_site message reads CN 7 except CA 152 (CN 8: Asp131 is bidentate); no metal_overcoordinated
+    // on any Ca; each Glu CD is a CONTEXT atom of its site's metal_site finding; no metal_ligand_distance names a carbon
+TEST(MetalCoordinationAssessment, NarrowModesUseTheStdDevFloor)
+    // a Cu site whose S distance sits 0.1 A from a mode with std_dev < 0.05 (Cu square-planar S, 0.007): no metal_ligand_distance
+    // with the default min_distance_std_dev 0.05; with min_distance_std_dev set to 0.001: the finding appears
 TEST(MetalCoordinationAssessment, SummaryWithoutFit)        // Na ion with one water: "...: no recognized motif, CN 1, no polyhedron fitted"; no procrustes_distance detail;
                                                             // metal_undercoordinated present; no geometry findings
 TEST(MetalCoordinationAssessment, NoLigands)                // lone Zn: metal_undercoordinated, message ends "no ligands found"
@@ -625,7 +635,7 @@ Expected: compile failure.
 
 - [ ] **Step 3: Implement the assessment**
 
-Expectations from `expectation_for`; best class from `best_fit` over the site's points (metal then ligands); distance modes: rows of `distance_modes()` for (metal symbol, best class, ligand element), else (metal symbol, "", ligand element) when that row is missing or no class fitted; no row at either level means the distance is not judged; z = |d − mean| / std_dev to the nearest mode by |d − mean|. Heme and Fe-S rules as in Global Constraints.
+Expectations from `expectation_for`; best class from `best_fit` over the site's points (metal then ligands); distance modes: rows of `distance_modes()` for (metal symbol, best class, ligand element), else (metal symbol, "", ligand element) when that row is missing or no class fitted; no row at either level means the distance is not judged; z = |d − mean| / max(std_dev, min_distance_std_dev) to the nearest mode by |d − mean|. Carbon ligands are left out of the CN, the fit points, the distance checks and n_waters as the Global Constraints correction says; RejectsInvalidOptions also covers min_distance_std_dev (NaN, inf, 0, -1). Heme and Fe-S rules as in Global Constraints.
 
 - [ ] **Step 4: Hand-check fixture findings and pin counts**
 
@@ -681,7 +691,7 @@ Expected: all pass.
   - geometry codes: `D + " to " + L + ": " + measurement name + " " + format_fixed(observed, 1) + " deg, limit " + limit text`.
 - Every finding is `FindingKind::GROUP` with the donor SUBJECT, the metal PARTNER, and the measurement atoms CONTEXT; geometry findings put the angle in `observed` and the limit in `expected`; carboxylate findings carry a `denticity` detail (1 or 2).
 - Measurements: His out of plane = angle between the N-to-metal vector and the least-squares plane of CG, ND1, CD2, CE1, NE2; His off axis = |angle(M, N, C_a) - angle(M, N, C_b)| with C_a, C_b = CG, CE1 for ND1 and CD2, CE1 for NE2; Cys = CB-SG-M; carboxylate = angle between the O-to-metal vector and the least-squares plane of the carboxyl C (CG or CD), its two O and the preceding C (CB or CG); Met = CG-SD-M and CE-SD-M, each judged.
-- `n_donors` counts (site, donor atom) pairs from standard residues; `n_residues` distinct (chain, number, insertion code, name).
+- Carbon ligand atoms are not donors (Global Constraints correction). `n_donors` counts (site, donor atom) pairs from standard residues; `n_residues` distinct (chain, number, insertion code, name).
 - Metrics in this order: `n_donors`, `n_residues`, `n_geometry_skipped`, `n_disulfide`, `n_modified`, `n_protonated`, `n_implausible`, `n_his_out_of_plane`, `n_his_off_axis`, `n_cys_angle`, `n_carboxylate_out_of_plane`, `n_met_angle`.
 
 **Mirror:** as Task 9.
