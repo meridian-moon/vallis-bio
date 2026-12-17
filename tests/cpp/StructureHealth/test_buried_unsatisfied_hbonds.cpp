@@ -355,23 +355,26 @@ TEST(BuriedUnsatisfiedHBondAssessment, ConformerDependentHistidineRolesSetTheNea
 }
 
 TEST(BuriedUnsatisfiedHBondAssessment, AssessedHistidineRolesAreCheckedPerView) {
-    // HE2 points away from the carbonyl O, so no bond forms; only the
-    // assessed atom's roles in its own view decide whether the O is a candidate.
+    // NE2 has a blank code, so its roles depend on the hydrogens: it donates
+    // in view A (HE2) and accepts in view B (HD1). HE2 points away from the
+    // carbonyl O, so no bond forms; only the nearest-partner candidacy differs.
     OEChem::OEGraphMol mol;
     const ConformerHistidine his(mol, 1, {0, 0, 0}, -1.0);
     OEChem::OEAtomBase* carbon = add(mol, OEChem::OEElemNo::C, "C", "GLY", 2, {0, 4.23, 0});
     OEChem::OEAtomBase* oxygen = add(mol, OEChem::OEElemNo::O, "O", "GLY", 2, {0, 3.0, 0});
     mol.NewBond(carbon, oxygen, 2);
 
-    set_altloc(his.ne2, 'B'); // NE2 only accepts in view B.
+    set_altloc(oxygen, 'B'); // NE2 only accepts in view B, and so does the O.
     AssessmentResult result = assess(mol, everything_buried());
     EXPECT_TRUE(finding_for(result, his.ne2).details.empty());
 
-    set_altloc(his.ne2, 'A');
+    set_altloc(oxygen, 'A'); // NE2 donates in view A.
     result = assess(mol, everything_buried());
     const Finding& finding = finding_for(result, his.ne2);
     ASSERT_EQ(finding.details.size(), 1U);
     EXPECT_NEAR(finding.details[0].value, 3.0, 1e-6);
+    ASSERT_EQ(finding.atoms.size(), 2U);
+    EXPECT_EQ(finding.atoms[1].atom_idx, oxygen->GetIdx());
 }
 
 TEST(BuriedUnsatisfiedHBondAssessment, PartnersWithinThreeBondsDoNotCount) {
