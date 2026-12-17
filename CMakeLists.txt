@@ -160,7 +160,7 @@ add_library(vallis_bio SHARED ${VALLIS_BIO_SOURCES})
 # directory after build (swig/CMakeLists.txt). On macOS the build-tree test
 # executable finds libvallis_chem and OpenEye through CMake's build RPATH on
 # itself, because dyld searches every LC_RPATH in the load chain. On Linux the
-# test executable links with --no-as-needed for the same reason
+# test executable links with --no-as-needed to the same end
 # (tests/cpp/StructureHealth/CMakeLists.txt); that setup is still untested.
 if(APPLE)
     set(_VALLIS_BIO_ORIGIN "@loader_path")

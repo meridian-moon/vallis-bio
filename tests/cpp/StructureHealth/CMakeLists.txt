@@ -40,8 +40,9 @@ target_link_libraries(vallis_bio_tests
         nlohmann_json::nlohmann_json
 )
 
-# libvallis_bio carries only $ORIGIN-relative wheel entries in its RUNPATH, and
-# DT_RUNPATH is not inherited by the libraries it loads. The test binary must
+# libvallis_bio is built with its install RPATH, so its RUNPATH holds only
+# $ORIGIN-relative wheel entries, and the executable's DT_RUNPATH does not apply
+# to libvallis_bio's own dependencies. The test binary must
 # therefore keep libvallis_chem and OpenEye in its own NEEDED list so that its
 # build RUNPATH resolves them; this also covers gtest_discover_tests, which runs
 # the binary at build time. target_link_options precede the libraries on the
