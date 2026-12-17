@@ -161,9 +161,8 @@ add_library(vallis_bio SHARED ${VALLIS_BIO_SOURCES})
 # executable finds libvallis_chem and OpenEye through CMake's build RPATH on
 # itself, because dyld searches every LC_RPATH in the load chain. On Linux the
 # test executable links with --no-as-needed to the same end
-# (tests/cpp/StructureHealth/CMakeLists.txt). Stand-in libraries with this
-# layout fail without it on Ubuntu 24.04 (GCC 13, --as-needed by default) and
-# pass with it; the full OpenEye build has not been run on Linux.
+# (tests/cpp/StructureHealth/CMakeLists.txt). CI's test-cpp-linux job builds
+# and runs the tests this way on Ubuntu, whose GCC passes --as-needed by default.
 if(APPLE)
     set(_VALLIS_BIO_ORIGIN "@loader_path")
 else()
