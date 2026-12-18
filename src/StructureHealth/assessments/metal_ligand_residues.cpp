@@ -175,9 +175,6 @@ Finding donor_finding(const Donor& donor, const std::string& code, Severity seve
     return finding;
 }
 
-// The messages are built outside the donor loop, where repeated string
-// concatenation would allocate a temporary per operand.
-
 std::string state_message(const Donor& donor, const std::string& state,
                           const OEChem::OEAtomBase* other) {
     return donor.path + " coordinates " + donor.label + " but " + state + " " +

@@ -368,12 +368,14 @@ distributed with CCP4 9, and gemmi's covalent radii; it is MPL-2.0 (see
 [License](#license)). `tests/data/metalcoord_reference.tsv` holds
 MetalCoord's own ligands, coordination numbers and best polyhedra for the
 metal sites of the test structures, which the C++ tests compare with. Both are
-regenerated with CCP4's Python, which provides MetalCoord and gemmi:
+regenerated with CCP4 9's `ccp4-python` (in the `bin` directory of the CCP4
+installation, for example `~/Applications/ccp4-9/bin/ccp4-python`), which
+provides MetalCoord and gemmi:
 
 ```bash
-~/Applications/ccp4-9/bin/ccp4-python -I scripts/generate_metal_coordination.py \
+ccp4-python -I scripts/generate_metal_coordination.py \
     <metalCoord data dir> src/StructureHealth/data/metalcoord_reference.cpp
-~/Applications/ccp4-9/bin/ccp4-python -I scripts/generate_metalcoord_fixtures.py \
+ccp4-python -I scripts/generate_metalcoord_fixtures.py \
     tests/data tests/data/metalcoord_reference.tsv
 ```
 

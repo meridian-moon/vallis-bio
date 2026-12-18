@@ -90,9 +90,6 @@ Finding group_finding(const std::string& code, Severity severity, std::string me
     return finding;
 }
 
-// The messages are built outside the site loop, where repeated string
-// concatenation would allocate a temporary per operand.
-
 std::string site_message(const std::string& label, const std::string& motif, int cn,
                          const std::optional<metal::ClassFit>& fit) {
     return label + ": " + motif + ", CN " + std::to_string(cn) + ", " +

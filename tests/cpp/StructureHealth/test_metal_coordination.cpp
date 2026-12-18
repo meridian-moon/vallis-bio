@@ -485,7 +485,6 @@ TEST(MetalCoordinationAssessment, NoLigands) {
     const std::vector<Finding> under = with_code(result, "metal_undercoordinated");
     ASSERT_EQ(under.size(), 1U);
     EXPECT_EQ(under[0].message, "A ZN 301 ZN: no ligands found");
-    EXPECT_TRUE(ends_with(under[0].message, "no ligands found"));
     EXPECT_EQ(roles_of(under[0]), (std::vector<AtomRole>{AtomRole::SUBJECT}));
     EXPECT_EQ(with_code(result, "metal_site").at(0).message,
               "A ZN 301 ZN: no recognized motif, CN 0, no polyhedron fitted");

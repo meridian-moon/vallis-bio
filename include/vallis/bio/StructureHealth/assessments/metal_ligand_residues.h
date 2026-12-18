@@ -38,8 +38,8 @@ struct MetalLigandResidueOptions {
 ///
 /// The donors are the counted ligands of each metal site (as in
 /// MetalCoordinationAssessment: carbons and the far second oxygen of a
-/// one-oxygen carboxylate are not donors) that belong to a standard amino
-/// acid. State findings: "metal_ligand_disulfide" (a Cys SG bonded to
+/// carboxylate that binds through one oxygen are not donors) that belong to a
+/// standard amino acid. State findings: "metal_ligand_disulfide" (a Cys SG bonded to
 /// another SG), "metal_ligand_modified" (a bond to a heavy atom that the
 /// residue's Engh & Huber topology, the peptide bond of a backbone N, or a
 /// metal does not explain), "metal_ligand_protonated" (a hydrogen on a His

@@ -404,6 +404,9 @@ TEST(MetalMotifs, OneTestPerRow) {
 }
 
 TEST(MetalMotifs, FirstMatchOrder) {
+    // Guards that a non-protein OTHER ligand (the O2 of OXY) does not stop the
+    // heme match. No two rows of one metal share a signature, so this cannot
+    // detect a reordering of the table.
     SiteBuilder site(OEChem::OEElemNo::Fe, "HEM", SiteKind::HEME);
     site.Heme("HEM");
     site.Ligand(his(93));

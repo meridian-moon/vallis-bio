@@ -106,8 +106,8 @@ Other metal atoms within `1.3 × (r_cov + r_cov)` (MetalCoord's
 `metal_distance_threshold`) are recorded as metal neighbors (for example the
 other Fe atoms of an Fe4S4 cluster) and are never ligands. Ligands are found
 by distance whether or not the molecule bonds the metal: MolIO leaves metals
-unbonded, but OEChem honors CONECT records (1A6M bonds Fe to His93 NE2), and
-any caller's molecule may bond them. Atoms with non-finite coordinates are
+unbonded, OEChem's PDB reader drops metal CONECT bonds (1A6M's Fe-His93 NE2
+bond is lost on reading), and any caller's molecule may bond them. Atoms with non-finite coordinates are
 not candidates; a metal with non-finite coordinates is not a site.
 
 MetalCoord, when no class fits a site, removes the farthest ligand and fits
@@ -349,7 +349,7 @@ A heavy-atom bond of a donor atom is explained when it is one of:
 - the peptide bond C(i)–N(i+1), for a backbone N donor;
 - the SG–SG bond, which gives `metal_ligand_disulfide` instead;
 - a bond to any metal atom, because coordination bonds are legitimate and
-  molecules read with CONECT records carry them.
+  molecules from readers that keep CONECT bonds carry them.
 
 Any other heavy-atom neighbor gives `metal_ligand_modified`. Hydrogens are
 never modifications. Ser, Thr and Tyr hydroxyls are not checked for
@@ -517,7 +517,9 @@ Fixtures and reference:
   atoms, same coordination number, same best class, and a Procrustes
   distance no larger than MetalCoord's plus 0.005 and no smaller than
   MetalCoord's minus 0.02 (ours may be smaller when MetalCoord's
-  ring-restricted search missed the overall best). For a row with `cleaned`
+  ring-restricted search missed the overall best). Rows where MetalCoord
+  lists no class (Procrustes -1.000; 1CLL CA 149 and CA 152) are compared on
+  ligand atoms and coordination number only. For a row with `cleaned`
   1, it checks that our site has MetalCoord's initial ligand count and a
   `metal_geometry_irregular` finding. Distance statistics are not compared:
   MetalCoord matches the whole ligand set against COD, and these checks look
