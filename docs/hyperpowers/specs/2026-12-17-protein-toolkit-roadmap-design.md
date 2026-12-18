@@ -30,7 +30,7 @@ Out of scope:
 
 - Network clients (structure, sequence, gene nomenclature, ontology databases) and wrappers around external programs (BLAST, Clustal Omega). These stay in Python where they are used; the UniProtKB fetch helper from the annotation work is the one exception and already exists.
 - Gene Ontology file parsing and searching.
-- Electron-density fit scores (maintained in a separate project).
+- Electron-density fit scores, which come from maptitude in their own spec (`2026-12-18-maptitude-integration-design.md`).
 - Chain identification by sequence search against a protein database.
 - Clustering structures by RMSD, and target-specific superposition methods.
 - Moving health's private residue table onto `hierarchy::ResidueTable` (recorded in vallis-chem's `BACKLOG.md` in phase 1).

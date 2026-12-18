@@ -1,0 +1,3 @@
+# maptitude retires through a release that warns
+
+maptitude is on PyPI (0.6.1 to 0.6.5) and GitHub, and `vallis.bio.density` is not a drop-in replacement: module paths change, Python methods become snake_case, and `Residue` will change later. maptitude 0.7.0 is therefore 0.6.5 plus a `DeprecationWarning` on import and a README notice naming `vallis.bio.density` and `vallis.chem.grid`, after which the repository is archived. Existing code keeps working, and the warning names the replacement. Rejected: a compatibility shim that maps the old names onto vallis-bio (a translation layer for every renamed class and method, with its own tests, in a package being retired); archiving without a release (anyone installing from PyPI sees no warning).
