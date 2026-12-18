@@ -112,7 +112,7 @@ The lowercase module layout is not on vallis-chem's `main` yet; the `select-port
 **Files (vallis-chem):**
 - Modify: every file from Task 2 under `include/vallis/chem/grid/`, `src/grid/`, `tests/cpp/grid/`
 - Create: `include/vallis/chem/grid.h` (umbrella), `tests/cpp/grid/CMakeLists.txt`
-- Modify: `CMakeLists.txt` (`<module list>` gains `grid`; new `VALLIS_CHEM_grid_SOURCES`), `tests/cpp/CMakeLists.txt` (`add_subdirectory(grid)`)
+- Modify: `CMakeLists.txt` (`<module list>` gains `grid`; new `VALLIS_CHEM_grid_SOURCES`), `tests/cpp/CMakeLists.txt` (`add_subdirectory(grid)`), `scripts/lint_cpp.sh` (`lint_dirs` gains `include/vallis/chem/grid`, `include/vallis/chem/grid.h`, `src/grid`, `tests/cpp/grid`)
 
 **Interfaces:**
 - Produces (namespace `vallis::chem::grid`, internal helpers in `vallis::chem::grid::detail`), every declaration with maptitude's exact signature and behavior:
@@ -121,7 +121,7 @@ The lowercase module layout is not on vallis-chem's `main` yet; the `select-port
   - `map_io.h`: `OriginSource`, `MapFile`, `read_map`, `write_map`, `MAP_VERIFY_TOL`, `compare_written_map`, `MAP_PLACEMENT_SLACK`, `compare_placement_records`
   - `unit_cell.h`: `UnitCell`, `validate_cell`; `symop.h`: `SymOp` (`Parse`, `ParseAll`, `Apply`, `ToString`)
   - `error.h`: `GridError`, `CellError`, `SymOpError` (each `: public std::runtime_error`). Not here: `StructureError`, `require_usable_resolution` (Task 8).
-  - Umbrella `vallis/chem/grid.h` includes the five public headers and `<version header>`.
+  - Umbrella `vallis/chem/grid.h` includes the six public headers (`grid.h`, `grid_ops.h`, `map_io.h`, `unit_cell.h`, `symop.h`, `error.h`) and `<version header>`.
 
 **Mirror:** `vallis-chem@select-port:include/vallis/chem/select/error.h:1-50` and `select.h:1-30` for guards, namespace and umbrella; `CMakeLists.txt:229-239` and `tests/cpp/select/CMakeLists.txt:1-22` for wiring.
 
@@ -129,8 +129,8 @@ The lowercase module layout is not on vallis-chem's `main` yet; the `select-port
 - [ ] **Step 2: Split the mixed C++ tests.** Delete from `tests/cpp/grid/` every case listed for vallis-bio in the Appendix (`test_grid_ops.cpp`, `test_grid_ops_characterization.cpp`, `test_input_validation.cpp`). In `pin_values.h` keep only `GRIDOPS_SCALE_*`, `GRIDOPS_ADD_*`, `GRIDOPS_SUBTRACT_*`, `GRIDOPS_MIN_*`, `GRIDOPS_MAX_*`; in `generate_pins.cpp` keep only the code that prints those. `test_fixtures.cpp` stays whole (its one `diff_to_calc` mention is a comment).
 - [ ] **Step 3: Wire the build.** Add `grid` to `<module list>` and `VALLIS_CHEM_grid_SOURCES` with the five `src/grid/*.cpp`. Add maptitude's GCC-older-than-9 `stdc++fs` link to `vallis_chem` if vallis-chem has no such link already. Add `vallis_chem_grid_tests` (the eight test sources) linking `vallis_chem` and `GTest::gtest_main`, with `VALLIS_GRID_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data/grid"` replacing both `MAPTITUDE_TEST_DATA_DIR` and `MAPTITUDE_TEST_ASSET_DIR`, plus `$<$<PLATFORM_ID:Windows>:NOGDI>`; add `vallis_chem_grid_pin_generator` from `generate_pins.cpp`; `gtest_discover_tests(vallis_chem_grid_tests PROPERTIES TIMEOUT 60)`.
 - [ ] **Step 4: Build and run.** `cmake --build <build dir>` then `ctest --test-dir <build dir> -R grid --output-on-failure`. Expected: every case passes; the `GRIDOPS_*` characterization pins match unchanged.
-- [ ] **Step 5: Run the pin generator** and diff its output against `pin_values.h`. Expected: identical values.
-- [ ] **Step 6: Run the whole C++ suite.** `ctest --test-dir <build dir> --output-on-failure`. Expected: all pass.
+- [ ] **Step 5: Run the pin generator.** `diff <(<build dir>/tests/cpp/grid/vallis_chem_grid_pin_generator) tests/cpp/grid/pin_values.h`. Expected: no output (the generator writes the whole header, so its guard and namespace names are renamed along with `pin_values.h`).
+- [ ] **Step 6: Run the whole C++ suite and the C++ linters.** `ctest --test-dir <build dir> --output-on-failure`, then `bash scripts/lint_cpp.sh <build dir>`. Expected: all tests pass; the linters report nothing. Fix lint findings in the imported code in this task; the import commit stays unchanged.
 - [ ] **Step 7: Commit.** `feat: build vallis::chem::grid and its C++ tests`.
 
 ## Stage 3: vallis-chem `grid` bindings
@@ -192,11 +192,11 @@ def test_combine_maps_returns_a_native_oegrid_object():
 - Test: `tests/python/grid/test_map_io.py`, `test_gemmi_control.py`, `test_package_imports.py`, `conftest.py`
 
 **Interfaces:**
-- Produces: `read_map(path, tiebreak=OriginSource.ORIGIN_RECORD) -> tuple[oegrid.OESkewGrid, str]`; `write_map(path, grid, symops="") -> None`; `parse_symop(s) -> SymOp`; `parse_symops(text) -> list[SymOp]`, each with maptitude 0.6.5's argument checks and errors.
+- Produces: `class MapFile(tuple)` (a 2-tuple `(grid, symops)` with `.grid` and `.symops` properties and maptitude's `__repr__`, exported in `__all__`); `read_map(path, tiebreak=OriginSource.ORIGIN_RECORD) -> MapFile`; `write_map(path, grid, symops="") -> None`; `parse_symop(s) -> SymOp`; `parse_symops(text) -> list[SymOp]`, each with maptitude 0.6.5's argument checks and errors.
 
-- [ ] **Step 1: Adapt the tests.** In `test_map_io.py` delete the two vallis-bio cases (Appendix); point `_ASSET_DIR` and the data path at `tests/data/grid`; change imports to `vallis.chem.grid`. In `test_gemmi_control.py` change paths and imports only. In `test_package_imports.py` delete `test_import_uses_user_cache_for_broken_openeye_runtime_compat_symlink` (maptitude's own loader; vallis-chem's loader has its own tests) and point the other two cases at `vallis.chem.grid`. Merge maptitude's `conftest.py` fixtures into the grid test directory without overriding vallis-chem's root `conftest.py`.
-- [ ] **Step 2: Run them to verify they fail.** Expected: `AttributeError` for `read_map` returning a `MapFile` instead of a tuple, or a missing `parse_symops`.
-- [ ] **Step 3: Implement the four helpers** with maptitude's code from `maptitude:swig/maptitude.i` `%pythoncode` blocks (`read_map`, `write_map`, `parse_symop`, `parse_symops`).
+- [ ] **Step 1: Adapt the tests.** In `test_map_io.py` delete the four vallis-bio cases and the `_padded_sub_box` helper (Appendix); point `_ASSET_DIR` and the data path at `tests/data/grid`; change imports to `vallis.chem.grid`. In `test_gemmi_control.py` change paths and imports only. In `test_package_imports.py` delete `test_import_uses_user_cache_for_broken_openeye_runtime_compat_symlink` (maptitude's own loader; vallis-chem's loader has its own tests) and point the other two cases at `vallis.chem.grid`. Merge maptitude's `conftest.py` fixtures into the grid test directory without overriding vallis-chem's root `conftest.py`.
+- [ ] **Step 2: Run them to verify they fail.** Expected: `ImportError` or `AttributeError` for `MapFile`, `read_map` or `parse_symops`.
+- [ ] **Step 3: Implement `MapFile` and the four helpers** with maptitude's code from the `%pythoncode` blocks in `maptitude:swig/maptitude.i` (`MapFile` at about line 1558, `read_map`, `write_map`, `parse_symop`, `parse_symops`).
 - [ ] **Step 4: Run.** `uv pip install "gemmi>=0.7.5"` into `.venv`, then `.venv/bin/python -m pytest tests/python/grid -q`. Expected: all pass.
 - [ ] **Step 5: Check the SDK.** Build, then confirm `python/vallis/chem/_sdk/include/vallis/chem/grid/` holds the six public headers and `detail/map_io_helpers.h`, and `_sdk/swig/` holds `grid.i` and the new `openeye_typemaps.i`. Expected: present.
 - [ ] **Step 6: Commit.** `feat: add vallis.chem.grid's map I/O and symmetry helpers`.
@@ -214,8 +214,10 @@ def test_combine_maps_returns_a_native_oegrid_object():
 - [ ] **Step 1: Write the README section and CHANGELOG entry**, naming maptitude 0.6.5 as the source.
 - [ ] **Step 2: Add the BACKLOG entry:** roadmap phase 4 plans symmetry mates from `io::structure::Crystal` and gemmi's space-group tables; its design checkpoint decides whether they use `grid::SymOp` and `grid::UnitCell` and whether `Crystal` converts to `UnitCell`.
 - [ ] **Step 3: Bump.** `vrzn bump minor -y`.
-- [ ] **Step 4: Full verification.** Rebuild, `ctest --test-dir <build dir> --output-on-failure`, `.venv/bin/python -m pytest tests/python -q`, `ruff check python tests`, `mypy python/vallis/chem/grid`. Expected: all pass.
-- [ ] **Step 5: Commit.** `docs: document vallis.chem.grid and release it as a minor version`.
+- [ ] **Step 4: Full verification.** Rebuild, `ctest --test-dir <build dir> --output-on-failure`, `.venv/bin/python -m pytest tests/python -q`, `bash scripts/lint_cpp.sh <build dir>`, `ruff check python tests`, `mypy python/vallis/chem/grid`. Expected: all pass, linters silent.
+- [ ] **Step 5: Build and check the wheel.** `.venv/bin/python scripts/build_python.py --clean`, then `.venv/bin/python scripts/check_wheel.py manifest dist/vallis_chem-*.whl`. Expected: pass, and `unzip -l` shows `vallis/chem/_grid_ext*`, `vallis/chem/_grid.py`, `vallis/chem/grid/__init__.py`, `vallis/chem/_sdk/include/vallis/chem/grid/map_io.h` and `vallis/chem/_sdk/swig/grid.i`.
+- [ ] **Step 6: Smoke-test the installed wheel.** `uv venv $TMPDIR/chem-wheel --python 3.12`, install `openeye-toolkits` from OpenEye's index alone, then the wheel, then run `$TMPDIR/chem-wheel/bin/python -c "from vallis.chem import grid; g, s = grid.read_map('tests/data/grid/1d26_2fofc.ccp4'); print(grid.get_grid_params(g).x_dim)"`. Expected: prints a positive node count.
+- [ ] **Step 7: Commit.** `docs: document vallis.chem.grid and release it as a minor version`.
 
 ## Stage 5: vallis-bio `density` in C++
 
@@ -249,7 +251,7 @@ def test_combine_maps_returns_a_native_oegrid_object():
 **Files (vallis-bio):**
 - Modify: every file from Task 7 under `include/vallis/bio/density/`, `src/density/`, `tests/cpp/density/`
 - Create: `include/vallis/bio/density.h` (umbrella), `include/vallis/bio/density/options.h` (the four options headers merged; delete the four), `src/density/detail/miller.h`, `tests/cpp/density/CMakeLists.txt`, `LICENSES/pocketfft-BSD-3-Clause.txt` (copy of `third_party/pocketfft/LICENSE`)
-- Modify: `CMakeLists.txt`, `tests/cpp/CMakeLists.txt`, `pyproject.toml` (`license-files` gains the PocketFFT license)
+- Modify: `CMakeLists.txt`, `tests/cpp/CMakeLists.txt`, `pyproject.toml` (`license-files` gains the PocketFFT license; both `vallis-chem==` pins), `.github/workflows/build-wheels.yml` (`VALLIS_CHEM_VERSION`), `scripts/lint_cpp.sh` (`lint_dirs` gains `include/vallis/bio/density`, `include/vallis/bio/density.h`, `src/density`, `tests/cpp/density`)
 
 **Interfaces:**
 - Consumes: Task 3's `vallis::chem::grid` headers through the vallis-chem SDK (`#include "vallis/chem/grid.h"`), including `UnitCell`, `SymOp`, `GridError`, `CellError`.
@@ -265,12 +267,13 @@ def test_combine_maps_returns_a_native_oegrid_object():
 
 **Mirror:** `vallis-bio@main:CMakeLists.txt` (`VALLIS_BIO_SOURCES`, `target_link_libraries(vallis_bio ...)`); `maptitude:CMakeLists.txt:39-44`, `:99`, `:126-151`; `vallis-bio@main:tests/cpp/StructureHealth/CMakeLists.txt:1-30`.
 
-- [ ] **Step 1: Rename commit.** Namespaces, include paths and guards (`VALLIS_DENSITY_X_H`); references to grid types become `vallis::chem::grid::` (or a namespace alias `namespace grid = vallis::chem::grid;` inside `vallis::bio::density`); merge the four options headers into `options.h`; `map_ops.h`/`.cpp` keep only `PAD_INTERVAL_COUNT_TOL`, `diff_to_calc`, `wrap_and_pad_grid`; `error.h` keeps only `StructureError` and `require_usable_resolution`; move `MillerIndex` and `GenerateMillerIndices` out of `density_calculator.h` into `src/density/detail/miller.h` and rename the function to `generate_miller_indices`. Commit `refactor: rename maptitude's density code to vallis::bio::density`.
+- [ ] **Step 0: Point vallis-bio at the new vallis-chem.** Set both `vallis-chem==` pins in `pyproject.toml` and `VALLIS_CHEM_VERSION` in `build-wheels.yml` to Task 6's version; reinstall vallis-chem into vallis-bio's `.venv` (`uv pip install --config-settings editable_mode=compat -e ../vallis-chem/python`); delete the CMake cache and reconfigure. Expected: configure succeeds and `.venv/bin/python -c "import vallis.chem as c; print(c.__version__)"` prints Task 6's version. Commit `build: depend on vallis-chem <version>`.
+- [ ] **Step 1: Rename commit.** Namespaces, include paths and guards (`VALLIS_DENSITY_X_H`); references to grid types become `vallis::chem::grid::` (or a namespace alias `namespace grid = vallis::chem::grid;` inside `vallis::bio::density`); merge the four options headers into `options.h`; `map_ops.h`/`.cpp` keep only `PAD_INTERVAL_COUNT_TOL`, `diff_to_calc`, `wrap_and_pad_grid`; `error.h` keeps only `StructureError` and `require_usable_resolution`; move `MillerIndex` and `GenerateMillerIndices` out of `density_calculator.h` into `src/density/detail/miller.h` and rename the function to `generate_miller_indices`; `test_input_validation.cpp` includes `detail/miller.h` for its Miller cases. Commit `refactor: rename maptitude's density code to vallis::bio::density`.
 - [ ] **Step 2: Split the mixed C++ tests.** Keep in `tests/cpp/density/` only the Appendix's vallis-bio cases of `test_grid_ops.cpp`, `test_grid_ops_characterization.cpp`, `test_input_validation.cpp`. In `pin_values.h` delete the `GRIDOPS_SCALE/ADD/SUBTRACT/MIN/MAX_*` pins (they live in vallis-chem) and keep everything else; trim `generate_pins.cpp` to match.
-- [ ] **Step 3: Wire the build.** Add the `src/density/*.cpp` to `VALLIS_BIO_SOURCES`; `PRIVATE` include of `third_party/pocketfft` and `PRIVATE POCKETFFT_NO_MULTITHREADING`, with maptitude's comment on why; FetchContent `nanoflann` (`https://github.com/jlblancoc/nanoflann.git`, tag `v1.5.5`, shallow) linked `PRIVATE`; `find_package(OpenMP)` and, when found, `PRIVATE OpenMP::OpenMP_CXX` and `VALLIS_BIO_USE_OPENMP` (rename `MAPTITUDE_USE_OPENMP` in the sources); `OpenEye::OEGrid` added to the `PUBLIC` links; `src/density` added to the private include directories so `detail/` headers resolve. Test target `vallis_bio_density_tests` with `VALLIS_DENSITY_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data/density"` replacing both maptitude data defines, `NOGDI` on Windows, linked as the existing vallis-bio test target is (including its Linux `--no-as-needed` handling); pin generator `vallis_bio_density_pin_generator`.
-- [ ] **Step 4: Build and run.** `ctest --test-dir <build dir> -R density --output-on-failure`. Expected: every case passes; all FC, metric and `GRIDOPS_DIFF_TO_CALC_*` pins match unchanged.
-- [ ] **Step 5: Run the pin generator** and diff against `pin_values.h`. Expected: identical.
-- [ ] **Step 6: Run the whole C++ suite.** Expected: all pass, health tests included.
+- [ ] **Step 3: Wire the build.** Add the `src/density/*.cpp` to `VALLIS_BIO_SOURCES`; `PRIVATE` include of `third_party/pocketfft` and `PRIVATE POCKETFFT_NO_MULTITHREADING`, with maptitude's comment on why; FetchContent `nanoflann` (`https://github.com/jlblancoc/nanoflann.git`, tag `v1.5.5`, shallow) linked `PRIVATE`; `find_package(OpenMP)` and, when found, `PRIVATE OpenMP::OpenMP_CXX` and `VALLIS_BIO_USE_OPENMP` (rename `MAPTITUDE_USE_OPENMP` in the sources); `OpenEye::OEGrid` added to the `PUBLIC` links; `src/density` added to the private include directories so `detail/` headers resolve. Test target `vallis_bio_density_tests` with `VALLIS_DENSITY_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data/density"` replacing both maptitude data defines, `NOGDI` on Windows, `${PROJECT_SOURCE_DIR}/src/density` and `${CMAKE_CURRENT_SOURCE_DIR}` on its private include path (the Miller cases call `detail::generate_miller_indices`), linked as the existing vallis-bio test target is (including its Linux `--no-as-needed` handling); pin generator `vallis_bio_density_pin_generator`.
+- [ ] **Step 4: Build and run.** `cmake --build <build dir>`, then `ctest --test-dir <build dir> -R density --output-on-failure`. Expected: every case passes; all FC, metric and `GRIDOPS_DIFF_TO_CALC_*` pins match unchanged.
+- [ ] **Step 5: Run the pin generator.** `diff <(<build dir>/tests/cpp/density/vallis_bio_density_pin_generator) tests/cpp/density/pin_values.h`. Expected: no output.
+- [ ] **Step 6: Run the whole C++ suite and the C++ linters.** `ctest --test-dir <build dir> --output-on-failure`, then `bash scripts/lint_cpp.sh <build dir>`. Expected: all tests pass, health included; linters silent.
 - [ ] **Step 7: Commit.** `feat: build vallis::bio::density with PocketFFT, nanoflann and optional OpenMP`.
 
 ## Stage 6: vallis-bio `density` bindings
@@ -325,7 +328,7 @@ def test_structure_error_is_not_a_grid_error():
 
 Fixtures for these tests: `scoring_inputs` (returning `mol, obs, calc`) and `fc_inputs` (returning `mol, obs, cell`, with the cell now a `vallis.chem.grid.UnitCell`) are copied from `test_wrapper_hygiene.py`. maptitude's `rscc` without `calc_grid` throws `GridError` from density code, which is why density's sources throw `grid::GridError` and the extension must map it to the chem class.
 
-- [ ] **Step 2: Adapt the ported tests.** Change `maptitude` imports to `vallis.bio.density` (and `vallis.chem.grid` for grid names such as `read_map`, `UnitCell`, `parse_symops`); data paths to `tests/data/density`; rename `test_maptitude.py` to `test_density.py`; in `test_map_io.py` and `test_grid_wrapper.py` keep only the Appendix's vallis-bio cases; in `test_exceptions.py` keep the per-package assertions for `["StructureError"]` against base `density.Error` and `test_structure_error_is_raised_with_its_own_type`, and keep `test_grid_error_is_raised_with_its_own_type` asserting `vallis.chem.grid.GridError`; in `test_package_imports.py` keep the two non-loader cases pointed at `vallis.bio.density`. Python methods are snake_case now (`UnitCell.volume()`), so update method calls.
+- [ ] **Step 2: Adapt the ported tests.** Change `maptitude` imports to `vallis.bio.density` (and `vallis.chem.grid` for grid names such as `read_map`, `UnitCell`, `parse_symops`); data paths to `tests/data/density`; rename `test_maptitude.py` to `test_density.py`; in `test_map_io.py` keep only the Appendix's four vallis-bio cases and the `_padded_sub_box` helper they use, and in `test_grid_wrapper.py` only its two vallis-bio cases; in `test_exceptions.py` keep the per-package assertions for `["StructureError"]` against base `density.Error` and `test_structure_error_is_raised_with_its_own_type`, and keep `test_grid_error_is_raised_with_its_own_type` asserting `vallis.chem.grid.GridError`; in `test_package_imports.py` keep the two non-loader cases pointed at `vallis.bio.density`. Python methods are snake_case now (`UnitCell.volume()`), so update method calls.
 - [ ] **Step 3: Run them to verify they fail.** `.venv/bin/python -m pytest tests/python/density -q`. Expected: import error for `vallis.bio.density`.
 - [ ] **Step 4: Implement** `density.i` (the density portion of `maptitude:swig/maptitude.i`, minus the runtime loader and minus declarations now in `grid.i`), the extension target and the package.
 - [ ] **Step 5: Run.** `.venv/bin/python -m pytest tests/python -q`. Expected: all pass, health tests included.
@@ -342,7 +345,8 @@ Fixtures for these tests: `scoring_inputs` (returning `mol, obs, calc`) and `fc_
 - [ ] **Step 1: Add the OpenMP assertion** after "Build the C++ library and tests" in the C++ test job: read `OpenMP_CXX_FLAGS` from `build/cpp/CMakeCache.txt` and fail unless it contains `fopenmp` (the Ubuntu runner has GCC with OpenMP), with maptitude's `set -euo pipefail` and messages.
 - [ ] **Step 2: Build a wheel locally.** `.venv/bin/python scripts/build_python.py --clean`. Expected: a wheel in `dist/`; the configure log shows nanoflann fetched (this validates the spec's nanoflann assumption for a local isolated build).
 - [ ] **Step 3: Check it.** `.venv/bin/python scripts/check_wheel.py manifest dist/vallis_bio-*.whl`. Expected: pass, and the wheel holds `vallis/bio/_density_ext*`, `vallis/bio/_density.py` and `vallis/bio/density/__init__.py`.
-- [ ] **Step 4: Commit.** `ci: assert OpenMP in the vallis-bio C++ job`.
+- [ ] **Step 4: Smoke-test the installed wheel.** In a fresh `uv venv $TMPDIR/bio-wheel --python 3.12`, install `openeye-toolkits` from OpenEye's index alone, then Task 6's vallis-chem wheel, then this wheel, and run a script that reads `tests/data/density/1d26_2fofc.ccp4` with `vallis.chem.grid.read_map`, computes `fc_density` for `1d26.cif` at 1.60 Å and prints `rscc(...).overall`. Expected: prints the same value as `test_density.py`'s 1d26 case.
+- [ ] **Step 5: Commit.** `ci: assert OpenMP in the vallis-bio C++ job`.
 
 If the wheel build cannot fetch nanoflann, vendor `nanoflann.hpp` v1.5.5 and its license in `third_party/nanoflann/` and include it as PocketFFT is, recording this as `Correction (<date>)` under the spec's nanoflann assumption.
 
@@ -354,20 +358,20 @@ If the wheel build cannot fetch nanoflann, vendor `nanoflann.hpp` v1.5.5 and its
 
 **Depends on:** Task 10
 
-**Files (vallis-bio):** `README.md`, `CHANGELOG.md`, `BACKLOG.md`, `pyproject.toml` (both `vallis-chem==` pins), files vrzn changes
+**Files (vallis-bio):** `README.md`, `CHANGELOG.md`, `BACKLOG.md`, files vrzn changes
 
 - [ ] **Step 1: README density section** with maptitude's Quick Start rewritten for `vallis.chem.grid.read_map`, `vallis.chem.grid.UnitCell`, `vallis.bio.density.fc_density` and `rscc`, the orthorhombic-only note, and the maptitude-to-vallis name table from the spec's Architecture section.
 - [ ] **Step 2: CHANGELOG entry** naming maptitude 0.6.5 as the source.
 - [ ] **Step 3: BACKLOG entries.** (a) Switch `DensityScoreResult::by_residue` to `hierarchy::ResidueKey` when roadmap phase 1 lands: breaking, needs a minor version, and must say how scores at a microheterogeneous position combine, because `ResidueKey` equality ignores the name. (b) Switch `detail::SpatialIndex` to `geometry::NeighborGrid` and drop nanoflann.
-- [ ] **Step 4: Pin and bump.** Set both `vallis-chem==` pins to Task 6's version; `vrzn bump minor -y`.
-- [ ] **Step 5: Full verification.** Reinstall vallis-chem into vallis-bio's `.venv` from the sibling checkout, rebuild, `ctest --test-dir <build dir> --output-on-failure`, `.venv/bin/python -m pytest tests/python -q`, `ruff check python tests`, `mypy python/vallis/bio/density`. Expected: all pass.
+- [ ] **Step 4: Bump.** `vrzn bump minor -y` (the `vallis-chem==` pins were set in Task 8).
+- [ ] **Step 5: Full verification.** Rebuild, `ctest --test-dir <build dir> --output-on-failure`, `.venv/bin/python -m pytest tests/python -q`, `bash scripts/lint_cpp.sh <build dir>`, `ruff check python tests`, `mypy python/vallis/bio/density`. Expected: all pass.
 - [ ] **Step 6: Commit.** `docs: document vallis.bio.density and release it as a minor version`.
 
 ## Stage 8: maptitude retirement
 
 ### Task 12: maptitude 0.7.0 deprecation release
 
-**Risk tier:** low — a warning, a README notice and a version bump in a repository being retired
+**Risk tier:** standard — changes import-time behavior of a published package
 
 **Depends on:** Task 11
 
@@ -404,7 +408,7 @@ Fixture `rscc_inputs`: `tests/assets/mapq/1d26.cif` read with `oechem`, `1d26_2f
 
 ## Appendix: vallis-bio cases in mixed test files
 
-Every case not listed here in these files goes to vallis-chem. Classification is by the code each case calls (any density function or type sends it to vallis-bio). If a case listed for vallis-chem turns out to call density code, move it to vallis-bio and say so in the commit message.
+Every case not listed here in these files goes to vallis-chem. Classification is by the code each case calls, directly or through a module helper (any density function or type sends it to vallis-bio); no C++ test helper or fixture class in these files calls density code. If a case listed for vallis-chem turns out to call density code, move it to vallis-bio and say so in the commit message.
 
 Two facts differ from the spec's Testing section and are corrected here: `test_fixtures.cpp` has no `diff_to_calc` case (its one mention is a comment), so it goes to vallis-chem whole; `test_wrapper_hygiene.py` calls density code in every case, so it goes to vallis-bio whole.
 
@@ -414,7 +418,7 @@ Two facts differ from the spec's Testing section and are corrected here: `test_f
 
 `tests/cpp/test_input_validation.cpp`: `OrthorhombicGuardTest.AcceptsOrthorhombicCells`, `OrthorhombicGuardTest.RejectsMonoclinicAndTriclinicCells`, `OrthorhombicGuardTest.ToleranceIsOnTheCosineNotTheAngle`, `OrthorhombicGuardTest.CellValidityIsCheckedBeforeTheLatticeType`, `QScoreOptionsValidationTest.AcceptsTheDefaults`, `QScoreOptionsValidationTest.RejectsNonPositiveSigma`, `QScoreOptionsValidationTest.RejectsNonPositiveRadialStep`, `QScoreOptionsValidationTest.RejectsNonPositiveMaxRadius`, `QScoreOptionsValidationTest.RejectsZeroSamplePoints`, `QScoreOptionsValidationTest.RejectsNonFiniteValues`, `QScoreOptionsValidationTest.RejectsARadialStepBelowTheShellKeyResolution`, `QScoreOptionsValidationTest.RejectsAMaxRadiusThatOverflowsTheShellKey`, `QScoreOptionsValidationTest.RejectsAnAbsurdSamplePointCount`, `QScoreOptionsValidationTest.RejectsNegativeZeroAndNegativeSubnormals`, `EnumSetterValidationTest.RsccRejectsAnUndeclaredAtomRadius`, `EnumSetterValidationTest.RsrRejectsAnUndeclaredAtomRadius`, `EnumSetterValidationTest.StillAcceptsEveryDeclaredAtomRadius`, `EnumSetterValidationTest.ARejectedAtomRadiusLeavesScoringOnTheDeclaredModel`, `EnumSetterValidationTest.QScoreRejectsAnUndeclaredRadialSampling`, `EnumSetterValidationTest.StillAcceptsEveryDeclaredRadialSampling`, `EnumSetterValidationTest.ARejectedRadialSamplingLeavesTheFixedSweepGuarded`, `CoverageOptionsValidationTest.RejectsNonFiniteSigma`, `CoverageOptionsValidationTest.StillAcceptsZeroAndNegativeSigma`, `ResolutionValidationTest.EveryEntryPointRejectsNonFiniteResolution`, `ResolutionValidationTest.StillAcceptsAFinitePositiveResolution`, `DensityCalculatorValidationTest.RejectsAnUnboundedScaleShellCount`, `DensityCalculatorValidationTest.StillAcceptsScaleShellCountsUpToTheLimit`, `DensityCalculatorValidationTest.RejectsASpacingCoarserThanTheCell`, `DensityCalculatorValidationTest.StillAcceptsOneNodeIntervalSpanningTheCellEdge`, `DensityCalculatorValidationTest.RejectsAResolutionThatExplodesTheMillerBox`, `DensityCalculatorValidationTest.StillAcceptsRealCrystallographicMillerBoxes`, `DensityCalculatorValidationTest.KeepsEveryMillerIndexInsideTheResolutionShell`, `WrapAndPadValidationTest.RejectsZeroOrNonFiniteCellEdges`, `WrapAndPadValidationTest.StillAcceptsPositiveCellEdges`, `WrapAndPadValidationTest.RejectsNonFiniteOrNegativePadding`, `WrapAndPadValidationTest.RejectsAnIntervalCountNoGridDimensionCanHold`, `WrapAndPadValidationTest.RejectsAPaddedCellEdgeNoFloatCanHold`, `WrapAndPadValidationTest.RejectsACentroidShiftNoFloatCoordinateCanHold`, `WrapAndPadValidationTest.RejectsTheShiftBeforeMovingAnEarlierAtomThatFits`
 
-`tests/python/test_map_io.py`: `test_write_map_round_trips_fc_density_output`, `test_read_map_scores_the_same_as_the_retired_loader`
+`tests/python/test_map_io.py`: `test_write_map_round_trips_fc_density_output`, `test_read_map_scores_the_same_as_the_retired_loader`, `test_write_map_refuses_a_wrap_and_pad_sub_box`, `test_a_refused_write_leaves_the_destination_alone`, and the module helper `_padded_sub_box` (it calls `wrap_and_pad_grid`)
 
 `tests/python/test_grid_wrapper.py`: `test_diff_to_calc_preserves_anisotropic_geometry`, `test_wrap_and_pad_grid_padding_branch_preserves_anisotropic_geometry`
 
