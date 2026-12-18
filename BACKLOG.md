@@ -35,3 +35,9 @@ Source: [docs/hyperpowers/specs/2026-12-17-metal-coordination-design.md](docs/hy
 In `tests/cpp/StructureHealth/test_metal_coordination.cpp`, the porphyrin N / cluster S distance-skip and no-carbon-distance assertions can pass vacuously (move a porphyrin N off its mode to pin the skip), and MetricsOnFixtures pins counts but not the subjects of the hand-checked warnings (3KS3 HOH 707, 5P21 HOH 172). In `metal_ligand_residues`, a microheterogeneous predecessor (altloc A SER 50 / B THR 50 as two residues) makes a backbone-N donor's peptide bond to the first variant read as a modification, the same blind spot as `src/StructureHealth/detail/peptide.cpp`.
 
 Source: [docs/hyperpowers/specs/2026-12-17-metal-coordination-design.md](docs/hyperpowers/specs/2026-12-17-metal-coordination-design.md), docs/hyperpowers/plans/2026-12-17-metal-coordination.md, Tasks 9 and 11
+
+# 2026-12-17: Raise the scikit-build-core lower bound for PEP 639 metadata
+
+`pyproject.toml` requires `scikit-build-core>=0.8` but uses a PEP 639 license expression (`MIT AND MPL-2.0`) and `license-files`, which older scikit-build-core releases may not support. The wheel metadata was verified with 1.2.0; pin the lowest version that writes both fields.
+
+Source: [docs/hyperpowers/specs/2026-12-17-metal-coordination-design.md](docs/hyperpowers/specs/2026-12-17-metal-coordination-design.md), final-review fix wave re-review
