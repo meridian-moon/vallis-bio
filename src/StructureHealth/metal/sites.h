@@ -4,6 +4,7 @@
 #include <oechem.h>
 
 #include <cstddef>
+#include <string>
 #include <vector>
 
 namespace Vallis::StructureHealth::metal {
@@ -94,6 +95,11 @@ DonorType donor_type(const OEChem::OEAtomBase* atom, unsigned int metal_atomic_n
 ///
 /// \throws std::invalid_argument if ligand_distance_threshold is not finite.
 SiteSearch find_sites(const OEChem::OEMolBase& mol, double ligand_distance_threshold);
+
+/// \brief The metal's name in findings: residue label and atom name, then
+/// " (altloc X)" when the site's view X is not blank, so the findings of a
+/// metal split across conformer views do not read alike.
+std::string site_label(const MetalSite& site);
 
 } // namespace Vallis::StructureHealth::metal
 

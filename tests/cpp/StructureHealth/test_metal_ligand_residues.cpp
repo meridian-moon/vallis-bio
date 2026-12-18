@@ -665,6 +665,25 @@ TEST(MetalLigandResidueAssessment, Implausible) {
     EXPECT_EQ(result.status, Status::WARN);
 }
 
+TEST(MetalLigandResidueAssessment, LabelNamesTheConformerView) {
+    // Two copies of one water, A and B, split the zinc into two sites; the
+    // blank NZ is a donor of both, and each finding names its site's view.
+    OEChem::OEGraphMol mol;
+    add_zinc(mol);
+    const OEChem::OEAtomBase* nz = add(mol, OEChem::OEElemNo::N, "NZ", "LYS", 10, {2.1, 0, 0});
+    add(mol, OEChem::OEElemNo::O, "O", "HOH", 400, {0, 2.05, 0});
+    add(mol, OEChem::OEElemNo::O, "O", "HOH", 401, {0, -2.05, 0});
+    for (const char code : {'A', 'B'}) {
+        set_altloc(add(mol, OEChem::OEElemNo::O, "O", "HOH", 402, {-2.05, 0, 0}), code);
+    }
+    const std::vector<Finding> findings = findings_on(run(mol), "metal_ligand_implausible", nz);
+    ASSERT_EQ(findings.size(), 2U);
+    EXPECT_EQ(findings[0].message,
+              "A LYS 10 NZ is not a plausible ligand of A ZN 301 ZN (altloc A)");
+    EXPECT_EQ(findings[1].message,
+              "A LYS 10 NZ is not a plausible ligand of A ZN 301 ZN (altloc B)");
+}
+
 TEST(MetalLigandResidueAssessment, HisOutOfPlane) {
     OEChem::OEGraphMol mol;
     read_test_molecule(mol, "3KS3.pdb");

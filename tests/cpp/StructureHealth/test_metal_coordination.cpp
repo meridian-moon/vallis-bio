@@ -136,6 +136,12 @@ OEChem::OEAtomBase* find_named(const OEChem::OEMolBase& mol, int residue_number,
     return atom;
 }
 
+void set_altloc(OEChem::OEAtomBase* atom, char code) {
+    OEChem::OEResidue residue = OEChem::OEAtomGetResidue(atom);
+    residue.SetAlternateLocation(code);
+    OEChem::OEAtomSetResidue(atom, residue);
+}
+
 void translate(OEChem::OEMolBase& mol, OEChem::OEAtomBase* atom, const Vec& delta) {
     const Vec xyz = coords(mol, atom);
     set_coords(mol, atom, {xyz[0] + delta[0], xyz[1] + delta[1], xyz[2] + delta[2]});
@@ -484,6 +490,24 @@ TEST(MetalCoordinationAssessment, NoLigands) {
     EXPECT_EQ(with_code(result, "metal_site").at(0).message,
               "A ZN 301 ZN: no recognized motif, CN 0, no polyhedron fitted");
     EXPECT_EQ(result.status, Status::WARN);
+}
+
+TEST(MetalCoordinationAssessment, LabelNamesTheConformerView) {
+    // Two copies of one water, A and B, at the same place split the zinc
+    // into two otherwise identical sites; only the label tells them apart.
+    OEChem::OEGraphMol mol;
+    const std::vector<Vec> directions = tetrahedron();
+    build_his3_with_waters(mol, {directions[0], directions[1], directions[2]});
+    for (const char code : {'A', 'B'}) {
+        set_altloc(add_water(mol, 403, directions[3], 2.05), code);
+    }
+    const std::vector<Finding> sites = with_code(run(mol), "metal_site");
+    ASSERT_EQ(sites.size(), 2U);
+    const std::string label_a = "A ZN 301 ZN (altloc A): ";
+    const std::string label_b = "A ZN 301 ZN (altloc B): ";
+    ASSERT_TRUE(starts_with(sites[0].message, label_a)) << sites[0].message;
+    ASSERT_TRUE(starts_with(sites[1].message, label_b)) << sites[1].message;
+    EXPECT_EQ(sites[0].message.substr(label_a.size()), sites[1].message.substr(label_b.size()));
 }
 
 TEST(MetalCoordinationAssessment, Overcoordinated) {

@@ -393,4 +393,13 @@ SiteSearch find_sites(const OEChem::OEMolBase& mol, double ligand_distance_thres
     return search;
 }
 
+std::string site_label(const MetalSite& site) {
+    const AtomRef metal_ref = make_atom_ref(site.metal);
+    std::string label = residue_label(metal_ref) + " " + metal_ref.atom_name;
+    if (site.view != ' ') {
+        label += std::string(" (altloc ") + site.view + ")";
+    }
+    return label;
+}
+
 } // namespace Vallis::StructureHealth::metal

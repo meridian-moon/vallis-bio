@@ -253,6 +253,9 @@ with its distance, for example
 `ZN A 201: Zn finger Cys2His2, CN 4, tetrahedral (Procrustes 0.081)`.
 When no fit was attempted the class part reads `no polyhedron fitted`, for
 example `NA A 301: no recognized motif, CN 1, no polyhedron fitted`.
+In the messages of both checks, a site whose conformer view X is not blank
+names its metal with ` (altloc X)` appended, so the findings of a metal split
+across views do not read alike.
 Its details are `coordination_number`, `procrustes_distance` (omitted when no
 fit was attempted) and `n_waters`.
 

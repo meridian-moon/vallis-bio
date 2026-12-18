@@ -494,8 +494,7 @@ AssessmentResult MetalLigandResidueAssessment::Assess(const StructureContext& ct
     std::set<std::tuple<std::string, int, std::string, std::string>> residues;
     GeometryJudge judge(mol, options_, result.findings, n_geometry_skipped);
     for (const metal::MetalSite& site : search.sites) {
-        const AtomRef metal_ref = make_atom_ref(site.metal);
-        const std::string label = residue_label(metal_ref) + " " + metal_ref.atom_name;
+        const std::string label = metal::site_label(site);
         const std::vector<metal::Ligand> counted = metal::counted_ligands(
             site, coordination_defaults.max_distance_z, coordination_defaults.min_distance_std_dev);
         for (const metal::Ligand& ligand : counted) {

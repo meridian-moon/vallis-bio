@@ -157,8 +157,7 @@ AssessmentResult MetalCoordinationAssessment::Assess(const StructureContext& ctx
     std::size_t n_geometry_unexpected = 0;
     std::size_t n_distance_outliers = 0;
     for (const metal::MetalSite& site : search.sites) {
-        const AtomRef metal_ref = make_atom_ref(site.metal);
-        const std::string label = residue_label(metal_ref) + " " + metal_ref.atom_name;
+        const std::string label = metal::site_label(site);
         const std::string symbol = OEChem::OEGetAtomicSymbol(site.metal->GetAtomicNum());
 
         // The counted site holds only the donors, so the motif's denticity
