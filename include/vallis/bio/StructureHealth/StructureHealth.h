@@ -12,6 +12,8 @@
 #include "vallis/bio/StructureHealth/assessments/ca_chirality.h"
 #include "vallis/bio/StructureHealth/assessments/cbeta_deviation.h"
 #include "vallis/bio/StructureHealth/assessments/chain_breaks.h"
+#include "vallis/bio/StructureHealth/assessments/metal_coordination.h"
+#include "vallis/bio/StructureHealth/assessments/metal_ligand_residues.h"
 #include "vallis/bio/StructureHealth/assessments/missing_atoms.h"
 #include "vallis/bio/StructureHealth/assessments/peptide_omega.h"
 #include "vallis/bio/StructureHealth/assessments/ramachandran.h"

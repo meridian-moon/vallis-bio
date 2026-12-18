@@ -10,7 +10,9 @@ in Python and `Vallis::StructureHealth` in C++. Its checks compare bond lengths
 and bond angles with Engh & Huber (2001) targets, classify Ramachandran and
 peptide omega torsions, and report missing heavy atoms, chain breaks, CA atoms
 modeled in the D form, C-beta deviation and buried polar atoms that make no
-hydrogen bond.
+hydrogen bond. Two metal checks, `metal_coordination` and
+`metal_ligand_residues`, compare metal sites with MetalCoord's statistics from
+the Crystallography Open Database and check the residues that coordinate them.
 
 StructureHealth builds on vallis-chem's MolHealth framework. vallis-bio links
 the one shared `libvallis_chem` that vallis-chem ships and `%import`s its SWIG
@@ -136,7 +138,9 @@ ctest --test-dir build/debug --output-on-failure
 The golden command line tests (`tests/python/StructureHealth/test_cli_golden.py`)
 compare `structure_doctor check` with reports oehealth 0.4.0 recorded. The
 reports live in vallis-chem's `docs/migration/golden`, so these tests need the
-vallis-chem checkout at `../vallis-chem`.
+vallis-chem checkout at `../vallis-chem`. The `metal_coordination` and
+`metal_ligand_residues` nodes are removed before the comparison, since oehealth
+had neither check.
 
 `tests/python/StructureHealth/test_generate_engh_huber.py` regenerates the
 Engh & Huber table from the full `standard_geometry.cif` when it can find it
@@ -198,7 +202,8 @@ Each check also runs on its own, for example
 `StructureHealth.RamachandranAssessment().Run(mol)`, and takes an options
 struct where it has settings (`BondLengthOptions`, `BondAngleOptions`,
 `MissingAtomOptions`, `ChainBreakOptions`, `CbetaDeviationOptions`,
-`BuriedUnsatisfiedHBondOptions`). A `MolHealth.AssessmentSuite` built in Python
+`BuriedUnsatisfiedHBondOptions`, `MetalCoordinationOptions`,
+`MetalLigandResidueOptions`). A `MolHealth.AssessmentSuite` built in Python
 can hold StructureHealth checks next to MolHealth's:
 
 ```python
@@ -210,7 +215,7 @@ suite = MolHealth.AssessmentSuite(
 
 `make_protein_geometry_suite()` runs `bond_lengths`, `bond_angles`, `clashes`,
 `valence` and `ramachandran`. `make_protein_health_suite()` runs that suite and
-then seven checks:
+then nine checks:
 
 - `missing_atoms`: heavy atoms missing from standard amino-acid residues, from
   the atom names of the generated Engh & Huber tables.
@@ -233,6 +238,13 @@ then seven checks:
   even under their relaxed criteria is a warning; one with only a relaxed bond
   is listed as information. Waters in the file count as partners, so a
   structure deposited without waters reports more atoms.
+- `metal_coordination`: names each metal site's motif and reports a
+  coordination number outside the motif's range or the metal's usual range, an
+  irregular or unexpected polyhedron, and metal-ligand distances far from
+  MetalCoord's (see [Metal sites](#metal-sites)).
+- `metal_ligand_residues`: amino-acid donors of a metal site that cannot
+  coordinate as modeled (disulfide-bonded, covalently modified, protonated, or
+  an implausible donor atom), plus donor-side geometry listed as information.
 
 Missing atoms and chain breaks are warnings by default, for screening a
 structure before docking or simulation.
@@ -250,6 +262,39 @@ on protein results; vallis-chem's README describes them. Protein findings add
 `missing_atom_names` on `missing_atoms` findings, the ideal CB position as the
 point `ideal_cb` on `cbeta_deviation` findings, and the nearest candidate
 partner (role `AtomRole_PARTNER`) on `buried_unsatisfied_hbonds` findings.
+
+### Metal sites
+
+Sites are single-atom Na, K, Mg, Ca, Mn, Fe, Co, Ni, Cu and Zn residues and the
+iron of heme (HEM, HEC, HEA, HEB) and iron-sulfur (SF4, FES, F3S) groups, one
+per conformer view. Ligands come from MetalCoord 0.2.7's ligand finder.
+A scoped metal in any other multi-atom group, such as a small-molecule complex
+read from an SDF file, is counted in `n_skipped_cofactor` and not assessed, so
+such a complex on its own is NOT_APPLICABLE.
+
+`metal_coordination` gives each site an information finding naming its motif
+(for example `Zn structural Cys4`, `EF-hand Ca` or `type 1 (blue) Cu`), its
+coordination number and its best-fitting ideal polyhedron. A coordination
+number outside the motif's range, or outside the range of the metal's COD
+sites when no motif matches, is a warning. So is a best Procrustes distance
+above 0.3 (an irregular polyhedron), and so is a metal-ligand distance more than
+4 standard deviations from the nearest MetalCoord distance mode. Standard
+deviations below 0.05 angstroms are raised to 0.05, since some modes are
+narrower than 0.01. A well-fitting polyhedron that neither the motif nor, when
+no motif matches, the metal's usual polyhedra include is information. Carbon
+ligands, which MetalCoord's finder keeps beside a bidentate carboxylate, are
+not counted; neither is the far second oxygen of a carboxylate that binds
+through one oxygen. The axial Met of a type 1 Cu site is not
+distance-checked, since its long bond is real. Heme and iron-sulfur sites get
+no coordination-number or polyhedron findings, and their porphyrin-N and
+cluster-S distances are not checked, since that geometry is the cofactor's.
+
+`metal_ligand_residues` reports a Cys SG that is also in a disulfide and a
+donor with a bond its residue's topology does not explain as errors, and a
+hydrogen on a His ring N, Cys SG or carboxylate O, or an implausible donor such
+as a Lys NZ, as warnings. It also measures the His ring plane and axis, the Cys
+CB-SG-metal angle, the carboxylate plane and the Met CG-SD-metal and
+CE-SD-metal angles; these findings are information by default.
 
 ## Command line
 
@@ -315,6 +360,29 @@ with `freesasa==2.2.1` and the FreeSASA 2.2.1 source unpacked:
 ```bash
 python scripts/generate_freesasa_reference.py --protor-source freesasa-2.2.1/lib/src/classifier_protor.c
 ```
+
+`src/StructureHealth/data/metalcoord_reference.cpp` (ideal polyhedra,
+metal-ligand distance modes, each metal's usual polyhedra and coordination
+numbers, and covalent radii) is generated from the data of MetalCoord 0.2.7,
+distributed with CCP4 9, and gemmi's covalent radii; it is MPL-2.0 (see
+[License](#license)). `tests/data/metalcoord_reference.tsv` holds
+MetalCoord's own ligands, coordination numbers and best polyhedra for the
+metal sites of the test structures, which the C++ tests compare with. Both are
+regenerated with CCP4's Python, which provides MetalCoord and gemmi:
+
+```bash
+~/Applications/ccp4-9/bin/ccp4-python -I scripts/generate_metal_coordination.py \
+    <metalCoord data dir> src/StructureHealth/data/metalcoord_reference.cpp
+~/Applications/ccp4-9/bin/ccp4-python -I scripts/generate_metalcoord_fixtures.py \
+    tests/data tests/data/metalcoord_reference.tsv
+```
+
+The data directory is the `data` directory of the installed `metalCoord`
+package. `tests/python/StructureHealth/test_generate_metal_coordination.py` and
+`test_generate_metalcoord_fixtures.py` regenerate both and require a
+byte-for-byte match; they find CCP4's Python at
+`~/Applications/ccp4-9/bin/ccp4-python` or at the path in
+`VALLIS_STRUCTUREHEALTH_CCP4_PYTHON`, and are skipped when neither exists.
 
 ## Demo
 

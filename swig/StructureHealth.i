@@ -75,6 +75,8 @@ using namespace Vallis::StructureHealth;
 %shared_ptr(Vallis::StructureHealth::CaChiralityAssessment)
 %shared_ptr(Vallis::StructureHealth::CbetaDeviationAssessment)
 %shared_ptr(Vallis::StructureHealth::BuriedUnsatisfiedHBondAssessment)
+%shared_ptr(Vallis::StructureHealth::MetalCoordinationAssessment)
+%shared_ptr(Vallis::StructureHealth::MetalLigandResidueAssessment)
 
 // MolHealth.i ignores Assessment::Assess, and the ignore reaches each
 // override. With Assessment under %import, SWIG then takes the ignored
@@ -90,6 +92,8 @@ using namespace Vallis::StructureHealth;
 %feature("notabstract") Vallis::StructureHealth::CaChiralityAssessment;
 %feature("notabstract") Vallis::StructureHealth::CbetaDeviationAssessment;
 %feature("notabstract") Vallis::StructureHealth::BuriedUnsatisfiedHBondAssessment;
+%feature("notabstract") Vallis::StructureHealth::MetalCoordinationAssessment;
+%feature("notabstract") Vallis::StructureHealth::MetalLigandResidueAssessment;
 
 // Return options by copy: a reference into a temporary assessment would
 // dangle once Python collects it.
@@ -104,6 +108,8 @@ STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::MissingAtomOptions)
 STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::ChainBreakOptions)
 STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::CbetaDeviationOptions)
 STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::BuriedUnsatisfiedHBondOptions)
+STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::MetalCoordinationOptions)
+STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::MetalLigandResidueOptions)
 
 %include "vallis/bio/StructureHealth/assessments/bond_lengths.h"
 %include "vallis/bio/StructureHealth/assessments/bond_angles.h"
@@ -114,4 +120,6 @@ STRUCTUREHEALTH_RETURN_COPY(Vallis::StructureHealth::BuriedUnsatisfiedHBondOptio
 %include "vallis/bio/StructureHealth/assessments/ca_chirality.h"
 %include "vallis/bio/StructureHealth/assessments/cbeta_deviation.h"
 %include "vallis/bio/StructureHealth/assessments/buried_unsatisfied_hbonds.h"
+%include "vallis/bio/StructureHealth/assessments/metal_coordination.h"
+%include "vallis/bio/StructureHealth/assessments/metal_ligand_residues.h"
 %include "vallis/bio/StructureHealth/suites.h"

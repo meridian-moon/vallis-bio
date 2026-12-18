@@ -4,6 +4,7 @@
 #include "vallis/bio/StructureHealth/StructureHealth.h"
 #include "vallis/chem/MolHealth/MolHealth.h"
 
+#include <algorithm>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -275,8 +276,12 @@ TEST(AnnotateMolecule, MismatchThrowsAndLeavesTheMoleculeUnchanged) {
     for (const auto& [field, edit] : edits) {
         SCOPED_TRACE(field);
         AssessmentResult changed = result;
-        AssessmentResult& buried = changed.children.back();
-        ASSERT_EQ(buried.assessment, "buried_unsatisfied_hbonds");
+        const auto found = std::find_if(changed.children.begin(), changed.children.end(),
+                                        [](const AssessmentResult& child) {
+                                            return child.assessment == "buried_unsatisfied_hbonds";
+                                        });
+        ASSERT_NE(found, changed.children.end());
+        AssessmentResult& buried = *found;
         AtomRef& partner = buried.findings.back().atoms.at(1);
         ASSERT_EQ(partner.role, AtomRole::PARTNER);
         edit(partner);

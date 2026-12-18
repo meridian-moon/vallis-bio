@@ -14,6 +14,12 @@ vallis-chem, two units in the last place from the baseline) and between
 compilers and platforms (the Linux and Windows CI wheels give up to 136 units
 on the complex), so floats are compared to within a fixed number of units in
 the last place; everything else is exact.
+
+The ``metal_coordination`` and ``metal_ligand_residues`` nodes are removed from
+each report before the comparison: oehealth 0.4.0 never produced them, and the
+baseline must stay oehealth's output (decision record
+``2026-12-17-golden-tests-drop-checks-oehealth-never-had.md``).
+:data:`DEFAULT_LEAVES` still lists them, so the full leaf order stays pinned.
 """
 
 import csv
@@ -39,7 +45,8 @@ pytestmark = pytest.mark.skipif(
     reason=f"no vallis-chem checkout at {CHEM_CHECKOUT}; set VALLIS_CHEM_CHECKOUT",
 )
 
-# Leaf assessments of oehealth's default root, depth first.
+# Leaf assessments of structure_doctor's default root, depth first: oehealth's,
+# plus the checks in NEW_CHECKS.
 DEFAULT_LEAVES = [
     "bond_lengths",
     "bond_angles",
@@ -53,9 +60,15 @@ DEFAULT_LEAVES = [
     "ca_chirality",
     "cbeta_deviation",
     "buried_unsatisfied_hbonds",
+    "metal_coordination",
+    "metal_ligand_residues",
     "ligand_bond_lengths",
     "ligand_planarity",
 ]
+
+# Checks added to the default suites after oehealth 0.4.0; their nodes are
+# removed from a report before it is compared with the baseline.
+NEW_CHECKS = frozenset({"metal_coordination", "metal_ligand_residues"})
 
 # Largest difference, in units in the last place, accepted between a float in a
 # report and the baseline's. Builds differ by up to 136 units; 256
@@ -192,8 +205,25 @@ def check_json(path):
     return json.loads(result.stdout), name
 
 
+def without_new_checks(node: dict) -> dict:
+    """Return a copy of a result node without the children named in :data:`NEW_CHECKS`.
+
+    :param node: A parsed assessment result with a ``children`` list.
+    :returns: The copy, with those children removed at any depth.
+    """
+    copy = dict(node)
+    copy["children"] = [
+        without_new_checks(child)
+        for child in node["children"]
+        if child["assessment"] not in NEW_CHECKS
+    ]
+    return copy
+
+
 def assert_matches_golden(path):
     document, name = check_json(path)
+    for record in document["molecules"]:
+        record["result"] = without_new_checks(record["result"])
     found = differences(document, normalized_golden(name))
     assert not found, "\n".join(found[:50])
 

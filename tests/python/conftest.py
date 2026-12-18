@@ -21,6 +21,17 @@ def crambin():
 
 
 @pytest.fixture
+def myoglobin():
+    """Read PDB entry 1A6M (sperm whale myoglobin with its heme)."""
+    from openeye import oechem
+
+    mol = oechem.OEGraphMol()
+    stream = oechem.oemolistream(str(DATA_DIR / "1A6M.pdb"))
+    assert oechem.OEReadMolecule(stream, mol)
+    return mol
+
+
+@pytest.fixture
 def ethanol_2d():
     """Create ethanol from SMILES, which has atoms but no 3D coordinates."""
     from openeye import oechem

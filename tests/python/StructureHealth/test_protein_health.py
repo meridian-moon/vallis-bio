@@ -30,6 +30,8 @@ SUITE_CHILDREN = [
     "ca_chirality",
     "cbeta_deviation",
     "buried_unsatisfied_hbonds",
+    "metal_coordination",
+    "metal_ligand_residues",
 ]
 
 CRAMBIN_PDB = Path(__file__).resolve().parents[2] / "data" / "1crn.pdb"
@@ -175,8 +177,30 @@ class TestBuriedUnsatisfiedHBonds:
             StructureHealth.BuriedUnsatisfiedHBondAssessment(options)
 
 
+class TestMetalChecks:
+    """The two metal checks run from Python and keep their options by value."""
+
+    def test_metal_checks_on_myoglobin(self, myoglobin):
+        result = StructureHealth.MetalCoordinationAssessment().Run(myoglobin)
+        assert result.assessment == "metal_coordination"
+        assert [f.code for f in result.findings].count("metal_site") == 1
+        residues = StructureHealth.MetalLigandResidueAssessment().Run(myoglobin)
+        assert residues.assessment == "metal_ligand_residues"
+        assert "metal_ligand_modified" not in [f.code for f in residues.findings]
+
+    def test_metal_options_round_trip_and_validate(self):
+        options = StructureHealth.MetalCoordinationOptions()
+        options.max_procrustes_distance = 0.25
+        assessment = StructureHealth.MetalCoordinationAssessment(options)
+        assert assessment.GetOptions().max_procrustes_distance == 0.25
+        bad = StructureHealth.MetalLigandResidueOptions()
+        bad.cys_min_angle = 130.0
+        with pytest.raises(ValueError):
+            StructureHealth.MetalLigandResidueAssessment(bad)
+
+
 class TestProteinHealthSuite:
-    """make_protein_health_suite nests protein_geometry and the seven checks."""
+    """make_protein_health_suite nests protein_geometry and the nine checks."""
 
     def test_children(self):
         suite = StructureHealth.make_protein_health_suite()
@@ -187,11 +211,13 @@ class TestProteinHealthSuite:
     def test_run_on_crambin(self, crambin, severity):
         result = StructureHealth.make_protein_health_suite(severity).Run(crambin)
         assert [child.assessment for child in result.children] == SUITE_CHILDREN
-        assert all(child.status == MolHealth.Status_PASS for child in result.children[1:-1])
-        assert result.children[-1].status == MolHealth.Status_WARN
+        assert all(child.status == MolHealth.Status_PASS for child in result.children[1:7])
+        assert result.children[7].status == MolHealth.Status_WARN
+        assert result.children[8].status == MolHealth.Status_NOT_APPLICABLE
+        assert result.children[9].status == MolHealth.Status_NOT_APPLICABLE
         assert result.status == result.children[0].status
         data = result.to_dict()
-        assert len(data["children"]) == 8
+        assert len(data["children"]) == 10
         assert len(data["children"][0]["children"]) == 5
 
     def test_info_severity_reaches_missing_atoms(self):

@@ -2,7 +2,7 @@
 
 The command is vallis-chem's :func:`~vallis.chem.MolHealth.cli.make_cli`
 over larger tables: every suite and assessment ``mol_doctor`` offers, plus the
-two protein suites and the nine protein checks. With no names, ``check`` runs
+two protein suites and the eleven protein checks. With no names, ``check`` runs
 ``protein_health`` then ``ligand_geometry``, as ``oehealth check`` did.
 ``from vallis.bio import StructureHealth`` never imports this package.
 """
@@ -46,6 +46,8 @@ ASSESSMENTS: dict[str, chem.Factory] = {
     "ca_chirality": lambda severity: StructureHealth.CaChiralityAssessment(),
     "cbeta_deviation": lambda severity: StructureHealth.CbetaDeviationAssessment(),
     "chain_breaks": _chain_breaks,
+    "metal_coordination": lambda severity: StructureHealth.MetalCoordinationAssessment(),
+    "metal_ligand_residues": lambda severity: StructureHealth.MetalLigandResidueAssessment(),
     "missing_atoms": _missing_atoms,
     "peptide_omega": lambda severity: StructureHealth.PeptideOmegaAssessment(),
     "ramachandran": lambda severity: StructureHealth.RamachandranAssessment(),

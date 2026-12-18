@@ -7,6 +7,8 @@
 #include "vallis/bio/StructureHealth/assessments/ca_chirality.h"
 #include "vallis/bio/StructureHealth/assessments/cbeta_deviation.h"
 #include "vallis/bio/StructureHealth/assessments/chain_breaks.h"
+#include "vallis/bio/StructureHealth/assessments/metal_coordination.h"
+#include "vallis/bio/StructureHealth/assessments/metal_ligand_residues.h"
 #include "vallis/bio/StructureHealth/assessments/missing_atoms.h"
 #include "vallis/bio/StructureHealth/assessments/peptide_omega.h"
 #include "vallis/bio/StructureHealth/assessments/ramachandran.h"
@@ -46,11 +48,13 @@ std::shared_ptr<AssessmentSuite> make_protein_health_suite(Severity completeness
         std::make_shared<CaChiralityAssessment>(),
         std::make_shared<CbetaDeviationAssessment>(),
         std::make_shared<BuriedUnsatisfiedHBondAssessment>(),
+        std::make_shared<MetalCoordinationAssessment>(),
+        std::make_shared<MetalLigandResidueAssessment>(),
     };
     return std::make_shared<AssessmentSuite>(
         "protein_health",
         "Protein structure health: protein_geometry plus completeness, atom integrity, "
-        "backbone checks, and buried polar atoms without hydrogen bonds.",
+        "backbone checks, buried polar atoms without hydrogen bonds, and metal coordination.",
         std::move(children));
 }
 

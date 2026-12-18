@@ -37,6 +37,8 @@ DEFAULT_LEAVES = [
     "ca_chirality",
     "cbeta_deviation",
     "buried_unsatisfied_hbonds",
+    "metal_coordination",
+    "metal_ligand_residues",
     "ligand_bond_lengths",
     "ligand_planarity",
 ]
@@ -120,7 +122,7 @@ class TestList:
         for name in [*SUITES, *ASSESSMENTS]:
             assert name in result.stdout
         assert set(SUITES) == {"protein_health", "protein_geometry", "ligand_geometry"}
-        assert len(ASSESSMENTS) == 14
+        assert len(ASSESSMENTS) == 16
 
 
 class TestEntryPoints:

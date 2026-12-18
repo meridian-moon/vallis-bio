@@ -35,12 +35,14 @@ def _(mo):
     | `CaChiralityAssessment` | CA atoms with inverted (D) chirality | Standard amino acids |
     | `CbetaDeviationAssessment` | CB atoms away from their ideal position | Standard amino acids |
     | `BuriedUnsatisfiedHBondAssessment` | Buried polar atoms with no hydrogen bond | Standard amino acids |
+    | `MetalCoordinationAssessment` | Metal-site motif, coordination number, polyhedron and distances against MetalCoord | Metal ions, heme and Fe-S groups |
+    | `MetalLigandResidueAssessment` | Metal-binding residues that cannot coordinate as modeled | Amino-acid donors of metal sites |
     | `LigandBondLengthAssessment` | Bond lengths against Allen et al. (1987) | Small molecules |
     | `LigandPlanarityAssessment` | Rings, double bonds, amide-like groups out of plane | Small molecules |
 
     Three built-in suites group them: `make_protein_geometry_suite()` (the
     first five), `make_protein_health_suite()` (protein geometry plus the
-    seven structure checks), and `make_ligand_geometry_suite()` (the two
+    nine structure checks), and `make_ligand_geometry_suite()` (the two
     ligand checks).
 
     Statuses rank `NOT_APPLICABLE < PASS < WARN < FAIL < ERROR`.
@@ -186,8 +188,8 @@ def _(mo):
 
     Read a structure with OEChem and run the built-in protein health suite.
     Its first child is the protein geometry suite (bond lengths, bond angles,
-    clashes, valence, Ramachandran); the other seven check completeness, atom
-    integrity, the backbone, and buried polar atoms. Crambin (PDB 1CRN, 46
+    clashes, valence, Ramachandran); the other nine check completeness, atom
+    integrity, the backbone, buried polar atoms, and metal sites. Crambin (PDB 1CRN, 46
     residues) ships with the tests.
     """)
     return
