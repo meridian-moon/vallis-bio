@@ -12,6 +12,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Vallis::StructureHealth::test {
@@ -200,6 +201,75 @@ void tilt_his94(OEChem::OEMolBase& mol, double target) {
     // asin(v . n) to asin(v . n) + theta.
     const double signed_angle = std::asin(dot(v, n)) * 180.0 / PI;
     rotate_ring(mol, 94, coords(mol, ne2), unit(cross(n, v)), target - signed_angle);
+}
+
+void set_altloc(OEChem::OEAtomBase* atom, char code) {
+    OEChem::OEResidue residue = OEChem::OEAtomGetResidue(atom);
+    residue.SetAlternateLocation(code);
+    OEChem::OEAtomSetResidue(atom, residue);
+}
+
+void set_chain(OEChem::OEAtomBase* atom, const std::string& chain) {
+    OEChem::OEResidue residue = OEChem::OEAtomGetResidue(atom);
+    residue.SetChainID(chain[0]);
+    residue.SetExtChainID(chain.c_str());
+    OEChem::OEAtomSetResidue(atom, residue);
+}
+
+// Positions of a peptide C(i-1) and of CA(i) around a backbone N at (2, 0, 0).
+const Vec PEPTIDE_C{2.0 + 1.33 * 0.5, 1.33 * 0.8660254037844386, 0};
+const Vec BACKBONE_CA{2.0 + 1.46 * 0.5, -1.46 * 0.8660254037844386, 0};
+
+// A GLY backbone N at (2, 0, 0), with its CA, bonded to carbon.
+OEChem::OEAtomBase* add_backbone_n(OEChem::OEMolBase& mol, int number, OEChem::OEAtomBase* carbon) {
+    OEChem::OEAtomBase* n = add(mol, OEChem::OEElemNo::N, "N", "GLY", number, {2.0, 0, 0});
+    OEChem::OEAtomBase* ca = add(mol, OEChem::OEElemNo::C, "CA", "GLY", number, BACKBONE_CA);
+    mol.NewBond(carbon, n, 1);
+    mol.NewBond(n, ca, 1);
+    return n;
+}
+
+// The degrees conformer A's ring carbons are turned in the ring plane about
+// NE2 in build_zinc_his_conformers.
+constexpr double HIS_A_TURN = 6.0;
+
+// A Zn at the origin bound to His 10 NE2 2.1 A along +x, with the ring in
+// the xy plane and the zinc on NE2's outward bisector. ND1 and NE2 are
+// blank; CG, CD2 and CE1 each have an A and a B copy. B is the ideal ring
+// (both Zn-NE2-C angles 126 deg). In A those three atoms are turned
+// HIS_A_TURN degrees about NE2 in the plane, so the two angles differ by
+// 2 * HIS_A_TURN. Every ring carbon stays beyond the zinc's candidate
+// cutoff, so the site has the blank view. Atoms are added in the given
+// order of (name, code) pairs.
+OEChem::OEAtomBase* build_zinc_his_conformers(
+    OEChem::OEMolBase& mol, const std::vector<std::pair<std::string, char>>& order) {
+    add_zinc(mol);
+    const Vec ne2{2.1, 0, 0};
+    const double radius = 1.36 / (2.0 * std::sin(radians(36.0)));
+    const Vec center{ne2[0] + radius, 0, 0};
+    const auto vertex = [&](double angle) {
+        return plus(center,
+                    {radius * std::cos(radians(angle)), radius * std::sin(radians(angle)), 0});
+    };
+    const auto position = [&](const std::string& name, char code) {
+        const double angle = name == "CE1"   ? 108.0
+                             : name == "ND1" ? 36.0
+                             : name == "CG"  ? -36.0
+                             : name == "CD2" ? -108.0
+                                             : 180.0;
+        const Vec ideal = vertex(angle);
+        return code == 'A' ? rotated(ideal, ne2, {0, 0, 1}, HIS_A_TURN) : ideal;
+    };
+    OEChem::OEAtomBase* donor = nullptr;
+    for (const auto& [name, code] : order) {
+        const unsigned int element = name[0] == 'N' ? OEChem::OEElemNo::N : OEChem::OEElemNo::C;
+        OEChem::OEAtomBase* atom = add(mol, element, name, "HIS", 10, position(name, code));
+        set_altloc(atom, code);
+        if (name == "NE2") {
+            donor = atom;
+        }
+    }
+    return donor;
 }
 
 } // namespace
@@ -459,6 +529,35 @@ TEST(MetalLigandResidueAssessment, PeptideBondIsNotAModification) {
     }
 }
 
+TEST(MetalLigandResidueAssessment, PeptideExemptionNeedsTheChainPredecessor) {
+    {
+        // GLY 1 C bonded to GLY 3 N: GLY 2 lies between them.
+        OEChem::OEGraphMol mol;
+        add(mol, OEChem::OEElemNo::Cu, "CU", "CU", 301, {0, 0, 0});
+        OEChem::OEAtomBase* c = add(mol, OEChem::OEElemNo::C, "C", "GLY", 1, PEPTIDE_C);
+        add(mol, OEChem::OEElemNo::C, "CA", "GLY", 2, {20, 0, 0});
+        const OEChem::OEAtomBase* n = add_backbone_n(mol, 3, c);
+        const AssessmentResult result = run(mol);
+        EXPECT_EQ(metric(result, "n_donors"), 1.0);
+        EXPECT_EQ(only_finding(result, "metal_ligand_modified", n).message,
+                  "A GLY 3 N coordinates A CU 301 CU but is bonded to A GLY 1 C");
+    }
+    {
+        // B GLY 1 C bonded to A GLY 2 N. B GLY 1 directly precedes A GLY 2
+        // in residue order, but in another chain.
+        OEChem::OEGraphMol mol;
+        add(mol, OEChem::OEElemNo::Cu, "CU", "CU", 301, {0, 0, 0});
+        add(mol, OEChem::OEElemNo::C, "CA", "GLY", 1, {20, 0, 0});
+        OEChem::OEAtomBase* c = add(mol, OEChem::OEElemNo::C, "C", "GLY", 1, PEPTIDE_C);
+        set_chain(c, "B");
+        const OEChem::OEAtomBase* n = add_backbone_n(mol, 2, c);
+        const AssessmentResult result = run(mol);
+        EXPECT_EQ(metric(result, "n_donors"), 1.0);
+        EXPECT_EQ(only_finding(result, "metal_ligand_modified", n).message,
+                  "A GLY 2 N coordinates A CU 301 CU but is bonded to B GLY 1 C");
+    }
+}
+
 TEST(MetalLigandResidueAssessment, Protonated) {
     {
         // 3KS3 has no hydrogens; the one added makes the file have some.
@@ -513,6 +612,37 @@ TEST(MetalLigandResidueAssessment, HydroxylNotChecked) {
     EXPECT_EQ(metric(result, "n_donors"), 2.0);
     EXPECT_EQ(count_code(result, "metal_ligand_protonated"), 0U);
     EXPECT_EQ(count_code(result, "metal_ligand_modified"), 0U);
+}
+
+TEST(MetalLigandResidueAssessment, StateChecksKeepConformersApart) {
+    // The donor SG is conformer A, so the site has view A. A bonded
+    // neighbor in conformer B is never present with it.
+    for (const char code : {'B', 'A', ' '}) {
+        const std::size_t expected = code == 'B' ? 0U : 1U;
+        {
+            OEChem::OEGraphMol mol;
+            OEChem::OEAtomBase* sg = build_zinc_cys(mol, 110.0);
+            set_altloc(sg, 'A');
+            OEChem::OEAtomBase* other = add(mol, OEChem::OEElemNo::S, "SG", "CYS", 20,
+                                            plus(coords(mol, sg), scaled(unit({1, 0, 1}), 2.05)));
+            set_altloc(other, code);
+            mol.NewBond(sg, other, 1);
+            const AssessmentResult result = run(mol);
+            EXPECT_EQ(metric(result, "n_donors"), 1.0) << code;
+            EXPECT_EQ(count_code(result, "metal_ligand_disulfide"), expected) << code;
+            EXPECT_EQ(count_code(result, "metal_ligand_modified"), 0U) << code;
+        }
+        {
+            OEChem::OEGraphMol mol;
+            OEChem::OEAtomBase* sg = build_zinc_cys(mol, 110.0);
+            set_altloc(sg, 'A');
+            OEChem::OEAtomBase* hydrogen = add_hydrogen(mol, sg, find_named(mol, 301, "ZN"), "HG");
+            set_altloc(hydrogen, code);
+            const AssessmentResult result = run(mol);
+            EXPECT_EQ(metric(result, "n_donors"), 1.0) << code;
+            EXPECT_EQ(count_code(result, "metal_ligand_protonated"), expected) << code;
+        }
+    }
 }
 
 TEST(MetalLigandResidueAssessment, Implausible) {
@@ -718,6 +848,37 @@ TEST(MetalLigandResidueAssessment, MissingRingAtomSkipsHisMeasurements) {
     EXPECT_EQ(count_code(result, "metal_ligand_his_out_of_plane"), 2U);
     EXPECT_EQ(count_code(result, "metal_ligand_his_off_axis"), 2U);
     EXPECT_EQ(metric(result, "n_donors"), 3.0);
+}
+
+TEST(MetalLigandResidueAssessment, GeometryFollowsOneConformer) {
+    // Between A's 2 * HIS_A_TURN and the mixed copies' HIS_A_TURN, so only
+    // conformer A alone gives an off-axis finding.
+    MetalLigandResidueOptions options;
+    options.his_max_angle_difference = 1.5 * HIS_A_TURN;
+    // B comes before A for CG and CE1, and after it for CD2; the second
+    // order reverses the first.
+    std::vector<std::pair<std::string, char>> order{{"ND1", ' '}, {"CG", 'B'},  {"CG", 'A'},
+                                                    {"CD2", 'A'}, {"CD2", 'B'}, {"CE1", 'B'},
+                                                    {"CE1", 'A'}, {"NE2", ' '}};
+    std::vector<double> observed;
+    for (int pass = 0; pass < 2; ++pass) {
+        OEChem::OEGraphMol mol;
+        const OEChem::OEAtomBase* ne2 = build_zinc_his_conformers(mol, order);
+        const AssessmentResult result = run(mol, options);
+        EXPECT_EQ(metric(result, "n_donors"), 1.0) << pass;
+        EXPECT_EQ(metric(result, "n_geometry_skipped"), 0.0) << pass;
+        EXPECT_EQ(count_code(result, "metal_ligand_his_out_of_plane"), 0U) << pass;
+        const Finding finding = only_finding(result, "metal_ligand_his_off_axis", ne2);
+        EXPECT_NEAR(finding.observed, 2.0 * HIS_A_TURN, 1e-3) << pass;
+        for (const AtomRef& ref : finding.atoms) {
+            if (ref.role == AtomRole::CONTEXT) {
+                EXPECT_EQ(ref.alt_loc, "A") << pass << " " << ref.atom_name;
+            }
+        }
+        observed.push_back(finding.observed);
+        std::reverse(order.begin(), order.end());
+    }
+    EXPECT_DOUBLE_EQ(observed[0], observed[1]);
 }
 
 TEST(MetalLigandResidueAssessment, GeometryLimitsAreExclusive) {

@@ -120,10 +120,13 @@ bool same_residue(const OEChem::OEAtomBase* a, const OEChem::OEAtomBase* b) {
 /// \brief Whether a donor's bond to a heavy atom is part of its residue's topology.
 ///
 /// The Engh & Huber rows of the residue are used whatever their variant, so
-/// the HIS tautomers share one list. A backbone N's bond to the C of another
-/// standard residue is its peptide bond.
+/// the HIS tautomers share one list. A backbone N's bond to the C of its
+/// residue's predecessor (the residue just before it in context order, in
+/// the same chain, and standard) is its peptide bond. Residue numbers are not
+/// compared, since insertion codes make them unreliable.
 bool topology_explains(const OEChem::OEAtomBase* donor, const OEChem::OEAtomBase* neighbor,
-                       const std::string& residue_name) {
+                       const std::string& residue_name, const ResidueInfo* predecessor,
+                       const ResidueInfo* neighbor_residue) {
     const std::string donor_name = trimmed_atom_name(donor);
     const std::string neighbor_name = trimmed_atom_name(neighbor);
     if (same_residue(donor, neighbor)) {
@@ -136,8 +139,8 @@ bool topology_explains(const OEChem::OEAtomBase* donor, const OEChem::OEAtomBase
         }
         return false;
     }
-    return donor_name == "N" && neighbor_name == "C" &&
-           is_standard_amino_acid(trim(OEChem::OEAtomGetResidue(neighbor).GetName()));
+    return donor_name == "N" && neighbor_name == "C" && predecessor != nullptr &&
+           neighbor_residue == predecessor && predecessor->is_standard_amino_acid;
 }
 
 /// \brief One donor at one site, with what every finding about it repeats.
@@ -236,33 +239,54 @@ public:
     }
 
 private:
-    /// \brief The named atom of the donor's residue seen by the site's view.
+    /// \brief The one alternate-location code a measurement's atoms come from.
     ///
-    /// The first atom of that name whose alternate location is compatible
-    /// with both the view and the donor; null when there is none or its
-    /// coordinates are not finite.
-    const OEChem::OEAtomBase* ViewAtom(const Donor& donor, const std::string& name) const {
+    /// Conformers never mix, so a measurement resolves a single code: the
+    /// site's view, else the donor's code, else the lowest code among the
+    /// named atoms of the residue (blank when none has one). In a blank view
+    /// with a blank donor, the lowest code is a deterministic choice that
+    /// does not depend on atom order.
+    char MeasurementCode(const Donor& donor, const std::vector<std::string>& names) const {
+        if (!is_blank_altloc(donor.site->view)) {
+            return donor.site->view;
+        }
         const char donor_code = alternate_location(donor.ligand->atom);
+        if (!is_blank_altloc(donor_code)) {
+            return donor_code;
+        }
+        char lowest = ' ';
         for (const OEChem::OEAtomBase* atom : donor.residue->atoms) {
             const char code = alternate_location(atom);
-            if (trimmed_atom_name(atom) == name && altlocs_compatible(donor.site->view, code) &&
-                altlocs_compatible(donor_code, code)) {
-                return is_finite(geometry::coordinates(mol_, atom)) ? atom : nullptr;
+            if (!is_blank_altloc(code) && (is_blank_altloc(lowest) || code < lowest) &&
+                std::find(names.begin(), names.end(), trimmed_atom_name(atom)) != names.end()) {
+                lowest = code;
             }
         }
-        return nullptr;
+        return lowest;
     }
 
-    /// \brief The view atoms with the given names; empty when any is unavailable.
+    /// \brief The named atoms of the donor's residue in the measurement's conformer.
+    ///
+    /// Each is the first atom of its name that is blank or has exactly the
+    /// code from MeasurementCode. Empty when any is missing or has
+    /// non-finite coordinates.
     std::vector<const OEChem::OEAtomBase*> ViewAtoms(const Donor& donor,
                                                      const std::vector<std::string>& names) const {
+        const char measurement_code = MeasurementCode(donor, names);
         std::vector<const OEChem::OEAtomBase*> atoms;
         for (const std::string& name : names) {
-            const OEChem::OEAtomBase* atom = ViewAtom(donor, name);
-            if (atom == nullptr) {
+            const auto found =
+                std::find_if(donor.residue->atoms.begin(), donor.residue->atoms.end(),
+                             [&name, measurement_code](const OEChem::OEAtomBase* atom) {
+                                 const char code = alternate_location(atom);
+                                 return trimmed_atom_name(atom) == name &&
+                                        (is_blank_altloc(code) || code == measurement_code);
+                             });
+            if (found == donor.residue->atoms.end() ||
+                !is_finite(geometry::coordinates(mol_, *found))) {
                 return {};
             }
-            atoms.push_back(atom);
+            atoms.push_back(*found);
         }
         return atoms;
     }
@@ -352,7 +376,8 @@ private:
     // An angle carbon-donor-metal judged against [min, max].
     void Range(const Donor& donor, const char* carbon_name, const std::string& measurement,
                double min, double max, const std::string& code, Severity severity) {
-        const OEChem::OEAtomBase* carbon = ViewAtom(donor, carbon_name);
+        const std::vector<const OEChem::OEAtomBase*> carbons = ViewAtoms(donor, {carbon_name});
+        const OEChem::OEAtomBase* carbon = carbons.empty() ? nullptr : carbons[0];
         if (carbon == nullptr ||
             !geometry::angle_defined(geometry::coordinates(mol_, carbon),
                                      geometry::coordinates(mol_, donor.ligand->atom),
@@ -445,12 +470,21 @@ AssessmentResult MetalLigandResidueAssessment::Assess(const StructureContext& ct
     const OEChem::OEMolBase& mol = ctx.GetMolecule();
     const metal::SiteSearch search = metal::find_sites(mol, options_.ligand_distance_threshold);
 
+    const std::vector<ResidueInfo>& all_residues = ctx.GetResidues();
     std::vector<const ResidueInfo*> residue_of(mol.GetMaxAtomIdx(), nullptr);
-    for (const ResidueInfo& residue : ctx.GetResidues()) {
+    for (const ResidueInfo& residue : all_residues) {
         for (const OEChem::OEAtomBase* atom : residue.atoms) {
             residue_of[atom->GetIdx()] = &residue;
         }
     }
+    // The residue just before one in context order, when in the same chain.
+    const auto predecessor_of = [&all_residues](const ResidueInfo* residue) -> const ResidueInfo* {
+        const auto index = static_cast<std::size_t>(residue - all_residues.data());
+        if (index == 0 || all_residues[index - 1].chain_id != residue->chain_id) {
+            return nullptr;
+        }
+        return &all_residues[index - 1];
+    };
 
     // The donors are the ligands metal_coordination counts, with its default
     // limits, so that both checks agree on which atoms coordinate.
@@ -476,12 +510,19 @@ AssessmentResult MetalLigandResidueAssessment::Assess(const StructureContext& ct
                               residue, atom_path({make_atom_ref(ligand.atom)}),
                               label,   denticity(ligand, counted)};
 
+            const ResidueInfo* predecessor = predecessor_of(residue);
+            const char donor_code = alternate_location(ligand.atom);
             std::vector<const OEChem::OEAtomBase*> disulfide_partners;
             std::vector<const OEChem::OEAtomBase*> unexplained;
             std::vector<const OEChem::OEAtomBase*> hydrogens;
             for (OESystem::OEIter<OEChem::OEBondBase> bond = ligand.atom->GetBonds(); bond;
                  ++bond) {
                 const OEChem::OEAtomBase* neighbor = bond->GetNbr(ligand.atom);
+                // A neighbor in another conformer is never present with the donor.
+                const char code = alternate_location(neighbor);
+                if (!altlocs_compatible(site.view, code) || !altlocs_compatible(donor_code, code)) {
+                    continue;
+                }
                 if (neighbor->IsHydrogen()) {
                     hydrogens.push_back(neighbor);
                 } else if (ligand.type == metal::DonorType::CYS_S &&
@@ -489,7 +530,8 @@ AssessmentResult MetalLigandResidueAssessment::Assess(const StructureContext& ct
                            trimmed_atom_name(neighbor) == "SG") {
                     disulfide_partners.push_back(neighbor);
                 } else if (!neighbor->IsMetal() &&
-                           !topology_explains(ligand.atom, neighbor, residue->name)) {
+                           !topology_explains(ligand.atom, neighbor, residue->name, predecessor,
+                                              residue_of[neighbor->GetIdx()])) {
                     unexplained.push_back(neighbor);
                 }
             }
