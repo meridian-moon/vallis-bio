@@ -40,6 +40,18 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(cmake_openeye)
 list(APPEND CMAKE_MODULE_PATH "${cmake_openeye_SOURCE_DIR}")
 
+# nlohmann/json is header-only. libvallis_bio links it for the annotation
+# module's JSON parsing, and the tests parse to_json output with it. It is the
+# version libvallis_chem keeps private, declared here, before
+# add_subdirectory(tests), so the library and the tests share one copy.
+FetchContent_Declare(
+    nlohmann_json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.11.3
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(nlohmann_json)
+
 if(VALLIS_BIO_BUILD_PYTHON)
     find_package(Python3 COMPONENTS Interpreter Development REQUIRED)
     # vallis-bio's modules %import vallis-chem's interfaces, so both
@@ -191,10 +203,12 @@ set_target_properties(vallis_bio PROPERTIES
 
 # The checks' private helpers (data/, geometry/, hbond/,
 # assessments/geometry_outliers.h) are included relative to
-# src/StructureHealth, as they were in oehealth's src/.
+# src/StructureHealth, as they were in oehealth's src/. The annotation
+# module's private headers are included relative to src/annotation.
 target_include_directories(vallis_bio
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/StructureHealth
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/annotation
 )
 
 target_include_directories(vallis_bio
@@ -210,6 +224,10 @@ target_link_libraries(vallis_bio
         VallisChem::vallis_chem
         OpenEye::OEChem
         OpenEye::OEBio
+    PRIVATE
+        # Included only by .cpp files. The BUILD_INTERFACE wrapper keeps the
+        # header-only json target out of the installed export set.
+        $<BUILD_INTERFACE:nlohmann_json::nlohmann_json>
 )
 
 # OpenEye pulls in windows.h, whose wingdi.h defines an ERROR macro that breaks
@@ -265,6 +283,7 @@ if(VALLIS_BIO_BUILD_PYTHON)
         FILES_MATCHING
         PATTERN "__pycache__" EXCLUDE
         PATTERN "_StructureHealth.py" EXCLUDE
+        PATTERN "_annotation.py" EXCLUDE
         PATTERN "_build_info.py" EXCLUDE
         PATTERN "*.py"
         PATTERN "py.typed"

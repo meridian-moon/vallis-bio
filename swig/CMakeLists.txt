@@ -17,10 +17,11 @@ if(SKBUILD)
     set(VALLIS_BIO_PYTHON_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/editable")
 endif()
 
-# StructureHealth.i %imports MolHealth.i, which %includes vallis-chem's
-# headers. cmake-openeye passes only SWIG_FLAGS to SWIG (target include
-# directories reach the C++ compiler, not SWIG), so both SDK directories are
-# named here. VallisChemConfig.cmake gives the same directories as
+# StructureHealth.i %imports MolHealth.i and annotation.i %imports
+# vallis-chem's annotation.i, which %include vallis-chem's headers.
+# cmake-openeye passes only SWIG_FLAGS to SWIG (target include directories
+# reach the C++ compiler, not SWIG), so both SDK directories are named here.
+# VallisChemConfig.cmake gives the same directories as
 # vallis.chem.get_swig_dir() and get_include(), without another interpreter
 # run.
 get_target_property(_VALLIS_CHEM_INCLUDE_DIR VallisChem::vallis_chem
@@ -67,6 +68,37 @@ set_target_properties(_StructureHealth_python PROPERTIES
     INSTALL_RPATH "${VALLIS_BIO_PACKAGE_RPATH}"
 )
 
+# annotation.i %imports vallis-chem's annotation.i, a file of the same name.
+# SWIG searches the directory of the file being processed before the -I
+# directories, so the %import would find vallis-bio's own annotation.i and
+# skip it as already read, leaving the module without vallis-chem's types and
+# its proxy without `import vallis.chem._annotation`. -I- turns that directory
+# search off; nothing in vallis-bio's swig/ is meant to be found by it.
+openeye_add_swig_module(
+    NAME _annotation
+    SWIG_FILE annotation.i
+    LINK_LIBS vallis_bio VallisChem::vallis_chem
+    PYTHON_OUTPUT_DIR ${VALLIS_BIO_PYTHON_OUTPUT_DIR}
+    STABLE_ABI ${VALLIS_BIO_USE_STABLE_ABI}
+    SWIG_FLAGS "-doxygen" "-interface" "_annotation_ext" "-I-"
+        "-I${VallisChem_SWIG_DIR}" "-I${_VALLIS_CHEM_INCLUDE_DIR}"
+        "-I${CMAKE_SOURCE_DIR}/include"
+    EXPECTED_LIB_VARS ${VALLIS_BIO_EXPECTED_LIB_VARS}
+    COMPILE_DEFS $<$<PLATFORM_ID:Windows>:NOGDI>
+)
+set_target_properties(_annotation_python PROPERTIES
+    OUTPUT_NAME _annotation_ext
+    INSTALL_RPATH "${VALLIS_BIO_PACKAGE_RPATH}"
+)
+
+# Every extension target copies libvallis_bio into the output directory after
+# it links, and the editable step below then adds an RPATH to that copy.
+# install_name_tool fails on an RPATH the file already has, so two targets
+# working on the copy at once in a parallel build could break each other.
+# Building the extensions one after another keeps each copy-then-add pair
+# together.
+add_dependencies(_annotation_python _StructureHealth_python)
+
 # Editable development: vallis.chem is not beside vallis/bio/ but in the
 # vallis-chem checkout, so the copies Python loads also search the absolute
 # vallis.chem.get_library_dir(). The build-tree binaries keep the wheel RPATH
@@ -74,10 +106,6 @@ set_target_properties(_StructureHealth_python PROPERTIES
 # directory to the extension copy.
 # Under SKBUILD the copies are build-tree scratch, so no editable RPATH.
 if(NOT SKBUILD)
-    set(_VALLIS_BIO_EDITABLE_COPIES
-        "${VALLIS_BIO_PYTHON_OUTPUT_DIR}/$<TARGET_FILE_NAME:_StructureHealth_python>"
-        "${VALLIS_BIO_PYTHON_OUTPUT_DIR}/$<TARGET_FILE_NAME:vallis_bio>"
-    )
     if(APPLE)
         find_program(INSTALL_NAME_TOOL install_name_tool)
         set(_VALLIS_BIO_RPATH_TOOL "${INSTALL_NAME_TOOL}")
@@ -91,39 +119,51 @@ if(NOT SKBUILD)
         message(STATUS "vallis-bio: no install_name_tool/patchelf; the editable "
             "copies in ${VALLIS_BIO_PYTHON_OUTPUT_DIR} will not find libvallis_chem")
     endif()
-    foreach(_copy IN LISTS _VALLIS_BIO_EDITABLE_COPIES)
-        if(APPLE AND _VALLIS_BIO_RPATH_TOOL)
-            # install_name_tool warns when it invalidates a full ad hoc signature,
-            # such as the one cmake-openeye's step puts on the extension (it stays
-            # quiet on a linker-signed file). Removing the signature first leaves
-            # nothing to invalidate, so the warning goes away; the file is then
-            # re-signed ad hoc, which arm64 requires before dyld loads it.
-            add_custom_command(TARGET _StructureHealth_python POST_BUILD
-                COMMAND codesign --remove-signature "${_copy}"
-                COMMAND ${_VALLIS_BIO_RPATH_TOOL} -add_rpath "${VALLIS_CHEM_LIBRARY_DIR}" "${_copy}"
-                COMMAND codesign -f -s - "${_copy}"
-                COMMENT "Adding the vallis-chem RPATH for editable development"
-                VERBATIM
-            )
-        elseif(UNIX AND _VALLIS_BIO_RPATH_TOOL)
-            add_custom_command(TARGET _StructureHealth_python POST_BUILD
-                COMMAND ${_VALLIS_BIO_RPATH_TOOL} --add-rpath "${VALLIS_CHEM_LIBRARY_DIR}" "${_copy}"
-                COMMENT "Adding the vallis-chem RPATH for editable development"
-                VERBATIM
-            )
-        endif()
+    # Each target's step covers its extension and the libvallis_bio copy it
+    # has just made.
+    foreach(_target IN ITEMS _StructureHealth_python _annotation_python)
+        foreach(_copy IN ITEMS
+                "${VALLIS_BIO_PYTHON_OUTPUT_DIR}/$<TARGET_FILE_NAME:${_target}>"
+                "${VALLIS_BIO_PYTHON_OUTPUT_DIR}/$<TARGET_FILE_NAME:vallis_bio>")
+            if(APPLE AND _VALLIS_BIO_RPATH_TOOL)
+                # install_name_tool warns when it invalidates a full ad hoc
+                # signature, such as the one cmake-openeye's step puts on the
+                # extension (it stays quiet on a linker-signed file). Removing
+                # the signature first leaves nothing to invalidate, so the
+                # warning goes away; the file is then re-signed ad hoc, which
+                # arm64 requires before dyld loads it.
+                add_custom_command(TARGET ${_target} POST_BUILD
+                    COMMAND codesign --remove-signature "${_copy}"
+                    COMMAND ${_VALLIS_BIO_RPATH_TOOL} -add_rpath "${VALLIS_CHEM_LIBRARY_DIR}" "${_copy}"
+                    COMMAND codesign -f -s - "${_copy}"
+                    COMMENT "Adding the vallis-chem RPATH for editable development"
+                    VERBATIM
+                )
+            elseif(UNIX AND _VALLIS_BIO_RPATH_TOOL)
+                add_custom_command(TARGET ${_target} POST_BUILD
+                    COMMAND ${_VALLIS_BIO_RPATH_TOOL} --add-rpath "${VALLIS_CHEM_LIBRARY_DIR}" "${_copy}"
+                    COMMENT "Adding the vallis-chem RPATH for editable development"
+                    VERBATIM
+                )
+            endif()
+        endforeach()
     endforeach()
 endif()
 
 # Wheel contents. The proxy is installed from the build tree under its final
 # name; the editable copies in python/vallis/bio are not used.
-install(TARGETS _StructureHealth_python
+install(TARGETS _StructureHealth_python _annotation_python
     LIBRARY DESTINATION vallis/bio COMPONENT python
     RUNTIME DESTINATION vallis/bio COMPONENT python
 )
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/__StructureHealth.py"
     DESTINATION vallis/bio
     RENAME "_StructureHealth.py"
+    COMPONENT python
+)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/__annotation.py"
+    DESTINATION vallis/bio
+    RENAME "_annotation.py"
     COMPONENT python
 )
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_build_info.py"

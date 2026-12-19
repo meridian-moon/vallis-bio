@@ -25,6 +25,7 @@ packages = [
     "vallis.bio",
     "vallis.bio.StructureHealth",
     "vallis.bio.StructureHealth.cli",
+    "vallis.bio.annotation",
 ]
 
 [tool.setuptools.package-data]

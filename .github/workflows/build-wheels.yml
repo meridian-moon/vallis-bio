@@ -9,7 +9,7 @@ env:
   OPENEYE_VERSION: ${{ vars.OPENEYE_VERSION }}
   # The one place this workflow names the vallis-chem release it builds and
   # tests against; it must equal the pin in pyproject.toml.
-  VALLIS_CHEM_VERSION: "0.1.0"
+  VALLIS_CHEM_VERSION: "0.3.0"
 
 jobs:
   build-linux:
@@ -518,7 +518,7 @@ jobs:
             --no-cache-dir
           pip install "vallis-chem==$VALLIS_CHEM_VERSION"
           pip install dist/vallis_bio-*.whl
-          python -c "import sys, vallis.bio, vallis.bio.StructureHealth; print('vallis.bio', vallis.bio.__version__, 'loaded under Python', sys.version)"
+          python -c "import sys, vallis.bio, vallis.bio.StructureHealth, vallis.bio.annotation; print('vallis.bio', vallis.bio.__version__, 'loaded under Python', sys.version)"
 
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v7

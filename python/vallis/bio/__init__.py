@@ -3,8 +3,8 @@
 The checks build on :mod:`vallis.chem`'s MolHealth framework and link the
 ``libvallis_chem`` that vallis-chem ships. Importing :mod:`vallis.chem` first
 prepares the OpenEye runtime and loads that one ``libvallis_chem`` image, so
-the ``_StructureHealth`` extension resolves to it rather than to a second
-copy.
+the ``_StructureHealth`` and ``_annotation`` extensions resolve to it rather
+than to a second copy.
 """
 
 import os
@@ -27,11 +27,12 @@ _CHEM_DLL_DIRECTORIES: list[Any] = []
 def _add_chem_dll_directory() -> None:
     """Put the directory holding ``vallis_chem.dll`` on the Windows search path.
 
-    The ``_StructureHealth_ext`` extension links ``vallis_chem.dll``, which ships
-    inside the ``vallis.chem`` package. Windows searches only the extension's own
-    directory and those registered with ``os.add_dll_directory``, so the chem
-    package directory must be registered before the extension loads. Other
-    platforms resolve the library through RPATH.
+    The ``_StructureHealth_ext`` and ``_annotation_ext`` extensions link
+    ``vallis_chem.dll``, which ships inside the ``vallis.chem`` package. Windows
+    searches only an extension's own directory and those registered with
+    ``os.add_dll_directory``, so the chem package directory must be registered
+    before the extensions load. Other platforms resolve the library through
+    RPATH.
 
     An ``OSError`` is swallowed: the extension import that follows reports a
     missing dependency far more usefully than an error naming only the directory.
@@ -48,4 +49,4 @@ def _add_chem_dll_directory() -> None:
 _add_chem_dll_directory()
 # Extension modules not built yet (or absent from this installation) are
 # skipped by prepare.
-_prepare(__name__, Path(__file__).parent, ["_StructureHealth_ext"])
+_prepare(__name__, Path(__file__).parent, ["_StructureHealth_ext", "_annotation_ext"])

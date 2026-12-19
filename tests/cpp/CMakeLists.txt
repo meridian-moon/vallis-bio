@@ -8,16 +8,10 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(googletest)
 
-# nlohmann/json is header-only. libvallis_chem keeps its copy private, so
-# the JSON round-trip test fetches the same version to parse to_json output.
-FetchContent_Declare(
-    nlohmann_json
-    GIT_REPOSITORY https://github.com/nlohmann/json.git
-    GIT_TAG v3.11.3
-    GIT_SHALLOW TRUE
-)
-FetchContent_MakeAvailable(nlohmann_json)
+# nlohmann_json::nlohmann_json, which the JSON tests use to parse to_json
+# output, comes from the top-level CMakeLists.txt.
 
 include(GoogleTest)
 
 add_subdirectory(StructureHealth)
+add_subdirectory(annotation)

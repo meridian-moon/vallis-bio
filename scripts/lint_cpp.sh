@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check StructureHealth's C++ with clang-format and clang-tidy; exit non-zero on
+# Check vallis-bio's C++ with clang-format and clang-tidy; exit non-zero on
 # any finding.
 #
 # Usage: bash scripts/lint_cpp.sh <build-dir>
@@ -21,7 +21,8 @@ build_dir=$(cd "$build_dir" && pwd)
 cd "$repo_root"
 
 # git ls-files keeps generated sources (SWIG wrappers, build outputs) out.
-lint_dirs=(include/vallis/bio src/StructureHealth tests/cpp/StructureHealth)
+lint_dirs=(include/vallis/bio src/StructureHealth src/annotation tests/cpp/StructureHealth
+    tests/cpp/annotation)
 format_files=()
 while IFS= read -r f; do format_files+=("$f"); done \
     < <(git ls-files -- "${lint_dirs[@]}" | grep -E '\.(h|hpp|cpp)$')
