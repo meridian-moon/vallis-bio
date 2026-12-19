@@ -1,10 +1,10 @@
 #include <gtest/gtest.h>
 
+#include "test_helpers.h"
 #include "vallis/bio/StructureHealth/assessments/chain_breaks.h"
+#include "vallis/bio/StructureHealth/assessments/missing_atoms.h"
 #include "vallis/chem/MolHealth/detail/common.h"
 #include "vallis/chem/MolHealth/detail/measure.h"
-#include "vallis/bio/StructureHealth/assessments/missing_atoms.h"
-#include "test_helpers.h"
 
 #include <array>
 #include <cmath>
