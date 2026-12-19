@@ -12,6 +12,7 @@
 #include <array>
 #include <cstddef>
 #include <fstream>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -164,6 +165,52 @@ bool is_partial(const chem::Annotation& annotation) {
     return annotation.HasProperty("partial") && annotation.GetProperty("partial").AsBool();
 }
 
+/// A UniProtKB feature of ``type`` from ``begin`` to ``end``, as entry JSON.
+nlohmann::json feature_json(const std::string& type, int begin, int end,
+                            const std::string& description) {
+    return {
+        {"type", type},
+        {"location",
+         {{"start", {{"value", begin}, {"modifier", "EXACT"}}},
+          {"end", {{"value", end}, {"modifier", "EXACT"}}}}},
+        {"description", description},
+    };
+}
+
+/// A synthetic canonical entry Q99999 that lists the isoform Q99999-2.
+UniProtEntry synthetic_canonical(const std::string& sequence, const nlohmann::json& features) {
+    const nlohmann::json document = {
+        {"primaryAccession", "Q99999"},
+        {"sequence", {{"value", sequence}}},
+        {"features", features},
+        {"comments",
+         {{{"commentType", "ALTERNATIVE PRODUCTS"},
+           {"isoforms",
+            {{{"isoformIds", {"Q99999-1"}}, {"isoformSequenceStatus", "Displayed"}},
+             {{"isoformIds", {"Q99999-2"}}, {"isoformSequenceStatus", "Described"}}}}}}},
+    };
+    return UniProtEntry::FromJson(document.dump());
+}
+
+/// The entry of the synthetic isoform Q99999-2.
+UniProtEntry synthetic_isoform(const std::string& sequence) {
+    const nlohmann::json document = {
+        {"primaryAccession", "Q99999-2"},
+        {"sequence", {{"value", sequence}}},
+    };
+    return UniProtEntry::FromJson(document.dump());
+}
+
+/// Annotate a molecule with no chains from a synthetic canonical entry and its isoform.
+///
+/// Features are converted whether or not a chain aligns, so the carry-over needs no structure.
+AnnotationResult annotate_synthetic(const UniProtEntry& canonical, const UniProtEntry& isoform) {
+    UniProtAnnotatorOptions options;
+    options.annotate_differences = false;
+    const OEChem::OEGraphMol mol;
+    return UniProtAnnotator(options).Annotate(mol, canonical, isoform);
+}
+
 } // namespace
 
 TEST(UniProtAnnotator, MproInsideThePolyprotein) {
@@ -306,6 +353,71 @@ TEST(UniProtAnnotator, ConnectionNeedsBothPartnersInTheIsoform) {
     EXPECT_EQ(crossing->reason, "not present in isoform");
     // A disulfide with both partners inside the isoform is kept.
     EXPECT_EQ(with_range(r.set, chem::KIND_CONNECTION, "UniProtKB:P00533-2", 31, 31).size(), 1U);
+}
+
+TEST(UniProtAnnotator, MalformedRangeIsCarriedOnlyWithinTheCanonical) {
+    // A hostile or malformed entry can give any int as a position. Only the part of a range
+    // inside the canonical sequence can map, so 1..INT_MAX keeps the isoform's 100 residues.
+    const std::string sequence = entry("P00720").GetSequence();
+    ASSERT_EQ(sequence.size(), 164U);
+    const UniProtEntry canonical = synthetic_canonical(
+        sequence, {feature_json("Domain", 1, std::numeric_limits<int>::max(), "Unbounded"),
+                   feature_json("Domain", 500, 600, "Past the end")});
+    const AnnotationResult r =
+        annotate_synthetic(canonical, synthetic_isoform(sequence.substr(0, 100)));
+
+    const std::vector<chem::Annotation> unbounded =
+        with_range(r.set, chem::KIND_REGION, "UniProtKB:Q99999-2", 1, 100);
+    ASSERT_EQ(unbounded.size(), 1U);
+    EXPECT_EQ(unbounded[0].GetLabel(), "Unbounded");
+    EXPECT_TRUE(is_partial(unbounded[0]));
+
+    const SkippedFeature* past_end = find_skipped_feature(r.report, "Domain 500-600");
+    ASSERT_NE(past_end, nullptr);
+    EXPECT_EQ(past_end->reason, "not present in isoform");
+}
+
+TEST(UniProtAnnotator, IsoformIndelsInsideAFeatureMarkItPartial) {
+    // The isoform lacks canonical 40..49 and has eight extra residues after canonical 110, so
+    // canonical 1..39 -> 1..39, 50..110 -> 40..100 and 111..164 -> 109..162.
+    const std::string sequence = entry("P00720").GetSequence();
+    ASSERT_EQ(sequence.size(), 164U);
+    const std::string isoform =
+        sequence.substr(0, 39) + sequence.substr(49, 61) + "WPHWPHWP" + sequence.substr(110);
+    const UniProtEntry canonical =
+        synthetic_canonical(sequence, {feature_json("Domain", 20, 70, "Across the deletion"),
+                                       feature_json("Domain", 90, 130, "Across the insertion"),
+                                       feature_json("Domain", 140, 160, "Without an indel"),
+                                       feature_json("Disulfide bond", 30, 60, "")});
+    const AnnotationResult r = annotate_synthetic(canonical, synthetic_isoform(isoform));
+    const std::string isoform_id = "UniProtKB:Q99999-2";
+
+    // Both ends map, but canonical 40..49 inside the domain has no isoform residue.
+    const std::vector<chem::Annotation> deletion =
+        with_range(r.set, chem::KIND_REGION, isoform_id, 20, 60);
+    ASSERT_EQ(deletion.size(), 1U);
+    EXPECT_TRUE(is_partial(deletion[0]));
+
+    // Both ends map, but the isoform residues between them include eight not in the canonical.
+    const std::vector<chem::Annotation> insertion =
+        with_range(r.set, chem::KIND_REGION, isoform_id, 80, 128);
+    ASSERT_EQ(insertion.size(), 1U);
+    EXPECT_TRUE(is_partial(insertion[0]));
+
+    const std::vector<chem::Annotation> whole =
+        with_range(r.set, chem::KIND_REGION, isoform_id, 138, 158);
+    ASSERT_EQ(whole.size(), 1U);
+    EXPECT_FALSE(is_partial(whole[0]));
+
+    // A disulfide is its two partners; the residues between them are not part of it.
+    const std::vector<chem::Annotation> first =
+        with_range(r.set, chem::KIND_CONNECTION, isoform_id, 30, 30);
+    const std::vector<chem::Annotation> second =
+        with_range(r.set, chem::KIND_CONNECTION, isoform_id, 50, 50);
+    ASSERT_EQ(first.size(), 1U);
+    ASSERT_EQ(second.size(), 1U);
+    EXPECT_EQ(first[0].GetId(), second[0].GetId());
+    EXPECT_FALSE(is_partial(first[0]));
 }
 
 TEST(UniProtAnnotator, UnlistedIsoformThrows) {

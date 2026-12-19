@@ -93,7 +93,8 @@ struct AnnotationResult {
 /// are carried from the canonical sequence to the isoform through a semi-global alignment of the
 /// isoform to the canonical, so canonical residues beyond the isoform's ends stay unmapped:
 /// a feature partly outside the isoform keeps its mapped part and gets the property
-/// ``partial = true``, and one with no mapped position is reported, not converted. With
+/// ``partial = true``, as does a range with an isoform deletion or insertion inside it, and
+/// one with no mapped position is reported, not converted. With
 /// ``annotate_differences``, each aligned chain's differences from the reference are annotated
 /// as well; a substitution takes the origin of a header SEQADV variant on the same residue, or
 /// ``species_difference`` when the chain's source organism is known and is not the entry's.

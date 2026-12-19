@@ -19,6 +19,7 @@
 #include <array>
 #include <charconv>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <set>
@@ -174,29 +175,43 @@ struct CarriedRange {
 
 /// Carry a feature to the isoform; false when no position of it maps.
 ///
-/// A feature whose begin and end both map keeps both. Otherwise a range is trimmed to its
-/// first and last mapped positions and marked partial; the two partners of a connection cannot
-/// be trimmed, so a connection with an unmapped partner does not map.
+/// The two partners of a connection keep both their positions and are never partial, as the
+/// residues between them are not part of it; a connection with an unmapped partner does not map.
+/// A range is carried to its first and last mapped positions, which are its own begin and end
+/// when both map, and is partial unless every one of its canonical positions maps to
+/// consecutive isoform positions: an isoform deletion or insertion inside it makes it partial.
+/// A reversed range is carried like a connection, for convert_feature to judge as it would
+/// without an isoform.
 bool carry_to_isoform(const UniProtFeature& feature, const std::vector<int>& positions,
                       CarriedRange& out) {
-    const auto mapped = [&](int position) {
-        return position >= 1 && static_cast<std::size_t>(position) < positions.size()
-                   ? positions[static_cast<std::size_t>(position)]
-                   : 0;
-    };
-    const int begin = mapped(feature.begin);
-    const int end = mapped(feature.end);
-    if (begin != 0 && end != 0) {
+    const std::size_t canonical_length = positions.size() - 1;
+    if (feature.type == DISULFIDE_BOND || feature.type == CROSS_LINK ||
+        feature.begin > feature.end) {
+        const auto mapped = [&](int position) {
+            return position >= 1 && static_cast<std::size_t>(position) <= canonical_length
+                       ? positions[static_cast<std::size_t>(position)]
+                       : 0;
+        };
+        const int begin = mapped(feature.begin);
+        const int end = mapped(feature.end);
+        if (begin == 0 || end == 0) {
+            return false;
+        }
         out = {begin, end, false};
         return true;
     }
-    if (feature.type == DISULFIDE_BOND || feature.type == CROSS_LINK) {
+    // Only positions inside the canonical can map, so the walk is bounded by its length
+    // whatever range an entry gives (a malformed one can reach INT_MAX).
+    if (feature.end < 1) {
         return false;
     }
+    const std::size_t from = static_cast<std::size_t>(std::max(feature.begin, 1));
+    const std::size_t to = std::min(static_cast<std::size_t>(feature.end), canonical_length);
     int first = 0;
     int last = 0;
-    for (int position = feature.begin; position <= feature.end; ++position) {
-        const int carried = mapped(position);
+    std::size_t mapped_count = 0;
+    for (std::size_t position = from; position <= to; ++position) {
+        const int carried = positions[position];
         if (carried == 0) {
             continue;
         }
@@ -204,11 +219,15 @@ bool carry_to_isoform(const UniProtFeature& feature, const std::vector<int>& pos
             first = carried;
         }
         last = carried;
+        ++mapped_count;
     }
     if (first == 0) {
         return false;
     }
-    out = {first, last, true};
+    const std::int64_t length = std::int64_t{feature.end} - feature.begin + 1;
+    const bool partial = static_cast<std::int64_t>(mapped_count) != length ||
+                         std::int64_t{last} - first + 1 != length;
+    out = {first, last, partial};
     return true;
 }
 
