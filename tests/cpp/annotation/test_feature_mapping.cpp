@@ -284,14 +284,18 @@ TEST(FeatureMapping, BindingSiteLigand) {
 
 TEST(FeatureMapping, MechanismComesFromTheDescription) {
     const std::vector<std::pair<std::string, std::string>> cases = {
+        // UniProtKB uses "Proton donor/acceptor" as a mechanism of its own, so it is matched
+        // before "Proton donor".
+        {"Proton donor/acceptor", "Proton donor/acceptor"},
+        {"Proton donor; for X", "Proton donor"},
+        {"Nucleophile/proton donor", "Nucleophile"},
         {"Nucleophile", "Nucleophile"},
         {"Nucleophile; for 3C-like proteinase activity", "Nucleophile"},
         {"Proton donor", "Proton donor"},
         {"Proton acceptor", "Proton acceptor"},
         {"Proton acceptor; for protease activity", "Proton acceptor"},
         {"Charge relay system", "Charge relay system"},
-        // "Proton donor" is a prefix of this one, but not a whole word of it.
-        {"Proton donor/acceptor", "Proton donor/acceptor"},
+        {"Charge relay system; for serine protease activity", "Charge relay system"},
         {"Schiff-base intermediate with substrate", "Schiff-base intermediate with substrate"},
     };
     for (const auto& [description, mechanism] : cases) {
@@ -302,6 +306,19 @@ TEST(FeatureMapping, MechanismComesFromTheDescription) {
         EXPECT_EQ(chem::SiteAnnotation::FromAnnotation(conversion.annotation).GetMechanism(),
                   mechanism);
     }
+}
+
+TEST(FeatureMapping, NucleophilePrefixGetsAReactiveAtom) {
+    const FeatureConversion conversion =
+        convert(make_feature("Active site", "Nucleophile/proton donor", 3, 3), REFERENCE_SEQUENCE);
+    expect_valid(conversion);
+    const chem::SiteAnnotation site = chem::SiteAnnotation::FromAnnotation(conversion.annotation);
+    EXPECT_EQ(site.GetMechanism(), "Nucleophile");
+    const std::vector<chem::Target> reactive = site.ReactiveAtoms();
+    ASSERT_EQ(reactive.size(), 1U);
+    expect_reference_range(reactive[0], 3, 3, chem::ROLE_REACTIVE_ATOM, "SG");
+    ASSERT_TRUE(site.HasProperty("reactive_atom_inferred"));
+    EXPECT_TRUE(site.GetProperty("reactive_atom_inferred").AsBool());
 }
 
 TEST(FeatureMapping, ReactiveAtomFollowsTheResidue) {

@@ -76,12 +76,9 @@ constexpr std::array<TypeMapping, 30> TYPE_MAPPINGS = {{
 // A size larger than the rows listed would leave null rows that find_mapping dereferences.
 static_assert(TYPE_MAPPINGS.back().uniprot_type != nullptr, "TYPE_MAPPINGS has empty rows");
 
-// The active-site mechanisms UniProtKB writes at the start of a description.
-constexpr std::array<const char*, 4> MECHANISMS = {
-    NUCLEOPHILE,
-    "Proton donor",
-    "Proton acceptor",
-    "Charge relay system",
+// The active-site mechanisms UniProtKB writes at the start of a description, in match order.
+constexpr std::array<const char*, 5> MECHANISMS = {
+    "Proton donor/acceptor", NUCLEOPHILE, "Proton donor", "Proton acceptor", "Charge relay system",
 };
 
 /// The side-chain atom a nucleophilic residue attacks with.
@@ -105,19 +102,14 @@ const TypeMapping* find_mapping(const std::string& uniprot_type) {
     return found == TYPE_MAPPINGS.end() ? nullptr : &*found;
 }
 
-/// The mechanism a description starts with, or the whole description.
+/// The first of ``MECHANISMS`` the description starts with, or the whole description.
 ///
-/// The mechanism must end at a word boundary, so ``Proton donor/acceptor`` stays whole rather
-/// than reading as ``Proton donor``.
+/// A plain prefix match, so ``Nucleophile/proton donor`` reads as ``Nucleophile``. UniProtKB uses
+/// ``Proton donor/acceptor`` as a mechanism of its own, so it is listed before ``Proton donor``.
 std::string mechanism_of(const std::string& description) {
     for (const char* mechanism : MECHANISMS) {
-        const std::string_view name(mechanism);
-        if (description.rfind(name, 0) != 0) {
-            continue;
-        }
-        if (description.size() == name.size() ||
-            std::string_view("; ,(").find(description[name.size()]) != std::string_view::npos) {
-            return std::string(name);
+        if (description.rfind(mechanism, 0) == 0) {
+            return mechanism;
         }
     }
     return description;
