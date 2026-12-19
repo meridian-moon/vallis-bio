@@ -170,6 +170,7 @@ set(VALLIS_BIO_SOURCES
     src/StructureHealth/metal/polyhedra.cpp
     src/StructureHealth/metal/sites.cpp
     src/StructureHealth/suites.cpp
+    src/annotation/feature_mapping.cpp
     src/annotation/uniprot_entry.cpp
 )
 
