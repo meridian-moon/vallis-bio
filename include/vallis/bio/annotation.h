@@ -9,4 +9,5 @@
 
 #include "vallis/chem/annotation.h"
 
+#include "vallis/bio/annotation/uniprot_annotator.h"
 #include "vallis/bio/annotation/uniprot_entry.h"

@@ -77,6 +77,17 @@ BIO_ANNOTATION_RETURN_COPY(vallis::bio::annotation::UniProtIsoform)
 BIO_ANNOTATION_RETURN_COPY(std::vector<vallis::bio::annotation::UniProtEvidence>)
 BIO_ANNOTATION_RETURN_COPY(std::vector<vallis::bio::annotation::UniProtFeature>)
 BIO_ANNOTATION_RETURN_COPY(std::vector<vallis::bio::annotation::UniProtIsoform>)
+BIO_ANNOTATION_RETURN_COPY(vallis::bio::annotation::UniProtAnnotatorOptions)
+BIO_ANNOTATION_RETURN_COPY(vallis::bio::annotation::AlignedChain)
+BIO_ANNOTATION_RETURN_COPY(vallis::bio::annotation::SkippedChain)
+BIO_ANNOTATION_RETURN_COPY(vallis::bio::annotation::SkippedFeature)
+BIO_ANNOTATION_RETURN_COPY(vallis::bio::annotation::UniProtAnnotationReport)
+BIO_ANNOTATION_RETURN_COPY(std::vector<vallis::bio::annotation::AlignedChain>)
+BIO_ANNOTATION_RETURN_COPY(std::vector<vallis::bio::annotation::SkippedChain>)
+BIO_ANNOTATION_RETURN_COPY(std::vector<vallis::bio::annotation::SkippedFeature>)
+// AnnotationResult::set is read as a copy, so it outlives the result. vallis-chem does not
+// list AnnotationSet in its own copies, since nothing there returns one by reference.
+BIO_ANNOTATION_RETURN_COPY(vallis::chem::annotation::AnnotationSet)
 
 // ============================================================================
 // UniProtKB entries
@@ -87,3 +98,27 @@ BIO_ANNOTATION_RETURN_COPY(std::vector<vallis::bio::annotation::UniProtIsoform>)
 %template(UniProtIsoformVector) std::vector<vallis::bio::annotation::UniProtIsoform>;
 
 %include "vallis/bio/annotation/uniprot_entry.h"
+
+// ============================================================================
+// UniProtKB annotator
+// ============================================================================
+%template(AlignedChainVector) std::vector<vallis::bio::annotation::AlignedChain>;
+%template(SkippedChainVector) std::vector<vallis::bio::annotation::SkippedChain>;
+%template(SkippedFeatureVector) std::vector<vallis::bio::annotation::SkippedFeature>;
+
+// Python spells the molecule overloads as one, Annotate(mol, canonical, isoform=None): SWIG maps
+// None to a null pointer, which a reference parameter cannot take.
+%ignore vallis::bio::annotation::UniProtAnnotator::Annotate(
+    const OEChem::OEMolBase&, const UniProtEntry&) const;
+%ignore vallis::bio::annotation::UniProtAnnotator::Annotate(
+    const OEChem::OEMolBase&, const UniProtEntry&, const UniProtEntry&) const;
+%extend vallis::bio::annotation::UniProtAnnotator {
+    vallis::bio::annotation::AnnotationResult Annotate(
+        const OEChem::OEMolBase& mol, const vallis::bio::annotation::UniProtEntry& canonical,
+        const vallis::bio::annotation::UniProtEntry* isoform = nullptr) const {
+        return isoform == nullptr ? $self->Annotate(mol, canonical)
+                                  : $self->Annotate(mol, canonical, *isoform);
+    }
+}
+
+%include "vallis/bio/annotation/uniprot_annotator.h"

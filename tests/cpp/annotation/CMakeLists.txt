@@ -1,6 +1,7 @@
 add_executable(vallis_bio_annotation_tests
     test_feature_mapping.cpp
     test_scaffold.cpp
+    test_uniprot_annotator.cpp
     test_uniprot_entry.cpp
 )
 

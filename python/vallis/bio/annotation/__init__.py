@@ -8,6 +8,16 @@ which imports :mod:`vallis.chem` and prepares the OpenEye runtime before the
 
 from vallis.bio import __version__, __version_info__
 from vallis.bio._annotation import (
+    AlignedChain,
+    AlignedChainVector,
+    AnnotationResult,
+    SkippedChain,
+    SkippedChainVector,
+    SkippedFeature,
+    SkippedFeatureVector,
+    UniProtAnnotationReport,
+    UniProtAnnotator,
+    UniProtAnnotatorOptions,
     UniProtEntry,
     UniProtEvidence,
     UniProtEvidenceVector,
@@ -18,6 +28,16 @@ from vallis.bio._annotation import (
 )
 
 __all__ = [
+    "AlignedChain",
+    "AlignedChainVector",
+    "AnnotationResult",
+    "SkippedChain",
+    "SkippedChainVector",
+    "SkippedFeature",
+    "SkippedFeatureVector",
+    "UniProtAnnotationReport",
+    "UniProtAnnotator",
+    "UniProtAnnotatorOptions",
     "UniProtEntry",
     "UniProtEvidence",
     "UniProtEvidenceVector",
