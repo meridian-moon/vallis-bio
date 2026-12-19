@@ -43,7 +43,8 @@ class UniProtFetchError(RuntimeError):
 
     :param accession: The accession that was requested.
     :param status: The HTTP status code, or ``None`` when the failure was not an
-        HTTP error response (a connection failure, timeout or invalid body).
+        HTTP error response (a connection failure, timeout, or a body that is
+        invalid or not a UniProtKB entry).
     :param reason: A description of the failure.
     """
 
@@ -78,9 +79,20 @@ def _download(accession: str, timeout: float) -> str:
     if len(body) > MAX_RESPONSE_BYTES:
         raise UniProtFetchError(accession, None, f"response exceeds {MAX_RESPONSE_BYTES} bytes")
     try:
-        return body.decode("utf-8")
+        text = body.decode("utf-8")
     except UnicodeDecodeError as error:
         raise UniProtFetchError(accession, None, f"response is not valid UTF-8: {error}") from error
+    # A TLS-inspecting proxy can answer with an HTML block or login page under
+    # status 200; cached, it would be served on every later call. The parser is
+    # the authoritative check. The accession is not compared: UniProt answers a
+    # merged accession with the entry it was merged into.
+    try:
+        UniProtEntry.FromJson(text)
+    except ValueError as error:
+        raise UniProtFetchError(
+            accession, None, f"response is not a UniProtKB entry: {error}"
+        ) from error
+    return text
 
 
 def _write_atomically(path: Path, text: str) -> None:
@@ -114,7 +126,12 @@ def fetch_uniprot_entry(
     With a ``cache_dir``, the text is read from ``<cache_dir>/<accession>.json``
     when that file exists and ``refresh`` is false; otherwise it is downloaded
     and written there atomically, creating ``cache_dir`` if needed. Responses
-    larger than :data:`MAX_RESPONSE_BYTES` are rejected.
+    larger than :data:`MAX_RESPONSE_BYTES` are rejected. A downloaded body is
+    returned or cached only when :meth:`UniProtEntry.FromJson` parses it, so an
+    error page served with status 200 (by a TLS-inspecting proxy, say) never
+    reaches the cache; its ``primaryAccession`` may differ from ``accession``,
+    as UniProt answers a merged accession with the entry it was merged into.
+    A cached file is returned as it is.
 
     Cache read and write failures are local file-system problems, not download
     failures, so they propagate unchanged rather than as :class:`UniProtFetchError`.
@@ -128,7 +145,8 @@ def fetch_uniprot_entry(
     :raises ValueError: When ``accession`` does not match :data:`ACCESSION_PATTERN`;
         raised before any request or file access.
     :raises UniProtFetchError: When the request fails, the server answers with an
-        HTTP error, or the response is too large or not valid UTF-8.
+        HTTP error, or the response is too large, not valid UTF-8, or not a
+        UniProtKB entry; nothing is cached then.
     :raises OSError: When the cache file cannot be read (other than not existing)
         or written.
     :raises UnicodeDecodeError: When a cached file is not valid UTF-8.

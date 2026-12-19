@@ -19,6 +19,10 @@ from vallis.bio.annotation import fetch
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "uniprot"
 
+# The smallest JSON that UniProtEntry.FromJson accepts, so a fake response passes
+# the check fetch_uniprot_entry makes before it caches or returns a body.
+ENTRY = '{"primaryAccession": "P00720", "sequence": {"value": "MKA"}}'
+
 
 class FakeResponse:
     """A stand-in for the object ``urlopen`` returns."""
@@ -95,7 +99,8 @@ def test_accession_must_match_in_full(
 
 
 def test_fetch_requests_the_rest_url_and_returns_text(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = _install(monkeypatch, FakeUrlopen('{"name": "Lysozyme é"}'.encode()))
+    body = '{"primaryAccession": "P00533-2", "sequence": {"value": "MKA"}, "note": "Lysozyme é"}'
+    fake = _install(monkeypatch, FakeUrlopen(body.encode()))
 
     text = fetch.fetch_uniprot_entry("P00533-2", timeout=12.5)
 
@@ -104,11 +109,11 @@ def test_fetch_requests_the_rest_url_and_returns_text(monkeypatch: pytest.Monkey
     assert request.get_header("Accept") == "application/json"
     assert request.get_header("User-agent") == f"vallis-bio/{fetch.__version__}"
     assert fake.timeouts == [12.5]
-    assert text == '{"name": "Lysozyme é"}'
+    assert text == body
 
 
 def test_response_read_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = _install(monkeypatch, FakeUrlopen(b"{}"))
+    fake = _install(monkeypatch, FakeUrlopen(ENTRY.encode()))
 
     fetch.fetch_uniprot_entry("P00720")
 
@@ -132,10 +137,10 @@ def test_oversized_response_becomes_fetch_error(
 
 
 def test_response_of_exactly_the_limit_is_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(fetch, "MAX_RESPONSE_BYTES", 8)
-    _install(monkeypatch, FakeUrlopen(b"01234567"))
+    monkeypatch.setattr(fetch, "MAX_RESPONSE_BYTES", len(ENTRY))
+    _install(monkeypatch, FakeUrlopen(ENTRY.encode()))
 
-    assert fetch.fetch_uniprot_entry("P00720") == "01234567"
+    assert fetch.fetch_uniprot_entry("P00720") == ENTRY
 
 
 def test_invalid_utf8_becomes_fetch_error(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -185,30 +190,30 @@ def test_timeout_becomes_fetch_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_cache_is_written_and_reused(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    fake = _install(monkeypatch, FakeUrlopen(b'{"primaryAccession": "P00720"}'))
+    fake = _install(monkeypatch, FakeUrlopen(ENTRY.encode()))
 
     first = fetch.fetch_uniprot_entry("P00720", cache_dir=tmp_path)
     second = fetch.fetch_uniprot_entry("P00720", cache_dir=tmp_path)
 
-    assert first == second == '{"primaryAccession": "P00720"}'
+    assert first == second == ENTRY
     assert len(fake.requests) == 1
     assert (tmp_path / "P00720.json").read_text(encoding="utf-8") == first
     assert sorted(p.name for p in tmp_path.iterdir()) == ["P00720.json"]
 
 
 def test_cache_dir_is_created_when_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    _install(monkeypatch, FakeUrlopen(b"{}"))
+    _install(monkeypatch, FakeUrlopen(ENTRY.encode()))
     cache_dir = tmp_path / "nested" / "cache"
 
     fetch.fetch_uniprot_entry("P00720", cache_dir=str(cache_dir))
 
-    assert (cache_dir / "P00720.json").read_text(encoding="utf-8") == "{}"
+    assert (cache_dir / "P00720.json").read_text(encoding="utf-8") == ENTRY
 
 
 def test_failed_cache_write_removes_its_temporary_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    _install(monkeypatch, FakeUrlopen(b"{}"))
+    _install(monkeypatch, FakeUrlopen(ENTRY.encode()))
 
     def fail_replace(src: object, dst: object) -> None:
         raise OSError("disk full")
@@ -221,15 +226,54 @@ def test_failed_cache_write_removes_its_temporary_file(
 
 
 def test_refresh_bypasses_the_cache(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # A cached file is returned as it is; only downloaded bodies are checked.
     (tmp_path / "P00720.json").write_text("old", encoding="utf-8")
-    fake = _install(monkeypatch, FakeUrlopen(b"new"))
+    fake = _install(monkeypatch, FakeUrlopen(ENTRY.encode()))
 
     assert fetch.fetch_uniprot_entry("P00720", cache_dir=tmp_path) == "old"
     assert fake.requests == []
 
-    assert fetch.fetch_uniprot_entry("P00720", cache_dir=tmp_path, refresh=True) == "new"
+    assert fetch.fetch_uniprot_entry("P00720", cache_dir=tmp_path, refresh=True) == ENTRY
     assert len(fake.requests) == 1
-    assert (tmp_path / "P00720.json").read_text(encoding="utf-8") == "new"
+    assert (tmp_path / "P00720.json").read_text(encoding="utf-8") == ENTRY
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        (b"<html><body>Access blocked by proxy</body></html>", "parse error"),
+        (b'{"foo": 1}', "$.primaryAccession: missing"),
+    ],
+)
+def test_response_that_is_not_an_entry_is_rejected_and_not_cached(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, body: bytes, message: str
+) -> None:
+    # A TLS-inspecting proxy can answer with a block or login page under status 200.
+    fake = _install(monkeypatch, FakeUrlopen(body))
+
+    for refresh in (False, True):
+        with pytest.raises(fetch.UniProtFetchError) as caught:
+            fetch.fetch_uniprot_entry("P00720", cache_dir=tmp_path, refresh=refresh)
+
+        assert caught.value.accession == "P00720"
+        assert caught.value.status is None
+        assert caught.value.reason.startswith("response is not a UniProtKB entry: ")
+        assert message in caught.value.reason
+        assert list(tmp_path.iterdir()) == []
+    # Nothing was cached, so the second call asked the server again.
+    assert len(fake.requests) == 2
+
+    with pytest.raises(fetch.UniProtFetchError):
+        fetch.fetch_uniprot_entry("P00720")
+
+
+def test_merged_entry_is_accepted(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # UniProt answers a secondary accession with the entry it was merged into.
+    merged = '{"primaryAccession": "P00533", "sequence": {"value": "MKA"}}'
+    _install(monkeypatch, FakeUrlopen(merged.encode()))
+
+    assert fetch.fetch_uniprot_entry("O00688", cache_dir=tmp_path) == merged
+    assert (tmp_path / "O00688.json").read_text(encoding="utf-8") == merged
 
 
 def test_load_parses_into_an_entry(monkeypatch: pytest.MonkeyPatch) -> None:
