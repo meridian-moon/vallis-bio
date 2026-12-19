@@ -26,8 +26,17 @@ from vallis.bio._annotation import (
     UniProtIsoform,
     UniProtIsoformVector,
 )
+from vallis.bio.annotation.fetch import (
+    ACCESSION_PATTERN,
+    MAX_RESPONSE_BYTES,
+    UniProtFetchError,
+    fetch_uniprot_entry,
+    load_uniprot_entry,
+)
 
 __all__ = [
+    "ACCESSION_PATTERN",
+    "MAX_RESPONSE_BYTES",
     "AlignedChain",
     "AlignedChainVector",
     "AnnotationResult",
@@ -43,8 +52,11 @@ __all__ = [
     "UniProtEvidenceVector",
     "UniProtFeature",
     "UniProtFeatureVector",
+    "UniProtFetchError",
     "UniProtIsoform",
     "UniProtIsoformVector",
     "__version__",
     "__version_info__",
+    "fetch_uniprot_entry",
+    "load_uniprot_entry",
 ]
