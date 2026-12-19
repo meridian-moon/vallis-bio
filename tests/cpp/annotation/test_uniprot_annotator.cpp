@@ -211,6 +211,22 @@ AnnotationResult annotate_synthetic(const UniProtEntry& canonical, const UniProt
     return UniProtAnnotator(options).Annotate(mol, canonical, isoform);
 }
 
+/// A sequence of ``length`` residues that repeats the twenty amino acids in ``period``.
+///
+/// The twenty letters are distinct, so the sequence shifted by fewer than twenty residues
+/// differs from itself at every position: an indel in it has one place only.
+std::string repeated_sequence(std::size_t length, const std::string& period) {
+    std::string sequence;
+    sequence.reserve(length);
+    while (sequence.size() < length) {
+        sequence += period;
+    }
+    sequence.resize(length);
+    return sequence;
+}
+
+constexpr const char* AMINO_ACIDS = "ACDEFGHIKLMNPQRSTVWY";
+
 } // namespace
 
 TEST(UniProtAnnotator, MproInsideThePolyprotein) {
@@ -418,6 +434,112 @@ TEST(UniProtAnnotator, IsoformIndelsInsideAFeatureMarkItPartial) {
     ASSERT_EQ(second.size(), 1U);
     EXPECT_EQ(first[0].GetId(), second[0].GetId());
     EXPECT_FALSE(is_partial(first[0]));
+}
+
+TEST(UniProtAnnotator, OversizedIsoformAlignmentThrows) {
+    // Two 6000-residue sequences with nothing in common at either end must be aligned whole,
+    // which takes more cells than the limit allows.
+    const std::string forward = AMINO_ACIDS;
+    const std::string backward(forward.rbegin(), forward.rend());
+    const std::string sequence = repeated_sequence(6000, forward);
+    const std::string isoform_sequence = repeated_sequence(6000, backward);
+    ASSERT_GT(std::size_t{6001} * 6001, ISOFORM_ALIGNMENT_MAX_CELLS);
+    const UniProtEntry canonical = synthetic_canonical(
+        sequence, nlohmann::json::array({feature_json("Domain", 100, 200, "Domain")}));
+    const UniProtEntry isoform = synthetic_isoform(isoform_sequence);
+
+    try {
+        annotate_synthetic(canonical, isoform);
+        FAIL() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_STREQ(e.what(),
+                     "isoform Q99999-2 differs from Q99999 over 6000 x 6000 residues, "
+                     "more than the alignment limit");
+    }
+
+    // The caller's set is left as it was.
+    chem::AnnotationSet set;
+    const OEChem::OEGraphMol mol;
+    EXPECT_THROW(UniProtAnnotator().AnnotateInto(mol, canonical, &isoform, set),
+                 std::invalid_argument);
+    EXPECT_EQ(set.Size(), 0U);
+    EXPECT_TRUE(set.References().empty());
+}
+
+TEST(UniProtAnnotator, LongIsoformAlignsOnlyWhereItDiffers) {
+    // 20000 residues, far over the limit if aligned whole; the isoform replaces canonical
+    // 10001..10010 with four residues, so canonical 10011.. maps to isoform 10005..
+    const std::string sequence = repeated_sequence(20000, AMINO_ACIDS);
+    const std::string isoform = sequence.substr(0, 10000) + "WWWW" + sequence.substr(10010);
+    ASSERT_GT(std::size_t{20001} * (isoform.size() + 1), ISOFORM_ALIGNMENT_MAX_CELLS);
+    const UniProtEntry canonical =
+        synthetic_canonical(sequence, {feature_json("Domain", 100, 200, "Before"),
+                                       feature_json("Domain", 9900, 10100, "Across"),
+                                       feature_json("Domain", 15000, 15100, "After")});
+    const AnnotationResult r = annotate_synthetic(canonical, synthetic_isoform(isoform));
+    const std::string isoform_id = "UniProtKB:Q99999-2";
+
+    const std::vector<chem::Annotation> before =
+        with_range(r.set, chem::KIND_REGION, isoform_id, 100, 200);
+    ASSERT_EQ(before.size(), 1U);
+    EXPECT_FALSE(is_partial(before[0]));
+
+    const std::vector<chem::Annotation> across =
+        with_range(r.set, chem::KIND_REGION, isoform_id, 9900, 10094);
+    ASSERT_EQ(across.size(), 1U);
+    EXPECT_TRUE(is_partial(across[0]));
+
+    const std::vector<chem::Annotation> after =
+        with_range(r.set, chem::KIND_REGION, isoform_id, 14994, 15094);
+    ASSERT_EQ(after.size(), 1U);
+    EXPECT_FALSE(is_partial(after[0]));
+    EXPECT_TRUE(r.report.skipped_features.empty());
+}
+
+TEST(UniProtAnnotator, IsoformDeletionAndTruncationNeedNoAlignment) {
+    // Both isoforms share everything but a deleted part with the 20000-residue canonical, so
+    // nothing is aligned; aligning either whole would exceed the limit.
+    const std::string sequence = repeated_sequence(20000, AMINO_ACIDS);
+    ASSERT_GT(std::size_t{20001} * 12001, ISOFORM_ALIGNMENT_MAX_CELLS);
+    const UniProtEntry canonical =
+        synthetic_canonical(sequence, {feature_json("Domain", 100, 200, "Before"),
+                                       feature_json("Domain", 9900, 10100, "Across deletion"),
+                                       feature_json("Domain", 10003, 10007, "Deleted"),
+                                       feature_json("Domain", 11900, 12100, "Across end"),
+                                       feature_json("Domain", 15000, 15100, "After")});
+    const std::string isoform_id = "UniProtKB:Q99999-2";
+
+    // Canonical 10001..10010 is deleted, so canonical 10011.. maps to isoform 10001..
+    const AnnotationResult deletion = annotate_synthetic(
+        canonical, synthetic_isoform(sequence.substr(0, 10000) + sequence.substr(10010)));
+    ASSERT_EQ(with_range(deletion.set, chem::KIND_REGION, isoform_id, 100, 200).size(), 1U);
+    const std::vector<chem::Annotation> across =
+        with_range(deletion.set, chem::KIND_REGION, isoform_id, 9900, 10090);
+    ASSERT_EQ(across.size(), 1U);
+    EXPECT_TRUE(is_partial(across[0]));
+    const SkippedFeature* deleted = find_skipped_feature(deletion.report, "Domain 10003-10007");
+    ASSERT_NE(deleted, nullptr);
+    EXPECT_EQ(deleted->reason, "not present in isoform");
+    const std::vector<chem::Annotation> shifted =
+        with_range(deletion.set, chem::KIND_REGION, isoform_id, 11890, 12090);
+    ASSERT_EQ(shifted.size(), 1U);
+    EXPECT_FALSE(is_partial(shifted[0]));
+    EXPECT_EQ(with_range(deletion.set, chem::KIND_REGION, isoform_id, 14990, 15090).size(), 1U);
+
+    // The isoform ends at canonical 12000.
+    const AnnotationResult truncation =
+        annotate_synthetic(canonical, synthetic_isoform(sequence.substr(0, 12000)));
+    const std::vector<chem::Annotation> kept =
+        with_range(truncation.set, chem::KIND_REGION, isoform_id, 9900, 10100);
+    ASSERT_EQ(kept.size(), 1U);
+    EXPECT_FALSE(is_partial(kept[0]));
+    const std::vector<chem::Annotation> trimmed =
+        with_range(truncation.set, chem::KIND_REGION, isoform_id, 11900, 12000);
+    ASSERT_EQ(trimmed.size(), 1U);
+    EXPECT_TRUE(is_partial(trimmed[0]));
+    const SkippedFeature* past_end = find_skipped_feature(truncation.report, "Domain 15000-15100");
+    ASSERT_NE(past_end, nullptr);
+    EXPECT_EQ(past_end->reason, "not present in isoform");
 }
 
 TEST(UniProtAnnotator, UnlistedIsoformThrows) {

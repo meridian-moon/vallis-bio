@@ -6,6 +6,7 @@
 
 #include "vallis/chem/annotation/annotation_set.h"
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,15 @@ class OEDesignUnit;
 }
 
 namespace vallis::bio::annotation {
+
+/// \brief The most cells, (canonical residues + 1) x (isoform residues + 1), an isoform
+/// alignment may take.
+///
+/// The aligner keeps three integer matrices of that many cells, so the limit caps the alignment
+/// at about 300 MB. Only the part where the isoform differs from the canonical is aligned, with a
+/// few shared residues on each side, so real isoforms of even the longest proteins fit; an
+/// isoform whose differing part exceeds the limit is refused.
+inline constexpr std::size_t ISOFORM_ALIGNMENT_MAX_CELLS = 25000000;
 
 /// \brief What UniProtAnnotator annotates and how strictly it aligns.
 struct UniProtAnnotatorOptions {
@@ -91,7 +101,9 @@ struct AnnotationResult {
 /// annotation with ``REFERENCE_RANGE`` targets on the selected reference, so it keeps its full
 /// extent whatever part of it the structure holds. With an isoform selected, feature positions
 /// are carried from the canonical sequence to the isoform through a semi-global alignment of the
-/// isoform to the canonical, so canonical residues beyond the isoform's ends stay unmapped:
+/// isoform to the canonical, so canonical residues beyond the isoform's ends stay unmapped. The
+/// residues the two share at their starts and ends map one to one, and only the part between
+/// them is aligned, which ``ISOFORM_ALIGNMENT_MAX_CELLS`` bounds:
 /// a feature partly outside the isoform keeps its mapped part and gets the property
 /// ``partial = true``, as does a range with an isoform deletion or insertion inside it, and
 /// one with no mapped position is reported, not converted. With
@@ -123,7 +135,9 @@ public:
     /// \param isoform The isoform's entry; the displayed isoform behaves as no isoform.
     /// \return The new set and the run's report.
     /// \throws std::invalid_argument ``isoform <accession> is not listed in <canonical>`` when
-    ///     the canonical entry does not list the isoform.
+    ///     the canonical entry does not list the isoform, or ``isoform <accession> differs from
+    ///     <canonical> over <n> x <m> residues, more than the alignment limit`` when aligning the
+    ///     part where they differ would take more than ``ISOFORM_ALIGNMENT_MAX_CELLS`` cells.
     AnnotationResult Annotate(const OEChem::OEMolBase& mol, const UniProtEntry& canonical,
                               const UniProtEntry& isoform) const;
 
@@ -137,8 +151,9 @@ public:
     /// \param isoform The isoform's entry, or null for the canonical sequence.
     /// \param set The set to add to.
     /// \return The run's report.
-    /// \throws std::invalid_argument When the canonical entry does not list the isoform, or a
-    ///     reference conflicts with one the set holds.
+    /// \throws std::invalid_argument When the canonical entry does not list the isoform, the
+    ///     isoform differs from the canonical over more than the alignment limit (as for
+    ///     Annotate), or a reference conflicts with one the set holds.
     UniProtAnnotationReport AnnotateInto(const OEChem::OEMolBase& mol,
                                          const UniProtEntry& canonical, const UniProtEntry* isoform,
                                          vallis::chem::annotation::AnnotationSet& set) const;
@@ -151,8 +166,9 @@ public:
     /// \param canonical The canonical UniProtKB entry, whose features are converted.
     /// \param isoform The isoform's entry, or null for the canonical sequence.
     /// \return The new set and the run's report.
-    /// \throws std::invalid_argument When the design unit has no ``protein`` component, or the
-    ///     canonical entry does not list the isoform.
+    /// \throws std::invalid_argument When the design unit has no ``protein`` component, the
+    ///     canonical entry does not list the isoform, or the isoform differs from the canonical
+    ///     over more than the alignment limit (as for the molecule Annotate).
     AnnotationResult Annotate(const OEBio::OEDesignUnit& du, const UniProtEntry& canonical,
                               const UniProtEntry* isoform = nullptr) const;
 

@@ -145,22 +145,83 @@ std::vector<std::string> protein_chains(const OEChem::OEMolBase& mol) {
     return chains;
 }
 
+// Shared residues kept on each side of the part where an isoform differs from the canonical
+// when that part is aligned. They hold it in place: under a semi-global alignment, a short
+// isoform part alone could align anywhere inside a long canonical one.
+constexpr std::size_t ISOFORM_ANCHOR = 30;
+
 /// The isoform position of each canonical position (index 0 unused), 0 where unaligned.
 ///
-/// The isoform is aligned to the canonical as a construct, semi-globally, so canonical residues
-/// beyond either end of the isoform cost nothing. A global alignment charges a missing canonical
-/// tail as one gap and can then pair the isoform's last residue with the canonical's last,
-/// carrying C-terminal features to a single isoform residue.
-std::vector<int> canonical_to_isoform(const std::string& canonical, const std::string& isoform) {
-    std::vector<int> positions(canonical.size() + 1, 0);
+/// The residues the two sequences share at their starts and at their ends map one to one. Only
+/// the part between them, with up to ISOFORM_ANCHOR shared residues on each side, is aligned, so
+/// the alignment stays small for real isoforms however long the protein; a pure deletion or
+/// insertion needs none. That part of the isoform is aligned to the canonical as a construct,
+/// semi-globally, so canonical residues beyond either end of the isoform cost nothing. A global
+/// alignment charges a missing canonical tail as one gap and can then pair the isoform's last
+/// residue with the canonical's last, carrying C-terminal features to a single isoform residue.
+///
+/// \throws std::invalid_argument When the aligned part would take more than
+///     ISOFORM_ALIGNMENT_MAX_CELLS cells.
+std::vector<int> canonical_to_isoform(const UniProtEntry& canonical, const UniProtEntry& isoform) {
+    const std::string& canonical_sequence = canonical.GetSequence();
+    const std::string& isoform_sequence = isoform.GetSequence();
+    const std::size_t canonical_length = canonical_sequence.size();
+    const std::size_t isoform_length = isoform_sequence.size();
+    const std::size_t shorter = std::min(canonical_length, isoform_length);
+    std::size_t prefix = 0;
+    while (prefix < shorter && canonical_sequence[prefix] == isoform_sequence[prefix]) {
+        ++prefix;
+    }
+    // The suffix stops where the prefix ends, so that no residue is in both.
+    std::size_t suffix = 0;
+    while (suffix < shorter - prefix && canonical_sequence[canonical_length - 1 - suffix] ==
+                                            isoform_sequence[isoform_length - 1 - suffix]) {
+        ++suffix;
+    }
+
+    std::vector<int> positions(canonical_length + 1, 0);
+    for (std::size_t position = 1; position <= prefix; ++position) {
+        positions[position] = static_cast<int>(position);
+    }
+    for (std::size_t back = 0; back < suffix; ++back) {
+        positions[canonical_length - back] = static_cast<int>(isoform_length - back);
+    }
+    const std::size_t canonical_part = canonical_length - prefix - suffix;
+    const std::size_t isoform_part = isoform_length - prefix - suffix;
+    if (canonical_part == 0 || isoform_part == 0) {
+        return positions;
+    }
+
+    const std::size_t before = std::min(prefix, ISOFORM_ANCHOR);
+    const std::size_t after = std::min(suffix, ISOFORM_ANCHOR);
+    const std::size_t canonical_window = canonical_part + before + after;
+    const std::size_t isoform_window = isoform_part + before + after;
+    // Compared by division, as the product of two sequence lengths can overflow.
+    if (canonical_window + 1 > ISOFORM_ALIGNMENT_MAX_CELLS / (isoform_window + 1)) {
+        throw std::invalid_argument(
+            "isoform " + isoform.GetAccession() + " differs from " + canonical.GetAccession() +
+            " over " + std::to_string(canonical_part) + " x " + std::to_string(isoform_part) +
+            " residues, more than the alignment limit");
+    }
+    const std::size_t window_start = prefix - before;
     for (const chem::Run& run :
-         chem::align_sequences(canonical, isoform, chem::AlignmentMode::SEMI_GLOBAL)) {
+         chem::align_sequences(canonical_sequence.substr(window_start, canonical_window),
+                               isoform_sequence.substr(window_start, isoform_window),
+                               chem::AlignmentMode::SEMI_GLOBAL)) {
         if (run.type != chem::RunType::MATCH) {
             continue;
         }
-        const auto first = static_cast<std::size_t>(run.reference_begin);
         for (int offset = 0; offset < run.length; ++offset) {
-            positions[first + static_cast<std::size_t>(offset)] = run.construct_begin + offset;
+            const std::size_t canonical_position =
+                window_start + static_cast<std::size_t>(run.reference_begin + offset);
+            const std::size_t isoform_position =
+                window_start + static_cast<std::size_t>(run.construct_begin + offset);
+            // The anchors already map one to one; only pairs between the differing parts are
+            // taken, which keeps the map increasing whatever the alignment does with them.
+            if (canonical_position > prefix && canonical_position <= prefix + canonical_part &&
+                isoform_position > prefix && isoform_position <= prefix + isoform_part) {
+                positions[canonical_position] = static_cast<int>(isoform_position);
+            }
         }
     }
     return positions;
@@ -388,8 +449,7 @@ void convert_features(const UniProtAnnotatorOptions& options, const UniProtEntry
                       UniProtAnnotationReport& report) {
     const std::string reference_id = reference_id_of(selected);
     const std::vector<int> positions =
-        isoform_selected ? canonical_to_isoform(canonical.GetSequence(), selected.GetSequence())
-                         : std::vector<int>();
+        isoform_selected ? canonical_to_isoform(canonical, selected) : std::vector<int>();
     for (const UniProtFeature& feature : canonical.GetFeatures()) {
         if (!selected_type(options, feature)) {
             continue;
