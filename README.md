@@ -21,6 +21,12 @@ protein checks and vallis-chem's checks mix freely in one suite. The
 `structure_doctor` command runs the protein suites together with everything the
 `mol_doctor` command offers.
 
+The **annotation** module, `vallis.bio.annotation` in Python and
+`vallis::bio::annotation` in C++, reads UniProtKB entries and annotates a
+structure from them with vallis-chem's `annotation` types: active and binding
+sites, domains, variants and the differences between the structure's chains and
+the UniProtKB sequence.
+
 vallis-bio starts at version 0.1.0 and is built from the protein half of
 oehealth 0.4.0. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -109,8 +115,8 @@ where vallis-chem's CMake package is and which version `vallis.chem` reports,
 and finds `VallisChem` there with an exact match to that version, so the SDK
 must come from the same build as the package. It fails with a message when
 `vallis.chem` cannot be imported from that interpreter or its SDK is stale.
-The build writes the extension (`_StructureHealth_ext`), its SWIG proxy and
-`libvallis_bio` into `python/vallis/bio/`. The editable install puts `python/`
+The build writes the extensions (`_StructureHealth_ext`, `_annotation_ext`),
+their SWIG proxies and `libvallis_bio` into `python/vallis/bio/`. The editable install puts `python/`
 on the path, so build first.
 
 `editable_mode=compat` is required, for this package and for vallis-chem's,
@@ -296,6 +302,106 @@ as a Lys NZ, as warnings. It also measures the His ring plane and axis, the Cys
 CB-SG-metal angle, the carboxylate plane and the Met CG-SD-metal and
 CE-SD-metal angles; these findings are information by default.
 
+## annotation
+
+`annotation` turns a UniProtKB entry into a vallis-chem `AnnotationSet` for a
+structure. `UniProtEntry` parses the JSON that the UniProt REST API returns
+(`FromJson` for text, `FromFile` for a plain or gzip-compressed file).
+`UniProtAnnotator` adds the entry's sequence as the reference
+`UniProtKB:<accession>`, aligns each chain of the structure to it with
+vallis-chem's `align_to_reference`, converts the entry's features to
+annotations on reference-sequence ranges (so a feature keeps its full extent
+whatever part of it the structure holds) and, with `annotate_differences`,
+annotates each chain's differences from the reference. Each annotation carries
+provenance (source `UniProtKB`, the entry version, ECO evidence codes and
+PubMed references). A `UniProtAnnotationReport` says which chains were aligned
+and with what identity and coverage, which chains were skipped and why, and
+which features were not converted.
+
+The fetch helper is Python only. `fetch_uniprot_entry` downloads one entry's JSON
+from `https://rest.uniprot.org/uniprotkb/<accession>.json`, optionally caching
+it under `cache_dir`; `load_uniprot_entry` fetches and parses it. A failed
+download raises `UniProtFetchError`.
+
+```python
+from vallis.bio.annotation import load_uniprot_entry
+
+# Needs network access; cache_dir keeps the JSON for the next run
+entry = load_uniprot_entry("P0DTD1", cache_dir="uniprot-cache")
+isoform = load_uniprot_entry("P00533-2", cache_dir="uniprot-cache")
+```
+
+The rest runs offline on the committed fixtures, from the repository root:
+
+```python
+from openeye import oechem
+
+from vallis.bio.annotation import UniProtAnnotator, UniProtAnnotatorOptions, UniProtEntry
+from vallis.chem.annotation import AnnotationSet, StringVector
+
+entry = UniProtEntry.FromFile("tests/data/uniprot/P0DTD1.json.gz")
+
+mol = oechem.OEGraphMol()
+oechem.OEReadMolecule(oechem.oemolistream("tests/data/6LU7.pdb"), mol)
+
+options = UniProtAnnotatorOptions()
+options.feature_types = StringVector(["Active site", "Binding site"])
+result = UniProtAnnotator(options).Annotate(mol, entry)
+
+# With an isoform of the entry (here a structure of that protein would be needed):
+#   UniProtAnnotator().Annotate(egfr_mol, egfr_entry, egfr_isoform_entry)
+# AnnotateInto(mol, entry, isoform_or_None, annotation_set) adds to a set you already hold.
+
+for chain in result.report.aligned:
+    print("aligned", chain.chain, chain.reference_id, chain.identity, chain.coverage)
+for chain in result.report.skipped_chains:
+    print("skipped chain", chain.chain, chain.reason)
+for feature in result.report.skipped_features:
+    print("skipped feature", feature.feature, feature.reason)
+
+# The entry covers the whole polyprotein, so the set holds every site of all its proteins
+sites = result.set.find(kind="site", type="catalytic")
+print(len(result.set), "annotations,", len(sites), "catalytic sites")
+for site in sites[5:7]:  # the 3CL-PRO (nsp5) sites, which 6LU7 chain A holds
+    print(site.GetId(), site.GetLabel())
+
+text = result.set.to_json()  # vallis-chem's JSON writer; JsonWriteOptions filters it
+assert len(AnnotationSet.from_json(text)) == len(result.set)
+```
+
+The same in C++:
+
+```cpp
+#include "vallis/bio/annotation.h"
+
+using namespace vallis::bio::annotation;
+
+const UniProtEntry entry = UniProtEntry::FromFile("tests/data/uniprot/P0DTD1.json.gz");
+
+OEChem::OEGraphMol mol;
+// ... read 6LU7.pdb into mol
+
+UniProtAnnotatorOptions options;
+options.feature_types = {"Active site", "Binding site"};
+const AnnotationResult result = UniProtAnnotator(options).Annotate(mol, entry);
+// result.set is a vallis::chem::annotation::AnnotationSet; result.report lists
+// the aligned and skipped chains and the skipped features.
+
+const std::string text = vallis::chem::annotation::to_json(result.set);
+
+// With an isoform entry, or into a set you already hold:
+//   Annotate(mol, entry, isoform_entry)
+//   AnnotateInto(mol, entry, &isoform_entry, set)   // pass nullptr for no isoform
+```
+
+Limits: `FromFile` reads at most `UNIPROT_MAX_ENTRY_BYTES` (64 MiB) of text, after
+decompression, and throws `std::runtime_error` (`RuntimeError` in Python) beyond
+that. Annotating from an isoform aligns only the part where it differs from
+the canonical sequence and refuses one whose alignment would need more than
+`ISOFORM_ALIGNMENT_MAX_CELLS` (25 million) cells; that and an isoform the
+canonical entry does not list throw `std::invalid_argument` (`ValueError` in
+Python), as does text that is not a UniProtKB entry.
+
 ## Command line
 
 Installing the package installs the `structure_doctor` command. `python -m
@@ -412,8 +518,11 @@ protein checks are in `docs/hyperpowers/decisions/`.
 
 ```
 include/vallis/bio/StructureHealth/  Public headers (StructureHealth.h holds the version macros)
+include/vallis/bio/annotation/       UniProtKB entry and annotator headers (annotation.h includes them all)
 src/StructureHealth/                 Checks, reference tables, geometry and hydrogen-bond helpers
+src/annotation/                      UniProtKB parsing, feature mapping and the annotator
 swig/StructureHealth.i               SWIG interface; %imports vallis-chem's MolHealth.i
+swig/annotation.i                    SWIG interface; %imports vallis-chem's annotation.i
 python/vallis/bio/                   The Python package and its build outputs
 tests/cpp/, tests/python/            GoogleTest and pytest suites
 scripts/                             Reference-data generators, C++ lint script
