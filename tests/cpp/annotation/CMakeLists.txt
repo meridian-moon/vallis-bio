@@ -1,5 +1,6 @@
 add_executable(vallis_bio_annotation_tests
     test_scaffold.cpp
+    test_uniprot_entry.cpp
 )
 
 # Tests reach the module's private headers under src/annotation as well as

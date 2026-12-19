@@ -170,6 +170,7 @@ set(VALLIS_BIO_SOURCES
     src/StructureHealth/metal/polyhedra.cpp
     src/StructureHealth/metal/sites.cpp
     src/StructureHealth/suites.cpp
+    src/annotation/uniprot_entry.cpp
 )
 
 add_library(vallis_bio SHARED ${VALLIS_BIO_SOURCES})

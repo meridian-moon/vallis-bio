@@ -53,3 +53,37 @@
         SWIG_exception(SWIG_RuntimeError, "Unknown C++ exception");
     }
 }
+
+// ============================================================================
+// Wrapped API
+// ============================================================================
+// Struct members are returned by value, not as views into a parent that Python
+// may collect first.
+%feature("naturalvar", "1");
+
+// Return by copy for the same reason, as vallis-chem's ANNOTATION_RETURN_COPY
+// does: a reference into a temporary would dangle once Python collects it.
+%define BIO_ANNOTATION_RETURN_COPY(TYPE)
+%typemap(out) const TYPE& {
+    $result = SWIG_NewPointerObj(new TYPE(*$1), $descriptor(TYPE*), SWIG_POINTER_OWN);
+}
+%enddef
+
+// The typemaps must precede the %template lines below so vector element access
+// (a const reference into the vector) copies as well.
+BIO_ANNOTATION_RETURN_COPY(vallis::bio::annotation::UniProtEvidence)
+BIO_ANNOTATION_RETURN_COPY(vallis::bio::annotation::UniProtFeature)
+BIO_ANNOTATION_RETURN_COPY(vallis::bio::annotation::UniProtIsoform)
+BIO_ANNOTATION_RETURN_COPY(std::vector<vallis::bio::annotation::UniProtEvidence>)
+BIO_ANNOTATION_RETURN_COPY(std::vector<vallis::bio::annotation::UniProtFeature>)
+BIO_ANNOTATION_RETURN_COPY(std::vector<vallis::bio::annotation::UniProtIsoform>)
+
+// ============================================================================
+// UniProtKB entries
+// ============================================================================
+// std::vector<std::string> is vallis-chem's StringVector, from the %import.
+%template(UniProtEvidenceVector) std::vector<vallis::bio::annotation::UniProtEvidence>;
+%template(UniProtFeatureVector) std::vector<vallis::bio::annotation::UniProtFeature>;
+%template(UniProtIsoformVector) std::vector<vallis::bio::annotation::UniProtIsoform>;
+
+%include "vallis/bio/annotation/uniprot_entry.h"

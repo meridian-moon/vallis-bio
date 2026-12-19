@@ -6,12 +6,25 @@ which imports :mod:`vallis.chem` and prepares the OpenEye runtime before the
 :mod:`vallis.chem.annotation` objects.
 """
 
-# Imported for its side effect: loading the extension here makes a broken or
-# missing build fail at import rather than at first use.
-import vallis.bio._annotation  # noqa: F401
 from vallis.bio import __version__, __version_info__
+from vallis.bio._annotation import (
+    UniProtEntry,
+    UniProtEvidence,
+    UniProtEvidenceVector,
+    UniProtFeature,
+    UniProtFeatureVector,
+    UniProtIsoform,
+    UniProtIsoformVector,
+)
 
 __all__ = [
+    "UniProtEntry",
+    "UniProtEvidence",
+    "UniProtEvidenceVector",
+    "UniProtFeature",
+    "UniProtFeatureVector",
+    "UniProtIsoform",
+    "UniProtIsoformVector",
     "__version__",
     "__version_info__",
 ]
