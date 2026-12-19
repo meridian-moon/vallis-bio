@@ -41,3 +41,75 @@ Source: [docs/hyperpowers/specs/2026-12-17-metal-coordination-design.md](docs/hy
 `pyproject.toml` requires `scikit-build-core>=0.8` but uses a PEP 639 license expression (`MIT AND MPL-2.0`) and `license-files`, which older scikit-build-core releases may not support. The wheel metadata was verified with 1.2.0; pin the lowest version that writes both fields.
 
 Source: [docs/hyperpowers/specs/2026-12-17-metal-coordination-design.md](docs/hyperpowers/specs/2026-12-17-metal-coordination-design.md), final-review fix wave re-review
+
+# 2026-12-18: SWIG `-I-` blocks sibling includes
+
+vallis-bio's SWIG build uses `-I-` so `%import "annotation.i"` resolves to vallis-chem's SDK file; that also stops a bare-name `%include` of a sibling vallis-bio `.i` file. Add `-I${CMAKE_CURRENT_SOURCE_DIR}` after the SDK directory when one is first needed.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 25
+
+# 2026-12-18: `_build_info.py` installed twice
+
+Both extensions install or copy the same `_build_info.py`; harmless duplicate.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 25
+
+# 2026-12-18: `UniProtEntry::FromFile` on a directory
+
+On a directory path `FromFile` throws a `$: ...` JSON error instead of the documented `cannot read <path>` (`src/annotation/uniprot_entry.cpp`); still an exception, wrong message.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 26
+
+# 2026-12-18: UniProtEntry Python test gaps
+
+The Python tests do not exercise `GetGeneNames`, `GetIsoforms`, `ListsIsoform`, `DisplayedIsoform` or `FromFile` on its own; C++ covers them.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 26
+
+# 2026-12-18: gzip CRC not checked
+
+`oeigzstream` exposes no CRC or trailer status, so a gzip file truncated only in its trailer yields the complete JSON it carried; a truncated JSON still fails to parse.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 26
+
+# 2026-12-18: UniProtEntry drain loops duplicated
+
+The gzip and plain-stream `drain` overloads in `src/annotation/uniprot_entry.cpp` duplicate their bounded chunk loop.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 26
+
+# 2026-12-18: Taxon ids from later mmCIF source rows
+
+The annotator reads an entity's later mmCIF source rows itself because MolIO models only the first, re-implementing MolIO's category-to-item mapping; `_entity_src_nat` and `_pdbx_entity_src_syn` are untested. The proper fix is in MolIO: merge every source row's taxid into `ORGANISM_TAXID`.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 28
+
+# 2026-12-18: UniProtAnnotator test strength
+
+`EngineeredOriginComesFromTheHeader`'s zero `species_difference` count also passes when taxids are unknown (no hook asserts 10665 for 2RH1), and `ProvenanceIsComplete` never checks provenance on a substitution (its `any_difference` is keyed on `KIND_SEGMENT`).
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 28
+
+# 2026-12-18: Chains of only modified amino acids
+
+Chain discovery uses `OEIsStandardProteinResidue`, so a chain of only modified amino acids is neither aligned nor reported in `skipped_chains`; `options.chains` works around it.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 28
+
+# 2026-12-18: Alignment size bounds
+
+An isoform whose differing region exceeds `ISOFORM_ALIGNMENT_MAX_CELLS` throws even when `feature_types` selects nothing, because the position map is built first; `align_to_reference` still aligns each chain against the whole reference with vallis-chem's three-matrix aligner, so a huge hostile entry sequence costs chain x reference cells.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 28
+
+# 2026-12-18: fetch_uniprot_entry hardening
+
+`timeout` is per socket operation, so a trickling server can stretch the bounded read; `urlopen` follows cross-host redirects; the `mkstemp` descriptor leaks if `os.fdopen` fails; cache reads are not size-bounded; `MAX_RESPONSE_BYTES` is in `__all__`.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, Task 29
+
+# 2026-12-18: Isoform sites on changed residues
+
+A one-residue feature (active or binding site) carried through a mismatched alignment column lands on a different amino acid in the isoform without any flag; consider a `residue_differs` property. Reactive-atom inference already re-reads the isoform residue.
+
+Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, final review
