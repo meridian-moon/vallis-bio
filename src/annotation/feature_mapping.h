@@ -40,8 +40,10 @@ struct FeatureConversion {
 /// \param reference_sequence The reference's sequence, one letter per position.
 /// \param infer_reactive_atoms Whether to infer the reactive atom of nucleophilic active sites.
 /// \return The conversion. ``converted`` is false, with reason ``unknown position``, when the
-///     feature's or the carried begin or end is 0, and false, with the validation message as
-///     reason, when the annotation would not pass ``KindRegistry::Validate``.
+///     feature's or the carried begin or end is 0; false, with reason ``reference residues
+///     unknown``, for a variant with no original residues whose range is not inside
+///     ``reference_sequence``; and false, with the validation message as reason, when the
+///     annotation would not pass ``KindRegistry::Validate``.
 FeatureConversion convert_feature(const UniProtFeature& feature, const std::string& reference_id,
                                   int begin, int end, const std::string& reference_sequence,
                                   bool infer_reactive_atoms);

@@ -69,7 +69,8 @@ struct SkippedChain {
 struct SkippedFeature {
     /// \brief The feature id, or ``<type> <begin>-<end>`` when the feature has none.
     std::string feature;
-    /// \brief Why, such as ``not present in isoform`` or ``unknown position``.
+    /// \brief Why, such as ``not present in isoform``, ``reference residues differ in isoform``
+    ///     or ``unknown position``.
     std::string reason;
 };
 
@@ -106,7 +107,12 @@ struct AnnotationResult {
 /// them is aligned, which ``ISOFORM_ALIGNMENT_MAX_CELLS`` bounds:
 /// a feature partly outside the isoform keeps its mapped part and gets the property
 /// ``partial = true``, as does a range with an isoform deletion or insertion inside it, and
-/// one with no mapped position is reported, not converted. With
+/// one with no mapped position is reported, not converted. Variant features state the
+/// canonical's residues, so with an isoform selected an ``Alternative sequence`` is reported
+/// (``describes an isoform of the canonical sequence``), and a ``Natural variant``,
+/// ``Mutagenesis`` or ``Sequence conflict`` that is partial, or whose original residues are not
+/// the isoform's at the carried range, is reported (``reference residues differ in isoform``);
+/// one without original residues takes the isoform's. With
 /// ``annotate_differences``, each aligned chain's differences from the reference are annotated
 /// as well; a substitution takes the origin of a header SEQADV variant on the same residue, or
 /// ``species_difference`` when the chain's source organism is known and is not the entry's.

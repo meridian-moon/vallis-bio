@@ -31,6 +31,7 @@ constexpr const char* PROPERTY_END = "end";
 constexpr const char* PROPERTY_DESCRIPTION = "description";
 
 constexpr const char* REASON_UNKNOWN_POSITION = "unknown position";
+constexpr const char* REASON_REFERENCE_RESIDUES_UNKNOWN = "reference residues unknown";
 
 /// How one UniProtKB feature type maps to an annotation.
 struct TypeMapping {
@@ -199,6 +200,11 @@ chem::Annotation make_variant(const UniProtFeature& feature, const TypeMapping& 
     std::string reference_residues = feature.original_sequence;
     if (reference_residues.empty()) {
         reference_residues = reference_slice(reference_sequence, begin, end);
+    }
+    // UniProtKB writes an insertion as a change of a neighbouring residue, so every variant it
+    // gives replaces residues; without them the variant would state nothing it differs from.
+    if (reference_residues.empty()) {
+        throw std::invalid_argument(REASON_REFERENCE_RESIDUES_UNKNOWN);
     }
     std::string observed_residues =
         feature.alternative_sequences.empty() ? "" : feature.alternative_sequences.front();

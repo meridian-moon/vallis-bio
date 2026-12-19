@@ -179,6 +179,22 @@ TEST(FeatureMapping, VariantResiduesComeFromTheReferenceWhenNotGiven) {
     EXPECT_EQ(variant.GetObservedResidues(), "A");
 }
 
+TEST(FeatureMapping, VariantWithUnknownReferenceResiduesIsNotConverted) {
+    // The feature names no original residues and its range lies past the reference's 30, so
+    // the residues it replaces are unknown.
+    UniProtFeature replaced = make_feature("Natural variant", "In a patient.", 40, 41);
+    replaced.alternative_sequences = {"A"};
+    const FeatureConversion past_end = convert(replaced, REFERENCE_SEQUENCE);
+    EXPECT_FALSE(past_end.converted);
+    EXPECT_EQ(past_end.reason, "reference residues unknown");
+
+    // A deletion with no reference sequence at all.
+    const FeatureConversion no_reference =
+        convert(make_feature("Mutagenesis", "Loss of activity.", 3, 4));
+    EXPECT_FALSE(no_reference.converted);
+    EXPECT_EQ(no_reference.reason, "reference residues unknown");
+}
+
 TEST(FeatureMapping, VariantTypeFollowsResidueCounts) {
     struct Case {
         std::string original;

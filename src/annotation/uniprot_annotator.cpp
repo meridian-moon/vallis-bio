@@ -43,6 +43,16 @@ constexpr const char* PROTEIN_COMPONENT = "protein";
 constexpr const char* ORGANISM_TAXID = "ORGANISM_TAXID";
 constexpr const char* PROPERTY_PARTIAL = "partial";
 constexpr const char* REASON_NOT_IN_ISOFORM = "not present in isoform";
+constexpr const char* REASON_DESCRIBES_ISOFORM = "describes an isoform of the canonical sequence";
+constexpr const char* REASON_RESIDUES_DIFFER = "reference residues differ in isoform";
+
+constexpr const char* ALTERNATIVE_SEQUENCE = "Alternative sequence";
+// The variant types other than an alternative sequence, which state the canonical's residues.
+constexpr std::array<const char*, 3> CANONICAL_VARIANTS = {
+    "Natural variant",
+    "Mutagenesis",
+    "Sequence conflict",
+};
 
 // UniProtKB writes these as two positions joined, not as a range: the residues between the two
 // partners are not part of the feature.
@@ -292,6 +302,28 @@ bool carry_to_isoform(const UniProtFeature& feature, const std::vector<int>& pos
     return true;
 }
 
+/// Whether a variant carried to the isoform still states the isoform's residues at its range.
+///
+/// A partial range has lost residues its original sequence names, and an aligned column can pair
+/// different residues, so the canonical's residues hold only where the isoform has them too. A
+/// variant without original residues takes the isoform's own.
+bool residues_hold_in_isoform(const UniProtFeature& feature, const CarriedRange& range,
+                              const std::string& isoform_sequence) {
+    if (range.partial) {
+        return false;
+    }
+    if (feature.original_sequence.empty()) {
+        return true;
+    }
+    if (range.begin < 1 || range.end < range.begin ||
+        static_cast<std::size_t>(range.end) > isoform_sequence.size()) {
+        return false;
+    }
+    return isoform_sequence.compare(static_cast<std::size_t>(range.begin) - 1,
+                                    static_cast<std::size_t>(range.end - range.begin) + 1,
+                                    feature.original_sequence) == 0;
+}
+
 /// The positive integers of a comma- or space-separated list; other items are left out.
 std::vector<int> parse_taxids(const std::string& text) {
     constexpr const char* SEPARATORS = ", \t\r\n";
@@ -454,12 +486,27 @@ void convert_features(const UniProtAnnotatorOptions& options, const UniProtEntry
         if (!selected_type(options, feature)) {
             continue;
         }
+        // An alternative sequence turns the canonical into an isoform; on the selected isoform
+        // it would state that the isoform differs from itself, or from another isoform.
+        if (isoform_selected && feature.type == ALTERNATIVE_SEQUENCE) {
+            report.skipped_features.push_back({feature_name(feature), REASON_DESCRIBES_ISOFORM});
+            continue;
+        }
         // An unknown position is left for convert_feature to report, carried or not.
         CarriedRange range{feature.begin, feature.end, false};
-        if (isoform_selected && feature.begin != 0 && feature.end != 0 &&
-            !carry_to_isoform(feature, positions, range)) {
-            report.skipped_features.push_back({feature_name(feature), REASON_NOT_IN_ISOFORM});
-            continue;
+        if (isoform_selected && feature.begin != 0 && feature.end != 0) {
+            if (!carry_to_isoform(feature, positions, range)) {
+                report.skipped_features.push_back({feature_name(feature), REASON_NOT_IN_ISOFORM});
+                continue;
+            }
+            const bool canonical_variant =
+                std::find(CANONICAL_VARIANTS.begin(), CANONICAL_VARIANTS.end(), feature.type) !=
+                CANONICAL_VARIANTS.end();
+            if (canonical_variant &&
+                !residues_hold_in_isoform(feature, range, selected.GetSequence())) {
+                report.skipped_features.push_back({feature_name(feature), REASON_RESIDUES_DIFFER});
+                continue;
+            }
         }
         FeatureConversion conversion =
             convert_feature(feature, reference_id, range.begin, range.end, selected.GetSequence(),

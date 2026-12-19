@@ -161,6 +161,34 @@ OEChem::OEGraphMol read_6lu7_with_source(const std::vector<std::string>& source)
     return mol;
 }
 
+/// Expect every variant on ``isoform`` to state the isoform's residues at its range.
+///
+/// An insertion's range is empty (begin one past end), and so are its reference residues.
+void expect_isoform_reference_residues(const chem::AnnotationSet& set,
+                                       const UniProtEntry& isoform) {
+    const std::string isoform_id = "UniProtKB:" + isoform.GetAccession();
+    const std::string& sequence = isoform.GetSequence();
+    int checked = 0;
+    for (const chem::Annotation& annotation : set.OfKind(chem::KIND_VARIANT)) {
+        const chem::VariantAnnotation variant = chem::VariantAnnotation::FromAnnotation(annotation);
+        chem::Target range;
+        if (!variant.GetReferenceRange(range) || range.reference_id != isoform_id) {
+            continue;
+        }
+        ++checked;
+        ASSERT_GE(range.begin, 1) << variant.GetLabel();
+        ASSERT_LE(range.end, static_cast<int>(sequence.size())) << variant.GetLabel();
+        const std::string expected =
+            range.end < range.begin
+                ? ""
+                : sequence.substr(static_cast<std::size_t>(range.begin) - 1,
+                                  static_cast<std::size_t>(range.end - range.begin) + 1);
+        EXPECT_EQ(variant.GetReferenceResidues(), expected)
+            << variant.GetLabel() << " at " << range.begin << ".." << range.end;
+    }
+    EXPECT_GT(checked, 0);
+}
+
 bool is_partial(const chem::Annotation& annotation) {
     return annotation.HasProperty("partial") && annotation.GetProperty("partial").AsBool();
 }
@@ -342,6 +370,57 @@ TEST(UniProtAnnotator, IsoformTrimsAndSkipsFeatures) {
             }
         }
     }
+
+    // VSP_002887 turns canonical FL at 404..405 into the isoform's LS: it describes the
+    // isoform, not a difference from it.
+    const SkippedFeature* isoform_sequence = find_skipped_feature(r.report, "VSP_002887");
+    ASSERT_NE(isoform_sequence, nullptr);
+    EXPECT_EQ(isoform_sequence->reason, "describes an isoform of the canonical sequence");
+
+    // Every variant states the residues the isoform has at its range.
+    expect_isoform_reference_residues(r.set, entry("P00533-2"));
+}
+
+TEST(UniProtAnnotator, IsoformVariantsNeedTheirResiduesInTheIsoform) {
+    // The isoform lacks canonical 40..41 and has W for canonical 100, so canonical 1..39 ->
+    // 1..39, 42..164 -> 40..162, and canonical 100 pairs with isoform 98, a mismatch.
+    const std::string sequence = entry("P00720").GetSequence();
+    ASSERT_EQ(sequence.size(), 164U);
+    ASSERT_NE(sequence[99], 'W');
+    const std::string isoform =
+        sequence.substr(0, 39) + sequence.substr(41, 58) + "W" + sequence.substr(100);
+    const auto variant_json = [&](const std::string& type, int begin, int end,
+                                  const std::string& original, const std::string& description) {
+        nlohmann::json feature = feature_json(type, begin, end, description);
+        feature["alternativeSequence"] = {{"alternativeSequences", {"A"}}};
+        if (!original.empty()) {
+            feature["alternativeSequence"]["originalSequence"] = original;
+        }
+        return feature;
+    };
+    const UniProtEntry canonical = synthetic_canonical(
+        sequence,
+        {variant_json("Natural variant", 20, 20, sequence.substr(19, 1), "Shared"),
+         variant_json("Mutagenesis", 30, 30, "", "No original residues"),
+         variant_json("Natural variant", 38, 43, sequence.substr(37, 6), "Across the deletion"),
+         variant_json("Sequence conflict", 100, 100, sequence.substr(99, 1), "Mismatched"),
+         variant_json("Alternative sequence", 40, 41, sequence.substr(39, 2), "In isoform 2")});
+    const AnnotationResult r = annotate_synthetic(canonical, synthetic_isoform(isoform));
+    const std::string isoform_id = "UniProtKB:Q99999-2";
+
+    ASSERT_EQ(with_range(r.set, chem::KIND_VARIANT, isoform_id, 20, 20).size(), 1U);
+    ASSERT_EQ(with_range(r.set, chem::KIND_VARIANT, isoform_id, 30, 30).size(), 1U);
+    for (const std::string& name : {"Natural variant 38-43", "Sequence conflict 100-100"}) {
+        const SkippedFeature* skipped = find_skipped_feature(r.report, name);
+        ASSERT_NE(skipped, nullptr) << name;
+        EXPECT_EQ(skipped->reason, "reference residues differ in isoform") << name;
+    }
+    const SkippedFeature* alternative =
+        find_skipped_feature(r.report, "Alternative sequence 40-41");
+    ASSERT_NE(alternative, nullptr);
+    EXPECT_EQ(alternative->reason, "describes an isoform of the canonical sequence");
+    EXPECT_EQ(r.set.OfKind(chem::KIND_VARIANT).size(), 2U);
+    expect_isoform_reference_residues(r.set, synthetic_isoform(isoform));
 }
 
 TEST(UniProtAnnotator, ConnectionNeedsBothPartnersInTheIsoform) {
