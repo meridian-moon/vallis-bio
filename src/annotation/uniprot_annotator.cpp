@@ -146,18 +146,20 @@ std::vector<std::string> protein_chains(const OEChem::OEMolBase& mol) {
 
 /// The isoform position of each canonical position (index 0 unused), 0 where unaligned.
 ///
-/// The canonical sequence is aligned to the isoform as a construct, globally, so the isoform's
-/// unique stretches and the canonical residues it lacks fall outside MATCH runs.
+/// The isoform is aligned to the canonical as a construct, semi-globally, so canonical residues
+/// beyond either end of the isoform cost nothing. A global alignment charges a missing canonical
+/// tail as one gap and can then pair the isoform's last residue with the canonical's last,
+/// carrying C-terminal features to a single isoform residue.
 std::vector<int> canonical_to_isoform(const std::string& canonical, const std::string& isoform) {
     std::vector<int> positions(canonical.size() + 1, 0);
     for (const chem::Run& run :
-         chem::align_sequences(isoform, canonical, chem::AlignmentMode::GLOBAL)) {
+         chem::align_sequences(canonical, isoform, chem::AlignmentMode::SEMI_GLOBAL)) {
         if (run.type != chem::RunType::MATCH) {
             continue;
         }
-        const auto first = static_cast<std::size_t>(run.construct_begin);
+        const auto first = static_cast<std::size_t>(run.reference_begin);
         for (int offset = 0; offset < run.length; ++offset) {
-            positions[first + static_cast<std::size_t>(offset)] = run.reference_begin + offset;
+            positions[first + static_cast<std::size_t>(offset)] = run.construct_begin + offset;
         }
     }
     return positions;

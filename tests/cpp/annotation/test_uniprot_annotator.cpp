@@ -243,24 +243,29 @@ TEST(UniProtAnnotator, IsoformTrimsAndSkipsFeatures) {
     EXPECT_EQ(kinase->reason, "not present in isoform");
     EXPECT_TRUE(with_range(r.set, chem::KIND_REGION, "UniProtKB:P00533", 712, 979).empty());
 
-    // The global alignment pairs canonical 1..404 with isoform 1..404 and the isoform's last
-    // residue (S405) with the canonical's last (A1210); canonical 405..1209 has no isoform
-    // position. The extracellular domain, 25..645 of the canonical, crosses that end and keeps
-    // its mapped part, 25..404.
-    const std::vector<chem::Annotation> extracellular =
-        with_range(r.set, chem::KIND_REGION, "UniProtKB:P00533-2", 25, 404);
-    ASSERT_EQ(extracellular.size(), 1U);
-    EXPECT_EQ(extracellular[0].GetType(), chem::REGION_TOPOLOGICAL_DOMAIN);
-    EXPECT_EQ(extracellular[0].GetLabel(), "Extracellular");
-    EXPECT_TRUE(is_partial(extracellular[0]));
-
-    // The mature chain, 25..1210 of the canonical, has both ends mapped (1210 to 405), so it
-    // keeps both and is not partial; neither is the signal peptide, which maps whole.
+    // The isoform's 405 residues pair with canonical 1..405; canonical 406..1210 has no isoform
+    // position. The mature chain (25..1210) and the extracellular domain (25..645) cross that
+    // end and keep their mapped part, 25..405.
     const std::vector<chem::Annotation> chain =
         with_range(r.set, chem::KIND_REGION, "UniProtKB:P00533-2", 25, 405);
-    ASSERT_EQ(chain.size(), 1U);
-    EXPECT_EQ(chain[0].GetType(), chem::REGION_CHAIN);
-    EXPECT_FALSE(is_partial(chain[0]));
+    ASSERT_EQ(chain.size(), 2U);
+    for (const chem::Annotation& region : chain) {
+        EXPECT_TRUE(is_partial(region)) << region.GetLabel();
+    }
+    const auto has_type = [&](const std::string& type) {
+        return std::any_of(chain.begin(), chain.end(),
+                           [&](const chem::Annotation& a) { return a.GetType() == type; });
+    };
+    EXPECT_TRUE(has_type(chem::REGION_CHAIN));
+    EXPECT_TRUE(has_type(chem::REGION_TOPOLOGICAL_DOMAIN));
+
+    // The cytoplasmic domain, 669..1210 of the canonical, lies wholly past the isoform's end.
+    const SkippedFeature* cytoplasmic =
+        find_skipped_feature(r.report, "Topological domain 669-1210");
+    ASSERT_NE(cytoplasmic, nullptr);
+    EXPECT_EQ(cytoplasmic->reason, "not present in isoform");
+
+    // The signal peptide maps whole and is not partial.
     const std::vector<chem::Annotation> signal =
         with_range(r.set, chem::KIND_REGION, "UniProtKB:P00533-2", 1, 24);
     ASSERT_EQ(signal.size(), 1U);

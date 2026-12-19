@@ -90,7 +90,8 @@ struct AnnotationResult {
 /// Every feature of the canonical entry whose type ``feature_types`` admits becomes an
 /// annotation with ``REFERENCE_RANGE`` targets on the selected reference, so it keeps its full
 /// extent whatever part of it the structure holds. With an isoform selected, feature positions
-/// are carried from the canonical sequence to the isoform through a global alignment of the two:
+/// are carried from the canonical sequence to the isoform through a semi-global alignment of the
+/// isoform to the canonical, so canonical residues beyond the isoform's ends stay unmapped:
 /// a feature partly outside the isoform keeps its mapped part and gets the property
 /// ``partial = true``, and one with no mapped position is reported, not converted. With
 /// ``annotate_differences``, each aligned chain's differences from the reference are annotated
