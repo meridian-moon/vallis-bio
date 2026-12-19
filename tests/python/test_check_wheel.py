@@ -24,7 +24,7 @@ COMPLETE = [
     "vallis/bio/__init__.py", "vallis/bio/py.typed",
     "vallis/bio/StructureHealth/__init__.py", "vallis/bio/StructureHealth/cli/__init__.py",
     "vallis/bio/StructureHealth/cli/__main__.py",
-    "vallis/bio/annotation/__init__.py",
+    "vallis/bio/annotation/__init__.py", "vallis/bio/annotation/fetch.py",
     "vallis/bio/_StructureHealth.py", "vallis/bio/_annotation.py", "vallis/bio/_build_info.py",
     "vallis/bio/_StructureHealth_ext.abi3.so", "vallis/bio/_annotation_ext.abi3.so",
     "vallis/bio/libvallis_bio.dylib",
@@ -52,6 +52,13 @@ def test_missing_library_is_reported(tmp_path):
     files = [f for f in COMPLETE if not f.endswith(".dylib")]
     assert check.check_manifest(make(tmp_path, MAC, files)) == [
         "missing: vallis/bio/libvallis_bio.dylib"
+    ]
+
+
+def test_missing_fetch_module_is_reported(tmp_path):
+    files = [f for f in COMPLETE if not f.endswith("annotation/fetch.py")]
+    assert check.check_manifest(make(tmp_path, MAC, files)) == [
+        "missing: vallis/bio/annotation/fetch.py"
     ]
 
 

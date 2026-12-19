@@ -321,7 +321,8 @@ which features were not converted.
 The fetch helper is Python only. `fetch_uniprot_entry` downloads one entry's JSON
 from `https://rest.uniprot.org/uniprotkb/<accession>.json`, optionally caching
 it under `cache_dir`; `load_uniprot_entry` fetches and parses it. A failed
-download raises `UniProtFetchError`.
+download raises `UniProtFetchError`, as does a response that is not a UniProtKB
+entry (such as a proxy's error page), which is never cached.
 
 ```python
 from vallis.bio.annotation import load_uniprot_entry
@@ -348,8 +349,6 @@ options = UniProtAnnotatorOptions()
 options.feature_types = StringVector(["Active site", "Binding site"])
 result = UniProtAnnotator(options).Annotate(mol, entry)
 
-# With an isoform of the entry (here a structure of that protein would be needed):
-#   UniProtAnnotator().Annotate(egfr_mol, egfr_entry, egfr_isoform_entry)
 # AnnotateInto(mol, entry, isoform_or_None, annotation_set) adds to a set you already hold.
 
 for chain in result.report.aligned:
@@ -367,6 +366,60 @@ for site in sites[5:7]:  # the 3CL-PRO (nsp5) sites, which 6LU7 chain A holds
 
 text = result.set.to_json()  # vallis-chem's JSON writer; JsonWriteOptions filters it
 assert len(AnnotationSet.from_json(text)) == len(result.set)
+```
+
+In Python, each access to `result.set` or `result.report` returns a copy, so
+bind `s = result.set` once and change `s`; `result.set.Add(...)` changes a copy
+that is then thrown away.
+
+With an isoform selected, features are carried from the canonical sequence to
+the isoform. A feature that crosses where the isoform ends or differs keeps its
+mapped part and is marked `partial`; one wholly outside the isoform is skipped
+(`not present in isoform`). Variant features state the canonical's residues, so
+an `Alternative sequence` is skipped (`describes an isoform of the canonical
+sequence`), as is a natural variant, mutagenesis or conflict that is partial or
+whose residues the isoform does not have (`reference residues differ in
+isoform`). Offline, from the repository root, EGFR isoform 2 (405 residues)
+against the 1IVO extracellular-domain structure:
+
+```python
+from collections import Counter
+
+from openeye import oechem
+
+from vallis.bio.annotation import UniProtAnnotator, UniProtEntry
+
+egfr = UniProtEntry.FromFile("tests/data/uniprot/P00533.json.gz")
+isoform = UniProtEntry.FromFile("tests/data/uniprot/P00533-2.json.gz")
+mol = oechem.OEGraphMol()
+oechem.OEReadMolecule(oechem.oemolistream("tests/data/mmcif/1ivo.cif.gz"), mol)
+
+result = UniProtAnnotator().Annotate(mol, egfr, isoform)
+report, s = result.report, result.set  # bind once: each access copies
+for chain in report.aligned:
+    print("aligned", chain.chain, chain.reference_id, f"{chain.identity:.3f}")
+
+# The mature chain, 25..1210 of the canonical, keeps 25..405 on the isoform
+for region in s.find(kind="region"):
+    if region.HasProperty("partial"):
+        target = region.GetTargets()[0]
+        print(f"partial {region.GetType()} {target.begin}..{target.end} {region.GetLabel()}")
+
+for reason, count in sorted(Counter(f.reason for f in report.skipped_features).items()):
+    print(count, "skipped:", reason)
+```
+
+It prints:
+
+```text
+aligned A UniProtKB:P00533-2 0.997
+aligned B UniProtKB:P00533-2 0.997
+partial chain 25..405 Epidermal growth factor receptor
+partial topological_domain 25..405 Extracellular
+partial repeat 390..405 Approximate
+partial strand 405..405
+6 skipped: describes an isoform of the canonical sequence
+220 skipped: not present in isoform
 ```
 
 The same in C++:

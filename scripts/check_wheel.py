@@ -35,7 +35,7 @@ _NON_BINARY = [
     "__init__.py", "py.typed",
     "StructureHealth/__init__.py", "StructureHealth/cli/__init__.py",
     "StructureHealth/cli/__main__.py",
-    "annotation/__init__.py",
+    "annotation/__init__.py", "annotation/fetch.py",
     "_StructureHealth.py", "_annotation.py", "_build_info.py",
 ]  # fmt: skip
 _OPENEYE_NAME = re.compile(r"^(lib)?oe[a-z0-9]*([-.][0-9][0-9.]*)?\.(so|dylib|dll)(\.[0-9.]+)?$")
