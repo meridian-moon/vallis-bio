@@ -2,10 +2,17 @@
 /// \brief A UniProtKB entry read from the UniProt REST API's JSON format.
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
 namespace vallis::bio::annotation {
+
+/// \brief The default cap, in bytes, on the text UniProtEntry::FromFile reads: 64 MiB.
+///
+/// The largest UniProtKB JSON entries are a few megabytes, so the cap only stops hostile or
+/// corrupt input, such as a small gzip file that expands without bound.
+inline constexpr std::size_t UNIPROT_MAX_ENTRY_BYTES = 67108864;
 
 /// \brief One evidence attribution of a UniProtKB feature.
 struct UniProtEvidence {
@@ -77,13 +84,19 @@ public:
 
     /// \brief Parse an entry from a file of UniProt REST JSON.
     ///
-    /// A path ending in ``.gz`` is read as gzip-compressed text, any other as plain text.
+    /// A path ending in ``.gz`` is read as gzip-compressed text, any other as plain text. The
+    /// text, after decompression, may be at most ``max_bytes`` long; reading stops as soon as
+    /// it passes the limit, before any of it is parsed.
     ///
     /// \param path The file to read.
+    /// \param max_bytes The largest text, in bytes, to accept.
     /// \return The entry.
-    /// \throws std::runtime_error ``cannot read <path>`` when the file cannot be opened or read.
+    /// \throws std::runtime_error ``cannot read <path>`` when the file cannot be opened or read,
+    ///     or ``<path>: entry exceeds <max_bytes> bytes`` when its text is longer than
+    ///     ``max_bytes``.
     /// \throws std::invalid_argument As for FromJson.
-    static UniProtEntry FromFile(const std::string& path);
+    static UniProtEntry FromFile(const std::string& path,
+                                 std::size_t max_bytes = UNIPROT_MAX_ENTRY_BYTES);
 
     /// \brief The primary accession, such as ``P00533`` or, for an isoform, ``P00533-2``.
     const std::string& GetAccession() const { return accession_; }

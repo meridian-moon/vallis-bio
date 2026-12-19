@@ -44,3 +44,13 @@ def test_features_outlive_their_entry() -> None:
     assert chain.begin == 1
     assert chain.end == 164
     assert evidences[0].code.startswith("ECO:")
+
+
+def test_from_file_reads_gzip_and_enforces_a_size_limit() -> None:
+    from vallis.bio.annotation import UniProtEntry
+
+    path = str(DATA_DIR / "P00720.json.gz")
+
+    assert UniProtEntry.FromFile(path).GetAccession() == "P00720"
+    with pytest.raises(RuntimeError, match=r": entry exceeds 1024 bytes$"):
+        UniProtEntry.FromFile(path, 1024)

@@ -8,9 +8,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
+#include <istream>
 #include <limits>
 #include <memory>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -208,16 +208,42 @@ UniProtIsoform read_isoform(const Json& json, const std::string& path) {
     return isoform;
 }
 
-/// Read the whole of a stream OEPlatform opened.
-std::string drain(OEPlatform::oeistream& in) {
+constexpr std::size_t READ_CHUNK_BYTES = std::size_t{1} << 16U;
+
+/// Append a chunk read from a file, refusing to let the text grow past max_bytes.
+void append_bounded(std::string& text, const char* data, std::size_t count, std::size_t max_bytes,
+                    const std::string& path) {
+    // text.size() never exceeds max_bytes, so the subtraction cannot wrap.
+    if (count > max_bytes - text.size()) {
+        throw std::runtime_error(path + ": entry exceeds " + std::to_string(max_bytes) + " bytes");
+    }
+    text.append(data, count);
+}
+
+/// Read a stream OEPlatform opened, up to max_bytes of it.
+std::string drain(OEPlatform::oeistream& in, std::size_t max_bytes, const std::string& path) {
     std::string text;
-    std::array<char, std::size_t{1} << 16U> buffer{};
+    std::array<char, READ_CHUNK_BYTES> buffer{};
     for (;;) {
         const std::size_t count = in.read(buffer.data(), buffer.size());
         if (count == 0) {
             break;
         }
-        text.append(buffer.data(), count);
+        append_bounded(text, buffer.data(), count, max_bytes, path);
+    }
+    return text;
+}
+
+/// Read a standard stream, up to max_bytes of it.
+std::string drain(std::istream& in, std::size_t max_bytes, const std::string& path) {
+    std::string text;
+    std::array<char, READ_CHUNK_BYTES> buffer{};
+    while (in) {
+        in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+        append_bounded(text, buffer.data(), static_cast<std::size_t>(in.gcount()), max_bytes, path);
+    }
+    if (in.bad()) {
+        throw std::runtime_error("cannot read " + path);
     }
     return text;
 }
@@ -301,7 +327,7 @@ UniProtEntry UniProtEntry::FromJson(const std::string& text) {
     return entry;
 }
 
-UniProtEntry UniProtEntry::FromFile(const std::string& path) {
+UniProtEntry UniProtEntry::FromFile(const std::string& path, std::size_t max_bytes) {
     std::string text;
     if (has_gz_suffix(path)) {
         // oeigzstream reads a truncated stream as a clean, shorter text. That is harmless
@@ -311,18 +337,13 @@ UniProtEntry UniProtEntry::FromFile(const std::string& path) {
             throw std::runtime_error("cannot read " + path);
         }
         OEPlatform::oeigzstream gz(file.release(), true);
-        text = drain(gz);
+        text = drain(gz, max_bytes, path);
     } else {
         std::ifstream in(path, std::ios::binary);
         if (!in) {
             throw std::runtime_error("cannot read " + path);
         }
-        std::ostringstream buffer;
-        buffer << in.rdbuf();
-        if (in.bad()) {
-            throw std::runtime_error("cannot read " + path);
-        }
-        text = buffer.str();
+        text = drain(in, max_bytes, path);
     }
     return FromJson(text);
 }

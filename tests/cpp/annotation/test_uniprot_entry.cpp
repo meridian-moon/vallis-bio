@@ -2,7 +2,10 @@
 
 #include "vallis/bio/annotation.h"
 
+#include <oeplatform.h>
+
 #include <algorithm>
+#include <cstddef>
 #include <cstdio>
 #include <fstream>
 #include <stdexcept>
@@ -47,6 +50,21 @@ void expect_error(const std::string& text, const std::string& message_start) {
     } catch (const std::invalid_argument& e) {
         EXPECT_EQ(std::string(e.what()).rfind(message_start, 0), 0U)
             << "message: " << e.what() << "\nexpected to start with: " << message_start;
+    }
+}
+
+void write_file(const std::string& path, const std::string& bytes) {
+    std::ofstream out(path, std::ios::binary);
+    out << bytes;
+}
+
+void expect_too_large(const std::string& path, std::size_t max_bytes) {
+    try {
+        UniProtEntry::FromFile(path, max_bytes);
+        ADD_FAILURE() << "no error for " << path;
+    } catch (const std::runtime_error& error) {
+        EXPECT_EQ(std::string(error.what()),
+                  path + ": entry exceeds " + std::to_string(max_bytes) + " bytes");
     }
 }
 
@@ -230,6 +248,47 @@ TEST(UniProtEntry, ReadsPlainTextFilesAndReportsUnreadableOnes) {
     }
     const std::string missing_gz = data_path("uniprot/does_not_exist.json.gz");
     EXPECT_THROW(UniProtEntry::FromFile(missing_gz), std::runtime_error);
+}
+
+TEST(UniProtEntry, FromFileRejectsEntriesOverTheSizeLimit) {
+    constexpr std::size_t SMALL_LIMIT = 1024;
+    constexpr std::size_t LARGE_LIMIT = std::size_t{1} << 20U;
+    const std::string json =
+        R"({"primaryAccession":"P3","sequence":{"value":")" + std::string(4000, 'A') + R"("}})";
+    std::string compressed;
+    ASSERT_TRUE(OEPlatform::OECompress(compressed, json));
+    // The compressed file is under the limit; only its decompressed text is over it.
+    ASSERT_LT(compressed.size(), SMALL_LIMIT);
+
+    const std::string plain_path = ::testing::TempDir() + "uniprot_entry_large.json";
+    const std::string gz_path = ::testing::TempDir() + "uniprot_entry_large.json.gz";
+    write_file(plain_path, json);
+    write_file(gz_path, compressed);
+
+    expect_too_large(plain_path, SMALL_LIMIT);
+    expect_too_large(gz_path, SMALL_LIMIT);
+    EXPECT_EQ(UniProtEntry::FromFile(plain_path, LARGE_LIMIT).GetAccession(), "P3");
+    EXPECT_EQ(UniProtEntry::FromFile(gz_path, LARGE_LIMIT).GetSequence().size(), 4000U);
+    EXPECT_EQ(UniProtEntry::FromFile(gz_path).GetAccession(), "P3");
+    // The limit is inclusive: a file of exactly max_bytes is read.
+    EXPECT_EQ(UniProtEntry::FromFile(plain_path, json.size()).GetAccession(), "P3");
+    expect_too_large(plain_path, json.size() - 1);
+    std::remove(plain_path.c_str());
+    std::remove(gz_path.c_str());
+}
+
+TEST(UniProtEntry, DeeplyNestedInputIsAnErrorNotACrash) {
+    constexpr std::size_t DEPTH = 100000;
+    const std::string nested = std::string(DEPTH, '[') + std::string(DEPTH, ']');
+    EXPECT_THROW(UniProtEntry::FromJson(nested), std::invalid_argument);
+    EXPECT_THROW(UniProtEntry::FromJson(std::string(DEPTH, '[')), std::invalid_argument);
+    const std::string nested_objects = R"({"primaryAccession":"P1","sequence":{"value":"MA"},"x":)";
+    std::string deep_member = nested_objects;
+    for (std::size_t i = 0; i < DEPTH; ++i) {
+        deep_member += R"({"a":)";
+    }
+    deep_member += "1" + std::string(DEPTH, '}') + "}";
+    EXPECT_EQ(UniProtEntry::FromJson(deep_member).GetAccession(), "P1");
 }
 
 } // namespace vallis::bio::annotation::test
