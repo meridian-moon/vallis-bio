@@ -143,33 +143,33 @@ find_package(OpenEye REQUIRED)
 # The protein suites (suites.cpp) nest every check, so the library always
 # builds all of them.
 set(VALLIS_BIO_SOURCES
-    src/StructureHealth/assessments/bond_angles.cpp
-    src/StructureHealth/assessments/bond_lengths.cpp
-    src/StructureHealth/assessments/buried_unsatisfied_hbonds.cpp
-    src/StructureHealth/assessments/ca_chirality.cpp
-    src/StructureHealth/assessments/cbeta_deviation.cpp
-    src/StructureHealth/assessments/chain_breaks.cpp
-    src/StructureHealth/assessments/geometry_outliers.cpp
-    src/StructureHealth/assessments/metal_coordination.cpp
-    src/StructureHealth/assessments/metal_ligand_residues.cpp
-    src/StructureHealth/assessments/missing_atoms.cpp
-    src/StructureHealth/assessments/peptide_omega.cpp
-    src/StructureHealth/assessments/ramachandran.cpp
-    src/StructureHealth/data/engh_huber_2001.cpp
-    src/StructureHealth/data/metalcoord_reference.cpp
-    src/StructureHealth/data/protor_radii.cpp
-    src/StructureHealth/detail/peptide.cpp
-    src/StructureHealth/geometry/expected_atoms.cpp
-    src/StructureHealth/geometry/ideal_cbeta.cpp
-    src/StructureHealth/geometry/targets.cpp
-    src/StructureHealth/hbond/criteria.cpp
-    src/StructureHealth/hbond/polar_atoms.cpp
-    src/StructureHealth/metal/counted_ligands.cpp
-    src/StructureHealth/metal/linalg.cpp
-    src/StructureHealth/metal/motifs.cpp
-    src/StructureHealth/metal/polyhedra.cpp
-    src/StructureHealth/metal/sites.cpp
-    src/StructureHealth/suites.cpp
+    src/health/assessments/bond_angles.cpp
+    src/health/assessments/bond_lengths.cpp
+    src/health/assessments/buried_unsatisfied_hbonds.cpp
+    src/health/assessments/ca_chirality.cpp
+    src/health/assessments/cbeta_deviation.cpp
+    src/health/assessments/chain_breaks.cpp
+    src/health/assessments/geometry_outliers.cpp
+    src/health/assessments/metal_coordination.cpp
+    src/health/assessments/metal_ligand_residues.cpp
+    src/health/assessments/missing_atoms.cpp
+    src/health/assessments/peptide_omega.cpp
+    src/health/assessments/ramachandran.cpp
+    src/health/data/engh_huber_2001.cpp
+    src/health/data/metalcoord_reference.cpp
+    src/health/data/protor_radii.cpp
+    src/health/detail/peptide.cpp
+    src/health/geometry/expected_atoms.cpp
+    src/health/geometry/ideal_cbeta.cpp
+    src/health/geometry/targets.cpp
+    src/health/hbond/criteria.cpp
+    src/health/hbond/polar_atoms.cpp
+    src/health/metal/counted_ligands.cpp
+    src/health/metal/linalg.cpp
+    src/health/metal/motifs.cpp
+    src/health/metal/polyhedra.cpp
+    src/health/metal/sites.cpp
+    src/health/suites.cpp
     src/annotation/feature_mapping.cpp
     src/annotation/uniprot_annotator.cpp
     src/annotation/uniprot_entry.cpp
@@ -184,7 +184,7 @@ add_library(vallis_bio SHARED ${VALLIS_BIO_SOURCES})
 # executable finds libvallis_chem and OpenEye through CMake's build RPATH on
 # itself, because dyld searches every LC_RPATH in the load chain. On Linux the
 # test executable links with --no-as-needed to the same end
-# (tests/cpp/StructureHealth/CMakeLists.txt). CI's test-cpp-linux job builds
+# (tests/cpp/health/CMakeLists.txt). CI's test-cpp-linux job builds
 # and runs the tests this way on Ubuntu, whose GCC passes --as-needed by default.
 if(APPLE)
     set(_VALLIS_BIO_ORIGIN "@loader_path")
@@ -206,11 +206,11 @@ set_target_properties(vallis_bio PROPERTIES
 
 # The checks' private helpers (data/, geometry/, hbond/,
 # assessments/geometry_outliers.h) are included relative to
-# src/StructureHealth, as they were in oehealth's src/. The annotation
+# src/health, as they were in oehealth's src/. The annotation
 # module's private headers are included relative to src/annotation.
 target_include_directories(vallis_bio
     PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/StructureHealth
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/health
         ${CMAKE_CURRENT_SOURCE_DIR}/src/annotation
 )
 
@@ -285,7 +285,7 @@ if(VALLIS_BIO_BUILD_PYTHON)
         COMPONENT python
         FILES_MATCHING
         PATTERN "__pycache__" EXCLUDE
-        PATTERN "_StructureHealth.py" EXCLUDE
+        PATTERN "_health.py" EXCLUDE
         PATTERN "_annotation.py" EXCLUDE
         PATTERN "_build_info.py" EXCLUDE
         PATTERN "*.py"

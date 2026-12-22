@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "vallis/bio/StructureHealth/StructureHealth.h"
 #include "vallis/bio/annotation.h"
+#include "vallis/bio/health.h"
 
 #include <oebio.h>
 #include <oechem.h>

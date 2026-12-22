@@ -28,15 +28,15 @@ from pathlib import Path
 
 PACKAGE = "vallis.bio"
 DIST_NAME = "vallis_bio"
-ENTRY_POINT = "structure_doctor = vallis.bio.StructureHealth.cli:main"
+ENTRY_POINT = "structure_doctor = vallis.bio.health.cli:main"
 
 _PKG_DIR = "vallis/bio"
 _NON_BINARY = [
     "__init__.py", "py.typed",
-    "StructureHealth/__init__.py", "StructureHealth/cli/__init__.py",
-    "StructureHealth/cli/__main__.py",
+    "health/__init__.py", "health/cli/__init__.py",
+    "health/cli/__main__.py",
     "annotation/__init__.py", "annotation/fetch.py",
-    "_StructureHealth.py", "_annotation.py", "_build_info.py",
+    "_health.py", "_annotation.py", "_build_info.py",
 ]  # fmt: skip
 _OPENEYE_NAME = re.compile(r"^(lib)?oe[a-z0-9]*([-.][0-9][0-9.]*)?\.(so|dylib|dll)(\.[0-9.]+)?$")
 _EXTENSION_NAME = re.compile(r"^_(\w+)_ext\.")
@@ -62,7 +62,7 @@ def required_paths(platform_tag: str) -> list[str]:
     :returns: Exact paths and glob patterns, one per required file.
     """
     paths = [f"{_PKG_DIR}/{name}" for name in _NON_BINARY]
-    paths.append(f"{_PKG_DIR}/_StructureHealth_ext.*")
+    paths.append(f"{_PKG_DIR}/_health_ext.*")
     paths.append(f"{_PKG_DIR}/_annotation_ext.*")
     paths.append(f"{_PKG_DIR}/{library_name(platform_tag)}")
     return paths

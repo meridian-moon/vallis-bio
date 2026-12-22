@@ -22,16 +22,16 @@ SPEC.loader.exec_module(check)
 
 COMPLETE = [
     "vallis/bio/__init__.py", "vallis/bio/py.typed",
-    "vallis/bio/StructureHealth/__init__.py", "vallis/bio/StructureHealth/cli/__init__.py",
-    "vallis/bio/StructureHealth/cli/__main__.py",
+    "vallis/bio/health/__init__.py", "vallis/bio/health/cli/__init__.py",
+    "vallis/bio/health/cli/__main__.py",
     "vallis/bio/annotation/__init__.py", "vallis/bio/annotation/fetch.py",
-    "vallis/bio/_StructureHealth.py", "vallis/bio/_annotation.py", "vallis/bio/_build_info.py",
-    "vallis/bio/_StructureHealth_ext.abi3.so", "vallis/bio/_annotation_ext.abi3.so",
+    "vallis/bio/_health.py", "vallis/bio/_annotation.py", "vallis/bio/_build_info.py",
+    "vallis/bio/_health_ext.abi3.so", "vallis/bio/_annotation_ext.abi3.so",
     "vallis/bio/libvallis_bio.dylib",
 ]  # fmt: skip
 MAC = "vallis_bio-0.1.0-cp311-abi3-macosx_11_0_arm64.whl"
 WIN = "vallis_bio-0.1.0-cp311-abi3-win_amd64.whl"
-ENTRY_POINTS = "[console_scripts]\nstructure_doctor = vallis.bio.StructureHealth.cli:main\n"
+ENTRY_POINTS = "[console_scripts]\nstructure_doctor = vallis.bio.health.cli:main\n"
 
 
 def make(tmp_path: Path, name: str, files: list[str], entry_points: str = ENTRY_POINTS) -> Path:
@@ -93,14 +93,14 @@ def test_openeye_rule_matches_whole_directory_components_only(tmp_path):
 
 def test_missing_entry_point_is_reported(tmp_path):
     assert check.check_manifest(make(tmp_path, MAC, COMPLETE, entry_points="")) == [
-        "entry-point: structure_doctor = vallis.bio.StructureHealth.cli:main not declared"
+        "entry-point: structure_doctor = vallis.bio.health.cli:main not declared"
     ]
 
 
 def test_missing_cli_module_is_reported(tmp_path):
     files = [f for f in COMPLETE if not f.endswith("cli/__main__.py")]
     assert check.check_manifest(make(tmp_path, MAC, files)) == [
-        "missing: vallis/bio/StructureHealth/cli/__main__.py"
+        "missing: vallis/bio/health/cli/__main__.py"
     ]
 
 

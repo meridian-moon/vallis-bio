@@ -2,7 +2,7 @@
 
 #include "feature_mapping.h"
 
-#include "vallis/bio/StructureHealth/StructureHealth.h"
+#include "vallis/bio/health.h"
 
 #include "vallis/chem/MolIO/structure/oemol_bridge.h"
 #include "vallis/chem/MolIO/structure/structure.h"

@@ -18,13 +18,13 @@ dependencies = [
 ]
 
 [project.scripts]
-structure_doctor = "vallis.bio.StructureHealth.cli:main"
+structure_doctor = "vallis.bio.health.cli:main"
 
 [tool.setuptools]
 packages = [
     "vallis.bio",
-    "vallis.bio.StructureHealth",
-    "vallis.bio.StructureHealth.cli",
+    "vallis.bio.health",
+    "vallis.bio.health.cli",
     "vallis.bio.annotation",
 ]
 

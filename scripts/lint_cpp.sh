@@ -21,7 +21,7 @@ build_dir=$(cd "$build_dir" && pwd)
 cd "$repo_root"
 
 # git ls-files keeps generated sources (SWIG wrappers, build outputs) out.
-lint_dirs=(include/vallis/bio src/StructureHealth src/annotation tests/cpp/StructureHealth
+lint_dirs=(include/vallis/bio src/health src/annotation tests/cpp/health
     tests/cpp/annotation)
 format_files=()
 while IFS= read -r f; do format_files+=("$f"); done \

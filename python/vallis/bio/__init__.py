@@ -3,7 +3,7 @@
 The checks build on :mod:`vallis.chem`'s MolHealth framework and link the
 ``libvallis_chem`` that vallis-chem ships. Importing :mod:`vallis.chem` first
 prepares the OpenEye runtime and loads that one ``libvallis_chem`` image, so
-the ``_StructureHealth`` and ``_annotation`` extensions resolve to it rather
+the ``_health`` and ``_annotation`` extensions resolve to it rather
 than to a second copy.
 """
 
@@ -27,7 +27,7 @@ _CHEM_DLL_DIRECTORIES: list[Any] = []
 def _add_chem_dll_directory() -> None:
     """Put the directory holding ``vallis_chem.dll`` on the Windows search path.
 
-    The ``_StructureHealth_ext`` and ``_annotation_ext`` extensions link
+    The ``_health_ext`` and ``_annotation_ext`` extensions link
     ``vallis_chem.dll``, which ships inside the ``vallis.chem`` package. Windows
     searches only an extension's own directory and those registered with
     ``os.add_dll_directory``, so the chem package directory must be registered
@@ -49,4 +49,4 @@ def _add_chem_dll_directory() -> None:
 _add_chem_dll_directory()
 # Extension modules not built yet (or absent from this installation) are
 # skipped by prepare.
-_prepare(__name__, Path(__file__).parent, ["_StructureHealth_ext", "_annotation_ext"])
+_prepare(__name__, Path(__file__).parent, ["_health_ext", "_annotation_ext"])

@@ -207,7 +207,7 @@ CMakeUserPresets.json
 python/vallis/bio/*.so
 python/vallis/bio/*.dylib
 python/vallis/bio/_*_ext*
-python/vallis/bio/_StructureHealth.py
+python/vallis/bio/_health.py
 python/vallis/bio/_annotation.py
 python/vallis/bio/_build_info.py
 CMakeUserPresets.json

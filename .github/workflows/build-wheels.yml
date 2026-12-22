@@ -518,7 +518,7 @@ jobs:
             --no-cache-dir
           pip install "vallis-chem==$VALLIS_CHEM_VERSION"
           pip install dist/vallis_bio-*.whl
-          python -c "import sys, vallis.bio, vallis.bio.StructureHealth, vallis.bio.annotation; print('vallis.bio', vallis.bio.__version__, 'loaded under Python', sys.version)"
+          python -c "import sys, vallis.bio, vallis.bio.health, vallis.bio.annotation; print('vallis.bio', vallis.bio.__version__, 'loaded under Python', sys.version)"
 
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v7
@@ -530,7 +530,7 @@ jobs:
   # The wheel jobs build without the C++ tests, on RHEL-family toolchains that
   # do not pass --as-needed by default. This job builds libvallis_bio and its
   # C++ tests on Ubuntu, whose GCC does, so it exercises the tests' Linux link
-  # setup (tests/cpp/StructureHealth/CMakeLists.txt), and runs them.
+  # setup (tests/cpp/health/CMakeLists.txt), and runs them.
   test-cpp-linux:
 
     permissions:
@@ -623,7 +623,7 @@ jobs:
             -DPython3_EXECUTABLE="$RUNNER_TEMP/venv/bin/python"
           cmake --build build/cpp
           grep -c -- --no-as-needed build/cpp/build.ninja
-          readelf -d build/cpp/tests/cpp/StructureHealth/vallis_bio_tests | grep -E "NEEDED|RUNPATH"
+          readelf -d build/cpp/tests/cpp/health/vallis_bio_tests | grep -E "NEEDED|RUNPATH"
 
       - name: Run the C++ tests
         run: |

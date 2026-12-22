@@ -23,7 +23,7 @@ data and gemmi's radii are MPL-2.0, so the output carries an MPL-2.0 notice.
 Run it with CCP4's Python, which provides MetalCoord, gemmi, numpy, and pandas::
 
     ~/Applications/ccp4-9/bin/ccp4-python -I scripts/generate_metal_coordination.py \\
-        <metalCoord data dir> src/StructureHealth/data/metalcoord_reference.cpp
+        <metalCoord data dir> src/health/data/metalcoord_reference.cpp
 
 The output is already clang-format clean; the tables are kept one row per
 line inside ``clang-format off`` regions.
@@ -54,7 +54,7 @@ MAX_COORDINATION = 9
 MIN_SAMPLE_SIZE = 30
 MIN_FRACTION = 0.05
 MAX_ATOMIC_NUMBER = 118
-OUTPUT_PATH = "src/StructureHealth/data/metalcoord_reference.cpp"
+OUTPUT_PATH = "src/health/data/metalcoord_reference.cpp"
 
 
 class GeneratorError(Exception):
@@ -361,7 +361,7 @@ def render(
         "",
         "#include <array>",
         "",
-        "namespace Vallis::StructureHealth::data {",
+        "namespace vallis::bio::health::data {",
         "namespace {",
         "",
     ]
@@ -379,7 +379,7 @@ def render(
     lines += [
         f"const char* metalcoord_version() {{ return {quote(METALCOORD_VERSION)}; }}",
         "",
-        "} // namespace Vallis::StructureHealth::data",
+        "} // namespace vallis::bio::health::data",
         "",
     ]
     return "\n".join(lines)

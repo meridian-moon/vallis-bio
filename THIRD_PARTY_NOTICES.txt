@@ -1,6 +1,6 @@
 vallis-bio includes compiled code from the following third-party projects.
 vallis-bio's own source code is licensed under the MIT License (see LICENSE), except
-src/StructureHealth/data/metalcoord_reference.cpp, which is MPL-2.0 (LICENSES/MPL-2.0.txt).
+src/health/data/metalcoord_reference.cpp, which is MPL-2.0 (LICENSES/MPL-2.0.txt).
 
 UniProtKB (sequence and entry data used as test fixtures under tests/data)
   License: Creative Commons Attribution 4.0 International (CC BY 4.0)

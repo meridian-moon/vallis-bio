@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from vallis.bio import StructureHealth
+from vallis.bio import health
 from vallis.chem import MolHealth
 
 # The vallis-chem shared library: vallis_chem.dll on Windows, libvallis_chem.so
@@ -103,10 +103,10 @@ _IMPORT_ORDERS = {
     "chem_first": [
         "vallis.chem.MolIO",
         "vallis.chem.MolHealth",
-        "vallis.bio.StructureHealth",
+        "vallis.bio.health",
     ],
     "bio_first": [
-        "vallis.bio.StructureHealth",
+        "vallis.bio.health",
         "vallis.chem.MolIO",
         "vallis.chem.MolHealth",
     ],
@@ -115,7 +115,7 @@ _IMPORT_ORDERS = {
 
 def test_result_class_is_shared(crambin):
     """A bio check returns vallis.chem's AssessmentResult, not a copy of it."""
-    result = StructureHealth.ChainBreakAssessment().Run(crambin)
+    result = health.ChainBreakAssessment().run(crambin)
 
     assert isinstance(result, MolHealth.AssessmentResult)
     assert type(result) is MolHealth.AssessmentResult
@@ -126,10 +126,10 @@ def test_mixed_suite_runs_both(crambin):
     suite = MolHealth.AssessmentSuite(
         "mixed",
         "",
-        [StructureHealth.ChainBreakAssessment(), MolHealth.ClashAssessment()],
+        [health.ChainBreakAssessment(), MolHealth.ClashAssessment()],
     )
 
-    result = suite.Run(crambin)
+    result = suite.run(crambin)
 
     assert [child.assessment for child in result.children] == [
         "chain_breaks",

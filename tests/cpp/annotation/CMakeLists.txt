@@ -28,7 +28,7 @@ target_link_libraries(vallis_bio_annotation_tests
 
 # The same Linux link setup as vallis_bio_tests, for the same reason: the
 # executable must keep libvallis_chem and OpenEye in its own NEEDED list so its
-# build RUNPATH resolves them (tests/cpp/StructureHealth/CMakeLists.txt).
+# build RUNPATH resolves them (tests/cpp/health/CMakeLists.txt).
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_options(vallis_bio_annotation_tests PRIVATE "LINKER:--no-as-needed")
 endif()

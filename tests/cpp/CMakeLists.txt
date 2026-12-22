@@ -13,5 +13,5 @@ FetchContent_MakeAvailable(googletest)
 
 include(GoogleTest)
 
-add_subdirectory(StructureHealth)
+add_subdirectory(health)
 add_subdirectory(annotation)

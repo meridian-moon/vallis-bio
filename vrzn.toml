@@ -18,9 +18,9 @@ type = "python-version-info"
 file = "CMakeLists.txt"
 type = "cmake-project"
 
-# The one definition of the version macros; StructureHealth.i %includes this
+# The one definition of the version macros; health.i %includes this
 # header to wrap them.
 [[locations]]
-file = "include/vallis/bio/StructureHealth/StructureHealth.h"
+file = "include/vallis/bio/health.h"
 type = "c-define"
 prefix = "VALLIS_BIO"

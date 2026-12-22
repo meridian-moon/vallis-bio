@@ -28,7 +28,7 @@ dependencies = [
 ]
 
 [project.scripts]
-structure_doctor = "vallis.bio.StructureHealth.cli:main"
+structure_doctor = "vallis.bio.health.cli:main"
 
 [project.optional-dependencies]
 # vallis-chem's view extra brings cnotebook for the viewer tests.
@@ -51,7 +51,7 @@ filterwarnings = [
 cmake.version = ">=3.26"
 cmake.build-type = "Release"
 build-dir = "build/{wheel_tag}"
-build.targets = ["_StructureHealth_python", "_annotation_python"]
+build.targets = ["_health_python", "_annotation_python"]
 install.components = ["python"]
 wheel.packages = []
 wheel.install-dir = "."
@@ -126,7 +126,7 @@ include = [
     "tests/**/*.py",
 ]
 extend-exclude = [
-    "python/vallis/bio/_StructureHealth.py",
+    "python/vallis/bio/_health.py",
     "python/vallis/bio/_annotation.py",
     "python/vallis/bio/_build_info.py",
     "scripts/build_python.py",
@@ -146,7 +146,7 @@ namespace_packages = true
 explicit_package_bases = true
 files = ["python/vallis", "scripts", "tests"]
 exclude = [
-    '^python/vallis/bio/_StructureHealth\.py$',
+    '^python/vallis/bio/_health\.py$',
     '^python/vallis/bio/_annotation\.py$',
     '^python/vallis/bio/_build_info\.py$',
     '^scripts/build_python\.py$',
@@ -157,7 +157,7 @@ warn_redundant_casts = true
 # The generated modules are not checked, and OpenEye ships no type information.
 [[tool.mypy.overrides]]
 module = [
-    "vallis.bio._StructureHealth",
+    "vallis.bio._health",
     "vallis.bio._annotation",
     "vallis.bio._build_info",
     "openeye",

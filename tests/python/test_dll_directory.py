@@ -1,4 +1,4 @@
-"""The Windows DLL search-path hook that lets ``_StructureHealth_ext`` find ``vallis_chem.dll``.
+"""The Windows DLL search-path hook that lets ``_health_ext`` find ``vallis_chem.dll``.
 
 Nothing here tests Windows DLL resolution, which needs a Windows host. It tests the
 Python-level contract the resolution depends on: the hook registers the directory of the
@@ -16,7 +16,7 @@ import pytest
 import vallis.bio
 import vallis.chem
 
-GOLDEN_TEST = Path(__file__).resolve().parent / "StructureHealth" / "test_cli_golden.py"
+GOLDEN_TEST = Path(__file__).resolve().parent / "health" / "test_cli_golden.py"
 
 
 @pytest.mark.parametrize("platform", ["darwin", "linux"])

@@ -8,7 +8,7 @@ standard amino acids, plus the peptide and disulfide link targets.
 Usage::
 
     python3 scripts/generate_engh_huber.py standard_geometry.cif \\
-        src/StructureHealth/data/engh_huber_2001.cpp
+        src/health/data/engh_huber_2001.cpp
 
 The output is already clang-format clean; the tables are kept one row per
 line inside ``clang-format off`` regions.
@@ -308,13 +308,13 @@ def render(
         "// Crystallography, Vol. F, pp. 382-392. Dordrecht: Kluwer Academic Publishers.",
         "// Command (one command, run from the repository root):",
         f"//   python3 scripts/generate_engh_huber.py {source_name}",
-        "//       src/StructureHealth/data/engh_huber_2001.cpp",
+        "//       src/health/data/engh_huber_2001.cpp",
         "",
         '#include "data/engh_huber_2001.h"',
         "",
         "#include <array>",
         "",
-        "namespace Vallis::StructureHealth::data {",
+        "namespace vallis::bio::health::data {",
         "namespace {",
         "",
     ]
@@ -335,7 +335,7 @@ def render(
         "",
         f"const char* source_version() {{ return {quote(version)}; }}",
         "",
-        "} // namespace Vallis::StructureHealth::data",
+        "} // namespace vallis::bio::health::data",
         "",
     ]
     return "\n".join(lines)

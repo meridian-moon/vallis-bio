@@ -17,7 +17,7 @@ if(SKBUILD)
     set(VALLIS_BIO_PYTHON_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/editable")
 endif()
 
-# StructureHealth.i %imports MolHealth.i and annotation.i %imports
+# health.i %imports MolHealth.i and annotation.i %imports
 # vallis-chem's annotation.i, which %include vallis-chem's headers.
 # cmake-openeye passes only SWIG_FLAGS to SWIG (target include directories
 # reach the C++ compiler, not SWIG), so both SDK directories are named here.
@@ -37,21 +37,20 @@ set(VALLIS_BIO_EXPECTED_LIB_VARS
     OEMOLPOTENTIAL_LIBRARY OEOPT_LIBRARY
 )
 
-# Module naming, as in vallis-chem: StructureHealth.i declares
-# %module(package="vallis.bio") _StructureHealth, and the compiled extension
-# is _StructureHealth_ext, because SWIG's default low-level name,
-# __StructureHealth, is name-mangled inside the proxy's class bodies. NAME
-# _StructureHealth keeps the target name _StructureHealth_python and the
-# proxy name _StructureHealth.py; -interface fixes the extension name the
-# proxy imports, and OUTPUT_NAME must match it, since the extension's init
-# function is PyInit_<interface>.
+# Module naming, as in vallis-chem: health.i declares
+# %module(package="vallis.bio") _health, and the compiled extension is
+# _health_ext, because SWIG's default low-level name, __health, is
+# name-mangled inside the proxy's class bodies. NAME _health keeps the target
+# name _health_python and the proxy name _health.py; -interface fixes the
+# extension name the proxy imports, and OUTPUT_NAME must match it, since the
+# extension's init function is PyInit_<interface>.
 openeye_add_swig_module(
-    NAME _StructureHealth
-    SWIG_FILE StructureHealth.i
+    NAME _health
+    SWIG_FILE health.i
     LINK_LIBS vallis_bio VallisChem::vallis_chem
     PYTHON_OUTPUT_DIR ${VALLIS_BIO_PYTHON_OUTPUT_DIR}
     STABLE_ABI ${VALLIS_BIO_USE_STABLE_ABI}
-    SWIG_FLAGS "-doxygen" "-interface" "_StructureHealth_ext"
+    SWIG_FLAGS "-doxygen" "-interface" "_health_ext"
         "-I${VallisChem_SWIG_DIR}" "-I${_VALLIS_CHEM_INCLUDE_DIR}"
         "-I${CMAKE_SOURCE_DIR}/include"
     EXPECTED_LIB_VARS ${VALLIS_BIO_EXPECTED_LIB_VARS}
@@ -63,8 +62,8 @@ openeye_add_swig_module(
 # openeye_add_swig_module assumes the extension sits directly in
 # site-packages/<pkg>/; it sits in site-packages/vallis/bio/, so the wheel
 # RPATH is the one libvallis_bio uses (top-level CMakeLists.txt).
-set_target_properties(_StructureHealth_python PROPERTIES
-    OUTPUT_NAME _StructureHealth_ext
+set_target_properties(_health_python PROPERTIES
+    OUTPUT_NAME _health_ext
     INSTALL_RPATH "${VALLIS_BIO_PACKAGE_RPATH}"
 )
 
@@ -97,7 +96,7 @@ set_target_properties(_annotation_python PROPERTIES
 # working on the copy at once in a parallel build could break each other.
 # Building the extensions one after another keeps each copy-then-add pair
 # together.
-add_dependencies(_annotation_python _StructureHealth_python)
+add_dependencies(_annotation_python _health_python)
 
 # Editable development: vallis.chem is not beside vallis/bio/ but in the
 # vallis-chem checkout, so the copies Python loads also search the absolute
@@ -121,7 +120,7 @@ if(NOT SKBUILD)
     endif()
     # Each target's step covers its extension and the libvallis_bio copy it
     # has just made.
-    foreach(_target IN ITEMS _StructureHealth_python _annotation_python)
+    foreach(_target IN ITEMS _health_python _annotation_python)
         foreach(_copy IN ITEMS
                 "${VALLIS_BIO_PYTHON_OUTPUT_DIR}/$<TARGET_FILE_NAME:${_target}>"
                 "${VALLIS_BIO_PYTHON_OUTPUT_DIR}/$<TARGET_FILE_NAME:vallis_bio>")
@@ -152,13 +151,13 @@ endif()
 
 # Wheel contents. The proxy is installed from the build tree under its final
 # name; the editable copies in python/vallis/bio are not used.
-install(TARGETS _StructureHealth_python _annotation_python
+install(TARGETS _health_python _annotation_python
     LIBRARY DESTINATION vallis/bio COMPONENT python
     RUNTIME DESTINATION vallis/bio COMPONENT python
 )
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/__StructureHealth.py"
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/__health.py"
     DESTINATION vallis/bio
-    RENAME "_StructureHealth.py"
+    RENAME "_health.py"
     COMPONENT python
 )
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/__annotation.py"
