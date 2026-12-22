@@ -3,8 +3,8 @@
 #include "test_helpers.h"
 #include "vallis/bio/health/assessments/chain_breaks.h"
 #include "vallis/bio/health/assessments/missing_atoms.h"
-#include "vallis/chem/MolHealth/detail/common.h"
-#include "vallis/chem/MolHealth/detail/measure.h"
+#include "vallis/chem/health/detail/common.h"
+#include "vallis/chem/health/detail/measure.h"
 
 #include <array>
 #include <cmath>
@@ -53,7 +53,7 @@ TEST(ChainBreakAssessment, RejectsAnInvalidSeverity) {
 TEST(ChainBreakAssessment, CrambinHasNoBreaks) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = ChainBreakAssessment().Run(mol);
+    const Result result = ChainBreakAssessment().Run(mol);
     EXPECT_EQ(result.status, Status::PASS);
     EXPECT_TRUE(result.findings.empty());
     ASSERT_EQ(result.metrics.size(), 2U);
@@ -67,10 +67,10 @@ TEST(ChainBreakAssessment, MovedResiduesGiveOneBreak) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     shift_residues_from(mol, 21, 10.0);
-    const double gap =
-        MolHealth::geometry::distance(mol, find_atom(mol, 20, "C"), find_atom(mol, 21, "N"));
+    const double gap = vallis::chem::health::geometry::distance(mol, find_atom(mol, 20, "C"),
+                                                                find_atom(mol, 21, "N"));
     ASSERT_GT(gap, 2.5);
-    const AssessmentResult result = ChainBreakAssessment().Run(mol);
+    const Result result = ChainBreakAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     const Finding& finding = result.findings[0];
     EXPECT_EQ(finding.code, "chain_break");
@@ -91,7 +91,7 @@ TEST(ChainBreakAssessment, MovedResiduesGiveOneBreak) {
 
     ChainBreakOptions options;
     options.finding_severity = Severity::INFO;
-    const AssessmentResult listed = ChainBreakAssessment(options).Run(mol);
+    const Result listed = ChainBreakAssessment(options).Run(mol);
     ASSERT_EQ(listed.findings.size(), 1U);
     EXPECT_EQ(listed.findings[0].severity, Severity::INFO);
     EXPECT_EQ(listed.status, Status::PASS);
@@ -106,7 +106,7 @@ TEST(ChainBreakAssessment, ResiduesOfAnotherChainAreNotChecked) {
         residue.SetExtChainID("B");
         OEChem::OEAtomSetResidue(atom, residue);
     });
-    const AssessmentResult result = ChainBreakAssessment().Run(mol);
+    const Result result = ChainBreakAssessment().Run(mol);
     EXPECT_TRUE(result.findings.empty());
     EXPECT_EQ(metric(result, "n_links_checked"), 44.0);
 }
@@ -115,11 +115,11 @@ TEST(ChainBreakAssessment, MissingNitrogenIsNotABreak) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     delete_atom(mol, 21, "N");
-    const AssessmentResult result = ChainBreakAssessment().Run(mol);
+    const Result result = ChainBreakAssessment().Run(mol);
     EXPECT_TRUE(result.findings.empty());
     EXPECT_EQ(metric(result, "n_links_checked"), 44.0);
     // The absent atom is reported once, by missing_atoms.
-    const AssessmentResult missing = MissingAtomAssessment().Run(mol);
+    const Result missing = MissingAtomAssessment().Run(mol);
     ASSERT_EQ(missing.findings.size(), 1U);
     EXPECT_EQ(missing.findings[0].message, "A THR 21 missing N");
 }
@@ -132,7 +132,7 @@ TEST(ChainBreakAssessment, NonFiniteCoordinatesAreSkipped) {
     std::array<double, 3> xyz = coords(mol, nitrogen);
     xyz[0] = std::nan("");
     set_coords(mol, nitrogen, xyz);
-    const AssessmentResult result = ChainBreakAssessment().Run(mol);
+    const Result result = ChainBreakAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_links_checked"), 44.0);
     EXPECT_EQ(metric(result, "n_breaks"), 0.0);
     EXPECT_TRUE(result.findings.empty());
@@ -147,7 +147,7 @@ TEST(ChainBreakAssessment, NumberingGapAloneIsNotABreak) {
         residue.SetResidueNumber(residue.GetResidueNumber() + 100);
         OEChem::OEAtomSetResidue(atom, residue);
     });
-    const AssessmentResult result = ChainBreakAssessment().Run(mol);
+    const Result result = ChainBreakAssessment().Run(mol);
     EXPECT_TRUE(result.findings.empty());
     EXPECT_EQ(metric(result, "n_links_checked"), 45.0);
 }
@@ -156,13 +156,13 @@ TEST(ChainBreakAssessment, NonStandardResiduesAreLeftOut) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     rename_residue(mol, 45, "MSE");
-    const AssessmentResult result = ChainBreakAssessment().Run(mol);
+    const Result result = ChainBreakAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_links_checked"), 43.0);
 }
 
 TEST(ChainBreakAssessment, EmptyMoleculeIsNotApplicable) {
     const OEChem::OEGraphMol empty;
-    const AssessmentResult result = ChainBreakAssessment().Run(empty);
+    const Result result = ChainBreakAssessment().Run(empty);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message,
               "no consecutive standard amino-acid residues with C and N atoms to check");
@@ -174,7 +174,7 @@ TEST(ChainBreakAssessment, NoMeasurableCandidateIsNotApplicable) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     set_all_x_nan(mol);
-    const AssessmentResult result = ChainBreakAssessment().Run(mol);
+    const Result result = ChainBreakAssessment().Run(mol);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message,
               "no consecutive standard amino-acid residues with a finite C-N distance");

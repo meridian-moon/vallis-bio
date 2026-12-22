@@ -17,8 +17,8 @@ if(SKBUILD)
     set(VALLIS_BIO_PYTHON_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/editable")
 endif()
 
-# health.i %imports MolHealth.i and annotation.i %imports
-# vallis-chem's annotation.i, which %include vallis-chem's headers.
+# health.i and annotation.i %import vallis-chem's files of the same names,
+# which %include vallis-chem's headers.
 # cmake-openeye passes only SWIG_FLAGS to SWIG (target include directories
 # reach the C++ compiler, not SWIG), so both SDK directories are named here.
 # VallisChemConfig.cmake gives the same directories as
@@ -43,14 +43,16 @@ set(VALLIS_BIO_EXPECTED_LIB_VARS
 # name-mangled inside the proxy's class bodies. NAME _health keeps the target
 # name _health_python and the proxy name _health.py; -interface fixes the
 # extension name the proxy imports, and OUTPUT_NAME must match it, since the
-# extension's init function is PyInit_<interface>.
+# extension's init function is PyInit_<interface>. -I- is needed for the
+# same reason as for _annotation below: health.i %imports vallis-chem's
+# health.i.
 openeye_add_swig_module(
     NAME _health
     SWIG_FILE health.i
     LINK_LIBS vallis_bio VallisChem::vallis_chem
     PYTHON_OUTPUT_DIR ${VALLIS_BIO_PYTHON_OUTPUT_DIR}
     STABLE_ABI ${VALLIS_BIO_USE_STABLE_ABI}
-    SWIG_FLAGS "-doxygen" "-interface" "_health_ext"
+    SWIG_FLAGS "-doxygen" "-interface" "_health_ext" "-I-"
         "-I${VallisChem_SWIG_DIR}" "-I${_VALLIS_CHEM_INCLUDE_DIR}"
         "-I${CMAKE_SOURCE_DIR}/include"
     EXPECTED_LIB_VARS ${VALLIS_BIO_EXPECTED_LIB_VARS}

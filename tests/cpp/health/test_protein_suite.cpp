@@ -2,7 +2,7 @@
 
 #include "test_helpers.h"
 #include "vallis/bio/health.h"
-#include "vallis/chem/MolHealth/MolHealth.h"
+#include "vallis/chem/health.h"
 
 #include <algorithm>
 #include <cmath>
@@ -29,9 +29,9 @@ TEST(ProteinGeometrySuite, HasTheFiveAssessmentsInOrder) {
 TEST(ProteinGeometrySuite, CrambinHasNoErrors) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = protein_geometry_suite()->Run(mol);
+    const Result result = protein_geometry_suite()->Run(mol);
     ASSERT_EQ(result.children.size(), 5U);
-    for (const AssessmentResult& child : result.children) {
+    for (const Result& child : result.children) {
         EXPECT_NE(child.status, Status::ERROR) << child.assessment << ": " << child.message;
         EXPECT_NE(child.status, Status::FAIL) << child.assessment;
         for (const Finding& finding : child.findings) {
@@ -42,10 +42,10 @@ TEST(ProteinGeometrySuite, CrambinHasNoErrors) {
 
 TEST(ProteinGeometrySuite, EmptyMoleculeIsNotApplicableEverywhere) {
     const OEChem::OEGraphMol mol;
-    const AssessmentResult result = protein_geometry_suite()->Run(mol);
+    const Result result = protein_geometry_suite()->Run(mol);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     ASSERT_EQ(result.children.size(), 5U);
-    for (const AssessmentResult& child : result.children) {
+    for (const Result& child : result.children) {
         EXPECT_EQ(child.status, Status::NOT_APPLICABLE) << child.assessment;
     }
 }
@@ -70,8 +70,8 @@ std::string crambin_text_without(int residue_number, const std::vector<std::stri
     return text;
 }
 
-const AssessmentResult& child_named(const AssessmentResult& result, const std::string& name) {
-    for (const AssessmentResult& child : result.children) {
+const Result& child_named(const Result& result, const std::string& name) {
+    for (const Result& child : result.children) {
         if (child.assessment == name) {
             return child;
         }
@@ -116,7 +116,7 @@ TEST(ProteinHealthSuite, CompletenessSeverityReachesBothChecks) {
 TEST(ProteinHealthSuite, CrambinHealthChecksPass) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = protein_health_suite()->Run(mol);
+    const Result result = protein_health_suite()->Run(mol);
     ASSERT_EQ(result.children.size(), 10U);
     EXPECT_EQ(result.children[0].assessment, "protein_geometry");
     EXPECT_EQ(result.children[0].children.size(), 5U);
@@ -143,13 +143,13 @@ TEST(ProteinHealthSuite, TruncatedSideChainReadFromFileKeepsInfoPromise) {
     ASSERT_TRUE(stream.openstring(crambin_text_without(1, {"OG1", "CG2"})));
     ASSERT_TRUE(OEChem::OEReadMolecule(stream, mol));
 
-    const AssessmentResult screening = protein_health_suite()->Run(mol);
-    const AssessmentResult& missing = child_named(screening, "missing_atoms");
+    const Result screening = protein_health_suite()->Run(mol);
+    const Result& missing = child_named(screening, "missing_atoms");
     EXPECT_EQ(missing.status, Status::WARN);
     ASSERT_EQ(missing.findings.size(), 1U);
     EXPECT_EQ(missing.findings[0].message, "A THR 1 missing CG2, OG1");
 
-    const AssessmentResult validation = protein_health_suite(Severity::INFO)->Run(mol);
+    const Result validation = protein_health_suite(Severity::INFO)->Run(mol);
     ASSERT_EQ(validation.children.size(), 10U);
     // The completeness severity does not reach buried_unsatisfied_hbonds or the two
     // metal checks, the last three children.
@@ -157,7 +157,7 @@ TEST(ProteinHealthSuite, TruncatedSideChainReadFromFileKeepsInfoPromise) {
         EXPECT_EQ(validation.children[i].status, Status::PASS) << validation.children[i].assessment;
     }
     // PASS alone would also hold if the finding were dropped; it must stay listed, as INFO.
-    const AssessmentResult& listed = child_named(validation, "missing_atoms");
+    const Result& listed = child_named(validation, "missing_atoms");
     ASSERT_EQ(listed.findings.size(), 1U);
     EXPECT_EQ(listed.findings[0].severity, Severity::INFO);
     EXPECT_EQ(child_named(validation.children[0], "valence").status, Status::PASS);
@@ -166,10 +166,10 @@ TEST(ProteinHealthSuite, TruncatedSideChainReadFromFileKeepsInfoPromise) {
 
 TEST(ProteinHealthSuite, EmptyMoleculeIsNotApplicableEverywhere) {
     const OEChem::OEGraphMol mol;
-    const AssessmentResult result = protein_health_suite()->Run(mol);
+    const Result result = protein_health_suite()->Run(mol);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     ASSERT_EQ(result.children.size(), 10U);
-    for (const AssessmentResult& child : result.children) {
+    for (const Result& child : result.children) {
         EXPECT_EQ(child.status, Status::NOT_APPLICABLE) << child.assessment;
     }
 }
@@ -190,9 +190,9 @@ TEST(ProteinHealthSuite, SmallMoleculeZincComplexRunsThroughProteinHealth) {
     }
     mol.SetDimension(3);
 
-    AssessmentResult result;
+    Result result;
     ASSERT_NO_THROW(result = protein_health_suite()->Run(mol));
-    const AssessmentResult& metals = child_named(result, "metal_coordination");
+    const Result& metals = child_named(result, "metal_coordination");
     EXPECT_EQ(metals.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(metric(metals, "n_skipped_cofactor"), 1.0);
     EXPECT_EQ(child_named(result, "metal_ligand_residues").status, Status::NOT_APPLICABLE);
@@ -201,21 +201,21 @@ TEST(ProteinHealthSuite, SmallMoleculeZincComplexRunsThroughProteinHealth) {
 TEST(ProteinHealthSuite, NonFiniteCoordinateIsReportedOnceAndBreaksNothing) {
     OEChem::OEGraphMol plain;
     read_crambin(plain);
-    const AssessmentResult baseline = protein_health_suite()->Run(plain);
+    const Result baseline = protein_health_suite()->Run(plain);
 
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     set_x_nan(mol, find_atom(mol, 21, "CB"));
-    const AssessmentResult result = protein_health_suite()->Run(mol);
+    const Result result = protein_health_suite()->Run(mol);
 
-    const AssessmentResult& integrity = child_named(result, "atom_integrity");
+    const Result& integrity = child_named(result, "atom_integrity");
     EXPECT_EQ(integrity.status, Status::FAIL);
     ASSERT_EQ(integrity.findings.size(), 1U);
     EXPECT_EQ(integrity.findings[0].code, "nonfinite_coordinates");
 
-    const AssessmentResult& geometry = result.children[0];
-    const AssessmentResult& clashes = child_named(geometry, "clashes");
-    const AssessmentResult& baseline_clashes = child_named(baseline.children[0], "clashes");
+    const Result& geometry = result.children[0];
+    const Result& clashes = child_named(geometry, "clashes");
+    const Result& baseline_clashes = child_named(baseline.children[0], "clashes");
     EXPECT_EQ(clashes.status, baseline_clashes.status);
     EXPECT_EQ(clashes.findings.size(), baseline_clashes.findings.size());
     EXPECT_TRUE(clashes.findings.empty());
@@ -224,9 +224,9 @@ TEST(ProteinHealthSuite, NonFiniteCoordinateIsReportedOnceAndBreaksNothing) {
     }
     // The suite turns an exception into an ERROR child, so every child, nested ones too,
     // must have finished.
-    for (const AssessmentResult& child : result.children) {
+    for (const Result& child : result.children) {
         EXPECT_NE(child.status, Status::ERROR) << child.assessment << ": " << child.message;
-        for (const AssessmentResult& grandchild : child.children) {
+        for (const Result& grandchild : child.children) {
             EXPECT_NE(grandchild.status, Status::ERROR)
                 << grandchild.assessment << ": " << grandchild.message;
         }

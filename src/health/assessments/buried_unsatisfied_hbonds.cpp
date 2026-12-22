@@ -3,10 +3,10 @@
 #include "data/protor_radii.h"
 #include "hbond/criteria.h"
 #include "hbond/polar_atoms.h"
-#include "vallis/chem/MolHealth/detail/common.h"
-#include "vallis/chem/MolHealth/detail/measure.h"
-#include "vallis/chem/MolHealth/detail/neighbor_grid.h"
-#include "vallis/chem/MolHealth/detail/sasa.h"
+#include "vallis/chem/health/detail/common.h"
+#include "vallis/chem/health/detail/measure.h"
+#include "vallis/chem/health/detail/neighbor_grid.h"
+#include "vallis/chem/health/detail/sasa.h"
 
 #include <oebio.h>
 
@@ -23,7 +23,7 @@
 
 namespace vallis::bio::health {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 namespace {
 
@@ -164,8 +164,8 @@ std::string BuriedUnsatisfiedHBondAssessment::GetDescription() const {
     return "Buried polar atoms of standard residues that make no hydrogen bond.";
 }
 
-AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext& ctx) const {
-    AssessmentResult result;
+Result BuriedUnsatisfiedHBondAssessment::Assess(const Context& ctx) const {
+    Result result;
     result.assessment = GetName();
     const OEChem::OEMolBase& mol = ctx.GetMolecule();
 
@@ -181,7 +181,7 @@ AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext
 
     // Spheres for burial: heavy, non-water atoms with finite coordinates.
     const OEBio::OEIsWater is_water;
-    std::vector<MolHealth::geometry::SasaSphere> spheres;
+    std::vector<vallis::chem::health::geometry::SasaSphere> spheres;
     std::vector<std::size_t> sphere_of(mol.GetMaxAtomIdx(),
                                        std::numeric_limits<std::size_t>::max());
     for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(); atom; ++atom) {
@@ -189,7 +189,7 @@ AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext
         if (element <= OEChem::OEElemNo::H || is_water(*atom)) {
             continue;
         }
-        const Vec xyz = MolHealth::geometry::coordinates(mol, atom);
+        const Vec xyz = vallis::chem::health::geometry::coordinates(mol, atom);
         if (!is_finite(xyz)) {
             continue;
         }
@@ -207,21 +207,21 @@ AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext
         for (const OEChem::OEAtomBase* atom : residue.atoms) {
             const auto type = hbond::classify(atom);
             if (!type || !type->assessed ||
-                !is_finite(MolHealth::geometry::coordinates(mol, atom))) {
+                !is_finite(vallis::chem::health::geometry::coordinates(mol, atom))) {
                 continue;
             }
             assessed.emplace_back(atom, *type);
             targets.push_back(sphere_of[atom->GetIdx()]);
         }
     }
-    const std::vector<double> areas =
-        MolHealth::geometry::solvent_accessible_areas(spheres, targets, options_.probe_radius);
+    const std::vector<double> areas = vallis::chem::health::geometry::solvent_accessible_areas(
+        spheres, targets, options_.probe_radius);
 
     // Partners: every typed polar atom and every metal with finite coordinates.
     std::vector<Partner> partners;
     std::vector<Vec> partner_xyz;
     for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(); atom; ++atom) {
-        const Vec xyz = MolHealth::geometry::coordinates(mol, atom);
+        const Vec xyz = vallis::chem::health::geometry::coordinates(mol, atom);
         if (!is_finite(xyz)) {
             continue;
         }
@@ -235,7 +235,7 @@ AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext
     }
     const double reach =
         std::max(options_.max_donor_acceptor_distance, options_.max_metal_distance);
-    const MolHealth::geometry::NeighborGrid grid(partner_xyz, reach);
+    const vallis::chem::health::geometry::NeighborGrid grid(partner_xyz, reach);
 
     const hbond::HBondCriteria criteria{
         options_.max_donor_acceptor_distance,
@@ -253,7 +253,7 @@ AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext
         }
         ++n_buried;
 
-        const Vec xyz = MolHealth::geometry::coordinates(mol, atom);
+        const Vec xyz = vallis::chem::health::geometry::coordinates(mol, atom);
         const char code = alternate_location(atom);
         const std::vector<const OEChem::OEAtomBase*> atom_dependencies =
             hbond::role_dependencies(atom, type);
@@ -277,7 +277,7 @@ AssessmentResult BuriedUnsatisfiedHBondAssessment::Assess(const StructureContext
                 !altlocs_compatible(code, alternate_location(partner.atom))) {
                 continue;
             }
-            const double d = MolHealth::geometry::point_distance(xyz, partner_xyz[j]);
+            const double d = vallis::chem::health::geometry::point_distance(xyz, partner_xyz[j]);
             if (!partner.type) {
                 if (accepts_in_view_with(atom, type, atom_dependencies, partner.atom) &&
                     meets_threshold(options_.max_donor_acceptor_distance, d)) {

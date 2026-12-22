@@ -3,7 +3,7 @@
 #include "metal/linalg.h"
 #include "test_helpers.h"
 #include "vallis/bio/health/assessments/metal_ligand_residues.h"
-#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/health/detail/common.h"
 
 #include <algorithm>
 #include <array>
@@ -81,23 +81,23 @@ OEChem::OEAtomBase* add_hydrogen(OEChem::OEMolBase& mol, OEChem::OEAtomBase* par
     return hydrogen;
 }
 
-AssessmentResult run(const OEChem::OEMolBase& mol, const MetalLigandResidueOptions& options = {}) {
+Result run(const OEChem::OEMolBase& mol, const MetalLigandResidueOptions& options = {}) {
     return MetalLigandResidueAssessment(options).Run(mol);
 }
 
-std::vector<Finding> with_code(const AssessmentResult& result, const std::string& code) {
+std::vector<Finding> with_code(const Result& result, const std::string& code) {
     std::vector<Finding> found;
     std::copy_if(result.findings.begin(), result.findings.end(), std::back_inserter(found),
                  [&code](const Finding& finding) { return finding.code == code; });
     return found;
 }
 
-std::size_t count_code(const AssessmentResult& result, const std::string& code) {
+std::size_t count_code(const Result& result, const std::string& code) {
     return with_code(result, code).size();
 }
 
 // Findings of a code whose SUBJECT (the first atom) is the given donor.
-std::vector<Finding> findings_on(const AssessmentResult& result, const std::string& code,
+std::vector<Finding> findings_on(const Result& result, const std::string& code,
                                  const OEChem::OEAtomBase* donor) {
     std::vector<Finding> found;
     for (const Finding& finding : with_code(result, code)) {
@@ -109,8 +109,8 @@ std::vector<Finding> findings_on(const AssessmentResult& result, const std::stri
 }
 
 // The only finding of a code on a donor whose message contains text.
-Finding only_finding(const AssessmentResult& result, const std::string& code,
-                     const OEChem::OEAtomBase* donor, const std::string& text = "") {
+Finding only_finding(const Result& result, const std::string& code, const OEChem::OEAtomBase* donor,
+                     const std::string& text = "") {
     std::vector<Finding> found;
     for (const Finding& finding : findings_on(result, code, donor)) {
         if (finding.message.find(text) != std::string::npos) {
@@ -412,7 +412,7 @@ TEST(MetalLigandResidueAssessment, NotApplicableWithoutProteinDonors) {
             add(mol, OEChem::OEElemNo::O, "O", "HOH", 400 + static_cast<int>(i),
                 scaled(directions[i], 2.05));
         }
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_EQ(result.assessment, "metal_ligand_residues");
         EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
         EXPECT_EQ(result.message, "no standard amino-acid residues coordinate a metal");
@@ -423,7 +423,7 @@ TEST(MetalLigandResidueAssessment, NotApplicableWithoutProteinDonors) {
     {
         OEChem::OEGraphMol mol;
         read_crambin(mol);
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
         EXPECT_EQ(result.message, "no standard amino-acid residues coordinate a metal");
     }
@@ -436,7 +436,7 @@ TEST(MetalLigandResidueAssessment, Disulfide) {
     OEChem::OEAtomBase* sg9 = find_named(mol, 9, "SG");
     const OEChem::OEAtomBase* fe = find_named(mol, 55, "FE");
     mol.NewBond(sg6, sg9, 1);
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     ASSERT_EQ(count_code(result, "metal_ligand_disulfide"), 2U);
     const Finding first = only_finding(result, "metal_ligand_disulfide", sg6);
     EXPECT_EQ(first.message,
@@ -464,7 +464,7 @@ TEST(MetalLigandResidueAssessment, Modified) {
         add(mol, OEChem::OEElemNo::C, "C1", "LIG", 900,
             plus(coords(mol, sg), scaled(direction_between(mol, fe, sg), 1.82)));
     mol.NewBond(sg, carbon, 1);
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     ASSERT_EQ(count_code(result, "metal_ligand_modified"), 1U);
     const Finding finding = only_finding(result, "metal_ligand_modified", sg);
     EXPECT_EQ(finding.message, "A CYS 42 SG coordinates A FE 55 FE but is bonded to A LIG 900 C1");
@@ -482,7 +482,7 @@ TEST(MetalLigandResidueAssessment, MetalBondIsNotAModification) {
     read_test_molecule(mol, "1A6M.pdb");
     OEChem::OEAtomBase* ne2 = find_named(mol, 93, "NE2");
     OEChem::OEAtomBase* fe = find_named(mol, 154, "FE");
-    const AssessmentResult as_read = run(mol);
+    const Result as_read = run(mol);
     EXPECT_EQ(metric(as_read, "n_donors"), 1.0);
     EXPECT_EQ(count_code(as_read, "metal_ligand_modified"), 0U);
 
@@ -492,7 +492,7 @@ TEST(MetalLigandResidueAssessment, MetalBondIsNotAModification) {
     if (ne2->GetBond(fe) == nullptr) {
         mol.NewBond(ne2, fe, 1);
     }
-    const AssessmentResult bonded = run(mol);
+    const Result bonded = run(mol);
     EXPECT_EQ(metric(bonded, "n_donors"), 1.0);
     EXPECT_EQ(count_code(bonded, "metal_ligand_modified"), 0U);
     EXPECT_EQ(bonded.status, as_read.status);
@@ -513,7 +513,7 @@ TEST(MetalLigandResidueAssessment, PeptideBondIsNotAModification) {
     {
         OEChem::OEGraphMol mol;
         build(mol, "C");
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_EQ(metric(result, "n_donors"), 1.0);
         EXPECT_EQ(count_code(result, "metal_ligand_modified"), 0U);
         EXPECT_EQ(count_code(result, "metal_ligand_implausible"), 0U);
@@ -523,7 +523,7 @@ TEST(MetalLigandResidueAssessment, PeptideBondIsNotAModification) {
         // The same bond to a carbon not named C is not a peptide bond.
         OEChem::OEGraphMol mol;
         const OEChem::OEAtomBase* n = build(mol, "CX");
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_EQ(only_finding(result, "metal_ligand_modified", n).message,
                   "A GLY 2 N coordinates A CU 301 CU but is bonded to A GLY 1 CX");
     }
@@ -537,7 +537,7 @@ TEST(MetalLigandResidueAssessment, PeptideExemptionNeedsTheChainPredecessor) {
         OEChem::OEAtomBase* c = add(mol, OEChem::OEElemNo::C, "C", "GLY", 1, PEPTIDE_C);
         add(mol, OEChem::OEElemNo::C, "CA", "GLY", 2, {20, 0, 0});
         const OEChem::OEAtomBase* n = add_backbone_n(mol, 3, c);
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_EQ(metric(result, "n_donors"), 1.0);
         EXPECT_EQ(only_finding(result, "metal_ligand_modified", n).message,
                   "A GLY 3 N coordinates A CU 301 CU but is bonded to A GLY 1 C");
@@ -551,7 +551,7 @@ TEST(MetalLigandResidueAssessment, PeptideExemptionNeedsTheChainPredecessor) {
         OEChem::OEAtomBase* c = add(mol, OEChem::OEElemNo::C, "C", "GLY", 1, PEPTIDE_C);
         set_chain(c, "B");
         const OEChem::OEAtomBase* n = add_backbone_n(mol, 2, c);
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_EQ(metric(result, "n_donors"), 1.0);
         EXPECT_EQ(only_finding(result, "metal_ligand_modified", n).message,
                   "A GLY 2 N coordinates A CU 301 CU but is bonded to B GLY 1 C");
@@ -566,7 +566,7 @@ TEST(MetalLigandResidueAssessment, Protonated) {
         OEChem::OEAtomBase* ne2 = find_named(mol, 94, "NE2");
         const OEChem::OEAtomBase* zn = find_named(mol, 262, "ZN");
         const OEChem::OEAtomBase* hydrogen = add_hydrogen(mol, ne2, zn, "HE2");
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         ASSERT_EQ(count_code(result, "metal_ligand_protonated"), 1U);
         const Finding finding = only_finding(result, "metal_ligand_protonated", ne2);
         EXPECT_EQ(finding.message, "A HIS 94 NE2 coordinates A ZN 262 ZN but carries hydrogen HE2");
@@ -585,7 +585,7 @@ TEST(MetalLigandResidueAssessment, Protonated) {
         read_test_molecule(mol, "1IRO.pdb");
         OEChem::OEAtomBase* sg = find_named(mol, 39, "SG");
         add_hydrogen(mol, sg, find_named(mol, 55, "FE"), "HG");
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_EQ(only_finding(result, "metal_ligand_protonated", sg).message,
                   "A CYS 39 SG coordinates A FE 55 FE but carries hydrogen HG");
         EXPECT_EQ(count_code(result, "metal_ligand_protonated"), 1U);
@@ -595,7 +595,7 @@ TEST(MetalLigandResidueAssessment, Protonated) {
         read_test_molecule(mol, "1CLL.pdb");
         OEChem::OEAtomBase* od1 = find_named(mol, 20, "OD1");
         add_hydrogen(mol, od1, find_named(mol, 149, "CA"), "HD1");
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         const Finding finding = only_finding(result, "metal_ligand_protonated", od1);
         EXPECT_EQ(finding.message, "A ASP 20 OD1 coordinates A CA 149 CA but carries hydrogen HD1");
         EXPECT_EQ(detail(finding, "denticity"), 1.0);
@@ -608,7 +608,7 @@ TEST(MetalLigandResidueAssessment, HydroxylNotChecked) {
     const OEChem::OEAtomBase* mg = find_named(mol, 168, "MG");
     add_hydrogen(mol, find_named(mol, 17, "OG"), mg, "HG");
     add_hydrogen(mol, find_named(mol, 35, "OG1"), mg, "HG1");
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     EXPECT_EQ(metric(result, "n_donors"), 2.0);
     EXPECT_EQ(count_code(result, "metal_ligand_protonated"), 0U);
     EXPECT_EQ(count_code(result, "metal_ligand_modified"), 0U);
@@ -627,7 +627,7 @@ TEST(MetalLigandResidueAssessment, StateChecksKeepConformersApart) {
                                             plus(coords(mol, sg), scaled(unit({1, 0, 1}), 2.05)));
             set_altloc(other, code);
             mol.NewBond(sg, other, 1);
-            const AssessmentResult result = run(mol);
+            const Result result = run(mol);
             EXPECT_EQ(metric(result, "n_donors"), 1.0) << code;
             EXPECT_EQ(count_code(result, "metal_ligand_disulfide"), expected) << code;
             EXPECT_EQ(count_code(result, "metal_ligand_modified"), 0U) << code;
@@ -638,7 +638,7 @@ TEST(MetalLigandResidueAssessment, StateChecksKeepConformersApart) {
             set_altloc(sg, 'A');
             OEChem::OEAtomBase* hydrogen = add_hydrogen(mol, sg, find_named(mol, 301, "ZN"), "HG");
             set_altloc(hydrogen, code);
-            const AssessmentResult result = run(mol);
+            const Result result = run(mol);
             EXPECT_EQ(metric(result, "n_donors"), 1.0) << code;
             EXPECT_EQ(count_code(result, "metal_ligand_protonated"), expected) << code;
         }
@@ -652,7 +652,7 @@ TEST(MetalLigandResidueAssessment, Implausible) {
     add(mol, OEChem::OEElemNo::O, "O", "HOH", 400, {0, 2.05, 0});
     add(mol, OEChem::OEElemNo::O, "O", "HOH", 401, {0, -2.05, 0});
     add(mol, OEChem::OEElemNo::O, "O", "HOH", 402, {-2.05, 0, 0});
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     ASSERT_EQ(count_code(result, "metal_ligand_implausible"), 1U);
     const Finding finding = only_finding(result, "metal_ligand_implausible", nz);
     EXPECT_EQ(finding.message, "A LYS 10 NZ is not a plausible ligand of A ZN 301 ZN");
@@ -690,7 +690,7 @@ TEST(MetalLigandResidueAssessment, HisOutOfPlane) {
     const Status unmodified = run(mol).status;
     tilt_his94(mol, 40.0);
     const OEChem::OEAtomBase* ne2 = find_named(mol, 94, "NE2");
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     ASSERT_EQ(count_code(result, "metal_ligand_his_out_of_plane"), 1U);
     const Finding finding = only_finding(result, "metal_ligand_his_out_of_plane", ne2);
     // The tilt is set against an approximate ring normal, so the
@@ -718,7 +718,7 @@ TEST(MetalLigandResidueAssessment, HisOffAxis) {
     // Turning the ring in its plane about NE2 by 25 degrees changes the two
     // Zn-NE2-C angles by 25 in opposite senses.
     rotate_ring(mol, 94, coords(mol, ne2), ring_normal(mol, 94), 25.0);
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     const Finding finding = only_finding(result, "metal_ligand_his_off_axis", ne2);
     EXPECT_GT(finding.observed, 30.0);
     EXPECT_DOUBLE_EQ(finding.expected, 20.0);
@@ -736,7 +736,7 @@ TEST(MetalLigandResidueAssessment, CysAngle) {
     {
         OEChem::OEGraphMol mol;
         const OEChem::OEAtomBase* sg = build_zinc_cys(mol, 140.0);
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         const Finding finding = only_finding(result, "metal_ligand_cys_angle", sg);
         EXPECT_NEAR(finding.observed, 140.0, 1e-4);
         EXPECT_DOUBLE_EQ(finding.expected, 125.0);
@@ -752,7 +752,7 @@ TEST(MetalLigandResidueAssessment, CysAngle) {
     {
         OEChem::OEGraphMol mol;
         build_zinc_cys(mol, 110.0);
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_EQ(count_code(result, "metal_ligand_cys_angle"), 0U);
         EXPECT_EQ(metric(result, "n_donors"), 1.0);
     }
@@ -782,7 +782,7 @@ TEST(MetalLigandResidueAssessment, CarboxylateOutOfPlaneAndDenticity) {
             plus(cg, scaled(plus(scaled(f, 0.5), scaled(e1, std::sqrt(0.75))), 1.25)));
         add(mol, OEChem::OEElemNo::C, "CB", "ASP", 10,
             plus(cg, scaled(minus(scaled(f, 0.5), scaled(e1, std::sqrt(0.75))), 1.52)));
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_EQ(metric(result, "n_donors"), 1.0);
         const Finding finding =
             only_finding(result, "metal_ligand_carboxylate_out_of_plane", donor);
@@ -805,7 +805,7 @@ TEST(MetalLigandResidueAssessment, CarboxylateOutOfPlaneAndDenticity) {
         read_test_molecule(mol, "1CLL.pdb");
         MetalLigandResidueOptions options;
         options.carboxylate_max_out_of_plane = 1e-6;
-        const AssessmentResult result = run(mol, options);
+        const Result result = run(mol, options);
         const std::string code = "metal_ligand_carboxylate_out_of_plane";
         EXPECT_EQ(detail(only_finding(result, code, find_named(mol, 31, "OE1")), "denticity"), 2.0);
         EXPECT_EQ(detail(only_finding(result, code, find_named(mol, 31, "OE2")), "denticity"), 2.0);
@@ -824,7 +824,7 @@ TEST(MetalLigandResidueAssessment, MetAngle) {
     {
         OEChem::OEGraphMol mol;
         const OEChem::OEAtomBase* sd = build_copper_met(mol, 150.0, 100.0);
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         ASSERT_EQ(count_code(result, "metal_ligand_met_angle"), 1U);
         const Finding finding = only_finding(result, "metal_ligand_met_angle", sd);
         EXPECT_NEAR(finding.observed, 150.0, 1e-4);
@@ -839,7 +839,7 @@ TEST(MetalLigandResidueAssessment, MetAngle) {
     {
         OEChem::OEGraphMol mol;
         const OEChem::OEAtomBase* sd = build_copper_met(mol, 110.0, 80.0);
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         ASSERT_EQ(count_code(result, "metal_ligand_met_angle"), 1U);
         const Finding finding = only_finding(result, "metal_ligand_met_angle", sd);
         EXPECT_NEAR(finding.observed, 80.0, 1e-4);
@@ -859,7 +859,7 @@ TEST(MetalLigandResidueAssessment, MissingRingAtomSkipsHisMeasurements) {
     EXPECT_EQ(metric(run(mol, options), "n_geometry_skipped"), 0.0);
     delete_atom(mol, 94, "CD2");
     const OEChem::OEAtomBase* ne2 = find_named(mol, 94, "NE2");
-    const AssessmentResult result = run(mol, options);
+    const Result result = run(mol, options);
     EXPECT_EQ(metric(result, "n_geometry_skipped"), 2.0);
     EXPECT_TRUE(findings_on(result, "metal_ligand_his_out_of_plane", ne2).empty());
     EXPECT_TRUE(findings_on(result, "metal_ligand_his_off_axis", ne2).empty());
@@ -883,7 +883,7 @@ TEST(MetalLigandResidueAssessment, GeometryFollowsOneConformer) {
     for (int pass = 0; pass < 2; ++pass) {
         OEChem::OEGraphMol mol;
         const OEChem::OEAtomBase* ne2 = build_zinc_his_conformers(mol, order);
-        const AssessmentResult result = run(mol, options);
+        const Result result = run(mol, options);
         EXPECT_EQ(metric(result, "n_donors"), 1.0) << pass;
         EXPECT_EQ(metric(result, "n_geometry_skipped"), 0.0) << pass;
         EXPECT_EQ(count_code(result, "metal_ligand_his_out_of_plane"), 0U) << pass;
@@ -997,7 +997,7 @@ TEST(MetalLigandResidueAssessment, ConfiguredSeveritiesApply) {
         tilt_his94(mol, 40.0);
         MetalLigandResidueOptions options;
         options.his_out_of_plane_severity = Severity::WARNING;
-        const AssessmentResult result = run(mol, options);
+        const Result result = run(mol, options);
         const Finding finding =
             only_finding(result, "metal_ligand_his_out_of_plane", find_named(mol, 94, "NE2"));
         EXPECT_EQ(finding.severity, Severity::WARNING);
@@ -1009,7 +1009,7 @@ TEST(MetalLigandResidueAssessment, ConfiguredSeveritiesApply) {
         mol.NewBond(find_named(mol, 6, "SG"), find_named(mol, 9, "SG"), 1);
         MetalLigandResidueOptions options;
         options.disulfide_severity = Severity::WARNING;
-        const AssessmentResult result = run(mol, options);
+        const Result result = run(mol, options);
         for (const Finding& finding : with_code(result, "metal_ligand_disulfide")) {
             EXPECT_EQ(finding.severity, Severity::WARNING);
         }
@@ -1021,7 +1021,7 @@ TEST(MetalLigandResidueAssessment, ConfiguredSeveritiesApply) {
         add(mol, OEChem::OEElemNo::N, "NZ", "LYS", 10, {2.1, 0, 0});
         MetalLigandResidueOptions options;
         options.implausible_severity = Severity::ERROR;
-        const AssessmentResult result = run(mol, options);
+        const Result result = run(mol, options);
         EXPECT_EQ(with_code(result, "metal_ligand_implausible").at(0).severity, Severity::ERROR);
         EXPECT_EQ(result.status, Status::FAIL);
     }
@@ -1030,7 +1030,7 @@ TEST(MetalLigandResidueAssessment, ConfiguredSeveritiesApply) {
         build_zinc_cys(mol, 140.0);
         MetalLigandResidueOptions options;
         options.cys_angle_severity = Severity::ERROR;
-        const AssessmentResult result = run(mol, options);
+        const Result result = run(mol, options);
         EXPECT_EQ(with_code(result, "metal_ligand_cys_angle").at(0).severity, Severity::ERROR);
         EXPECT_EQ(result.status, Status::FAIL);
     }
@@ -1085,7 +1085,7 @@ TEST(MetalLigandResidueAssessment, MetricsOnFixtures) {
         SCOPED_TRACE(fixture.file);
         OEChem::OEGraphMol mol;
         read_test_molecule(mol, fixture.file);
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         ASSERT_EQ(result.metrics.size(), names.size());
         for (std::size_t i = 0; i < names.size(); ++i) {
             EXPECT_EQ(result.metrics[i].name, names[i]);

@@ -3,8 +3,8 @@
 Importing this module first imports the parent package, :mod:`vallis.bio`,
 which imports :mod:`vallis.chem` and prepares the OpenEye runtime before the
 ``_health`` extension loads. The checks return
-:class:`vallis.chem.MolHealth.AssessmentResult` objects and can be children
-of a :class:`vallis.chem.MolHealth.AssessmentSuite`; the two protein suites
+:class:`vallis.chem.health.Result` objects and can be children
+of a :class:`vallis.chem.health.Suite`; the two protein suites
 also nest vallis-chem's clash, valence and atom integrity checks.
 """
 

@@ -1,9 +1,9 @@
 """Cross-repository tests: vallis.bio shares vallis.chem's types and library.
 
-vallis-bio's extension ``%import``s vallis-chem's ``MolHealth.i`` and links the
+vallis-bio's extension ``%import``s vallis-chem's ``health.i`` and links the
 ``libvallis_chem`` that vallis-chem's package ships. These tests check the two
 consequences the spec relies on: a bio check returns chem's own
-``AssessmentResult`` class (so chem and bio assessments mix in one suite), and
+``Result`` class (so chem and bio assessments mix in one suite), and
 the process loads exactly one ``libvallis_chem`` image whichever package is
 imported first.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from vallis.bio import health
-from vallis.chem import MolHealth
+from vallis.chem import health as chem_health
 
 # The vallis-chem shared library: vallis_chem.dll on Windows, libvallis_chem.so
 # or .dylib elsewhere.
@@ -101,32 +101,32 @@ for path in images:
 
 _IMPORT_ORDERS = {
     "chem_first": [
-        "vallis.chem.MolIO",
-        "vallis.chem.MolHealth",
+        "vallis.chem.io",
+        "vallis.chem.health",
         "vallis.bio.health",
     ],
     "bio_first": [
         "vallis.bio.health",
-        "vallis.chem.MolIO",
-        "vallis.chem.MolHealth",
+        "vallis.chem.io",
+        "vallis.chem.health",
     ],
 }
 
 
 def test_result_class_is_shared(crambin):
-    """A bio check returns vallis.chem's AssessmentResult, not a copy of it."""
+    """A bio check returns vallis.chem's Result, not a copy of it."""
     result = health.ChainBreakAssessment().run(crambin)
 
-    assert isinstance(result, MolHealth.AssessmentResult)
-    assert type(result) is MolHealth.AssessmentResult
+    assert isinstance(result, chem_health.Result)
+    assert type(result) is chem_health.Result
 
 
 def test_mixed_suite_runs_both(crambin):
     """A chem suite holds and runs a bio check beside a chem check."""
-    suite = MolHealth.AssessmentSuite(
+    suite = chem_health.Suite(
         "mixed",
         "",
-        [health.ChainBreakAssessment(), MolHealth.ClashAssessment()],
+        [health.ChainBreakAssessment(), chem_health.ClashAssessment()],
     )
 
     result = suite.run(crambin)

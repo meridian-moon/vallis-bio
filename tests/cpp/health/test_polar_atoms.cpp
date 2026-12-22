@@ -2,7 +2,7 @@
 
 #include "hbond/polar_atoms.h"
 #include "test_helpers.h"
-#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/health/detail/common.h"
 
 #include <algorithm>
 #include <array>

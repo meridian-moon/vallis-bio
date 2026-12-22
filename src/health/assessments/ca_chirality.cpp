@@ -1,14 +1,14 @@
 #include "vallis/bio/health/assessments/ca_chirality.h"
 
-#include "vallis/chem/MolHealth/detail/common.h"
-#include "vallis/chem/MolHealth/detail/measure.h"
+#include "vallis/chem/health/detail/common.h"
+#include "vallis/chem/health/detail/measure.h"
 
 #include <cmath>
 #include <utility>
 
 namespace vallis::bio::health {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 CaChiralityAssessment::CaChiralityAssessment() = default;
 
@@ -18,8 +18,8 @@ std::string CaChiralityAssessment::GetDescription() const {
     return "Reports CA atoms of standard amino acids modeled with inverted (D) chirality.";
 }
 
-AssessmentResult CaChiralityAssessment::Assess(const StructureContext& ctx) const {
-    AssessmentResult result;
+Result CaChiralityAssessment::Assess(const Context& ctx) const {
+    Result result;
     result.assessment = GetName();
 
     std::size_t n_with_atoms = 0;
@@ -37,8 +37,8 @@ AssessmentResult CaChiralityAssessment::Assess(const StructureContext& ctx) cons
             continue;
         }
         ++n_with_atoms;
-        const double volume =
-            MolHealth::geometry::chiral_volume(ctx.GetMolecule(), alpha, nitrogen, carbon, beta);
+        const double volume = vallis::chem::health::geometry::chiral_volume(
+            ctx.GetMolecule(), alpha, nitrogen, carbon, beta);
         // A non-finite volume (from non-finite coordinates) is not a
         // measurement: skip it like a missing atom rather than call it inverted.
         if (!std::isfinite(volume)) {

@@ -22,7 +22,7 @@ void make_peptide(OEChem::OEMol& mol, double omega_degrees, const std::string& s
              1.4 * std::sin(omega));
 }
 
-AssessmentResult omega_at(double omega_degrees) {
+Result omega_at(double omega_degrees) {
     OEChem::OEMol mol(OEChem::OEMCMolType::DoubleCartesian);
     make_peptide(mol, omega_degrees);
     return PeptideOmegaAssessment().Run(mol);
@@ -47,7 +47,7 @@ TEST(PeptideOmegaAssessment, Name) {
 TEST(PeptideOmegaAssessment, CrambinMatchesOmegalyze) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = PeptideOmegaAssessment().Run(mol);
+    const Result result = PeptideOmegaAssessment().Run(mol);
     EXPECT_EQ(result.status, Status::PASS);
     EXPECT_TRUE(result.findings.empty());
     ASSERT_EQ(result.metrics.size(), 4U);
@@ -67,7 +67,7 @@ TEST(PeptideOmegaAssessment, CisNonProlinePeptideIsAWarning) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     set_omega(mol, 44, 0.0); // TYR 44 - ALA 45
-    const AssessmentResult result = PeptideOmegaAssessment().Run(mol);
+    const Result result = PeptideOmegaAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     const Finding& finding = result.findings[0];
     EXPECT_EQ(finding.code, "cis_peptide");
@@ -92,7 +92,7 @@ TEST(PeptideOmegaAssessment, CisProlineIsInformational) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     set_omega(mol, 40, 0.0); // CYS 40 - PRO 41
-    const AssessmentResult result = PeptideOmegaAssessment().Run(mol);
+    const Result result = PeptideOmegaAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_EQ(result.findings[0].code, "cis_proline");
     EXPECT_EQ(result.findings[0].severity, Severity::INFO);
@@ -105,7 +105,7 @@ TEST(PeptideOmegaAssessment, TwistedPeptideIsAnError) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     set_omega(mol, 44, 90.0);
-    const AssessmentResult result = PeptideOmegaAssessment().Run(mol);
+    const Result result = PeptideOmegaAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_EQ(result.findings[0].code, "twisted_peptide");
     EXPECT_EQ(result.findings[0].severity, Severity::ERROR);
@@ -117,21 +117,21 @@ TEST(PeptideOmegaAssessment, TwistedPeptideIsAnError) {
 }
 
 TEST(PeptideOmegaAssessment, BoundariesBelongToTwisted) {
-    const AssessmentResult at_30 = omega_at(30.0);
+    const Result at_30 = omega_at(30.0);
     ASSERT_EQ(at_30.findings.size(), 1U);
     EXPECT_EQ(at_30.findings[0].code, "twisted_peptide");
     EXPECT_NEAR(std::fabs(at_30.findings[0].observed), 30.0, 1e-9);
 
-    const AssessmentResult under_30 = omega_at(29.999);
+    const Result under_30 = omega_at(29.999);
     ASSERT_EQ(under_30.findings.size(), 1U);
     EXPECT_EQ(under_30.findings[0].code, "cis_peptide");
 
-    const AssessmentResult at_150 = omega_at(150.0);
+    const Result at_150 = omega_at(150.0);
     ASSERT_EQ(at_150.findings.size(), 1U);
     EXPECT_EQ(at_150.findings[0].code, "twisted_peptide");
     EXPECT_NEAR(std::fabs(at_150.findings[0].observed), 150.0, 1e-9);
 
-    const AssessmentResult over_150 = omega_at(150.001);
+    const Result over_150 = omega_at(150.001);
     EXPECT_TRUE(over_150.findings.empty());
     EXPECT_EQ(metric(over_150, "n_peptides"), 1.0);
     EXPECT_EQ(over_150.status, Status::PASS);
@@ -141,7 +141,7 @@ TEST(PeptideOmegaAssessment, LinkWithoutCaIsNotCounted) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     delete_atom(mol, 45, "CA");
-    const AssessmentResult result = PeptideOmegaAssessment().Run(mol);
+    const Result result = PeptideOmegaAssessment().Run(mol);
     // Both peptides that involve residue 45 lose a torsion atom.
     EXPECT_EQ(metric(result, "n_peptides"), 43.0);
 }
@@ -150,13 +150,13 @@ TEST(PeptideOmegaAssessment, NonStandardResiduesAreLeftOut) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     rename_residue(mol, 45, "MSE");
-    const AssessmentResult result = PeptideOmegaAssessment().Run(mol);
+    const Result result = PeptideOmegaAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_peptides"), 43.0);
 }
 
 TEST(PeptideOmegaAssessment, EmptyMoleculeIsNotApplicable) {
     const OEChem::OEGraphMol empty;
-    const AssessmentResult result = PeptideOmegaAssessment().Run(empty);
+    const Result result = PeptideOmegaAssessment().Run(empty);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message, "no linked standard amino-acid residues with CA atoms to measure");
     EXPECT_EQ(metric(result, "n_peptides"), 0.0);
@@ -172,7 +172,7 @@ TEST(PeptideOmegaAssessment, UndefinedOmegaIsSkipped) {
         add_atom(mol, OEChem::OEElemNo::C, "C", "ALA", 1, 0.0, 0.0, 0.0);
         add_atom(mol, OEChem::OEElemNo::N, "N", "ALA", 2, 1.33, 0.0, 0.0);
         add_atom(mol, OEChem::OEElemNo::C, "CA", "ALA", 2, x, 0.0, 0.0);
-        const AssessmentResult result = PeptideOmegaAssessment().Run(mol);
+        const Result result = PeptideOmegaAssessment().Run(mol);
         EXPECT_EQ(result.status, Status::NOT_APPLICABLE) << x;
         EXPECT_EQ(metric(result, "n_peptides"), 0.0) << x;
         EXPECT_TRUE(result.findings.empty()) << x;
@@ -183,7 +183,7 @@ TEST(PeptideOmegaAssessment, NoMeasurableCandidateIsNotApplicable) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     set_all_x_nan(mol);
-    const AssessmentResult result = PeptideOmegaAssessment().Run(mol);
+    const Result result = PeptideOmegaAssessment().Run(mol);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message,
               "no linked standard amino-acid residues with a defined omega torsion");

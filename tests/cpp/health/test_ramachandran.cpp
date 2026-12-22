@@ -54,7 +54,7 @@ TEST(RamachandranAssessment, Name) {
 TEST(RamachandranAssessment, CrambinMatchesWwpdbReport) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = RamachandranAssessment().Run(mol);
+    const Result result = RamachandranAssessment().Run(mol);
     EXPECT_TRUE(result.findings.empty());
     EXPECT_EQ(result.status, Status::PASS);
     ASSERT_EQ(result.metrics.size(), 6U);
@@ -97,7 +97,7 @@ TEST(RamachandranAssessment, CrambinMatchesWwpdbReport) {
 TEST(RamachandranAssessment, ResidueWithAlternateCaIsStillAssessed) {
     OEChem::OEGraphMol plain;
     read_crambin(plain);
-    const AssessmentResult baseline = RamachandranAssessment().Run(plain);
+    const Result baseline = RamachandranAssessment().Run(plain);
 
     // The alternate must come from PDB text read with the ALTLOC flavor: only then does OEBio's
     // (mol, residue) constructor return Unknown for the residue, which is the case the atom
@@ -119,7 +119,7 @@ TEST(RamachandranAssessment, ResidueWithAlternateCaIsStillAssessed) {
     const unsigned int first_ca_category = OEBio::OERamachandranAnalysis(ca).GetRamaCategory();
     ASSERT_NE(first_ca_category, OEBio::OERamaCategory::Unknown);
 
-    const AssessmentResult result = RamachandranAssessment().Run(mol);
+    const Result result = RamachandranAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_assessed"), 44.0);
     EXPECT_EQ(metric(result, "n_assessed"), metric(baseline, "n_assessed"));
     EXPECT_EQ(metric(result, "n_favored"), metric(baseline, "n_favored"));
@@ -136,7 +136,7 @@ TEST(RamachandranAssessment, DisallowedTorsionsGiveOneOutlier) {
                                      find_atom(mol, 44, "CA"), find_atom(mol, 44, "C"), 0.0));
     ASSERT_TRUE(OEChem::OESetTorsion(mol, find_atom(mol, 44, "N"), find_atom(mol, 44, "CA"),
                                      find_atom(mol, 44, "C"), find_atom(mol, 45, "N"), 0.0));
-    const AssessmentResult result = RamachandranAssessment().Run(mol);
+    const Result result = RamachandranAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     const Finding& finding = result.findings[0];
     EXPECT_EQ(finding.code, "ramachandran_outlier");
@@ -168,7 +168,7 @@ TEST(RamachandranAssessment, NothingToClassifyIsNotApplicable) {
     OEChem::OEGraphMol ethanol;
     OEChem::OESmilesToMol(ethanol, "CCO");
     ethanol.SetDimension(3);
-    const AssessmentResult result = RamachandranAssessment().Run(ethanol);
+    const Result result = RamachandranAssessment().Run(ethanol);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_FALSE(result.message.empty());
 }
@@ -176,7 +176,7 @@ TEST(RamachandranAssessment, NothingToClassifyIsNotApplicable) {
 TEST(RamachandranAssessment, UndefinedTorsionIsNotClassified) {
     OEChem::OEGraphMol plain;
     read_crambin(plain);
-    const AssessmentResult baseline = RamachandranAssessment().Run(plain);
+    const Result baseline = RamachandranAssessment().Run(plain);
 
     OEChem::OEGraphMol mol;
     read_crambin(mol);
@@ -190,7 +190,7 @@ TEST(RamachandranAssessment, UndefinedTorsionIsNotClassified) {
     ASSERT_NE(OEBio::OERamachandranAnalysis(alpha).GetRamaCategory(),
               OEBio::OERamaCategory::Unknown);
 
-    const AssessmentResult result = RamachandranAssessment().Run(mol);
+    const Result result = RamachandranAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_assessed"), metric(baseline, "n_assessed") - 1.0);
     for (const Finding& finding : result.findings) {
         EXPECT_FALSE(mentions_atom(finding, alpha)) << finding.message;
@@ -200,7 +200,7 @@ TEST(RamachandranAssessment, UndefinedTorsionIsNotClassified) {
 TEST(RamachandranAssessment, UndefinedTorsionThroughDistantBondedNeighbourIsNotClassified) {
     OEChem::OEGraphMol plain;
     read_crambin(plain);
-    const AssessmentResult baseline = RamachandranAssessment().Run(plain);
+    const Result baseline = RamachandranAssessment().Run(plain);
 
     OEChem::OEGraphMol mol;
     read_crambin(mol);
@@ -230,7 +230,7 @@ TEST(RamachandranAssessment, UndefinedTorsionThroughDistantBondedNeighbourIsNotC
     ASSERT_NE(OEBio::OERamachandranAnalysis(alpha).GetRamaCategory(),
               OEBio::OERamaCategory::Unknown);
 
-    const AssessmentResult result = RamachandranAssessment().Run(mol);
+    const Result result = RamachandranAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_assessed"), metric(baseline, "n_assessed") - 1.0);
     for (const Finding& finding : result.findings) {
         EXPECT_FALSE(mentions_atom(finding, alpha)) << finding.message;
@@ -266,7 +266,7 @@ TEST(RamachandranAssessment, UnrelatedCrossResidueBondDoesNotExcludeDefinedTorsi
     OEChem::OEGraphMol unbonded;
     read_crambin(unbonded);
     move_carbon(unbonded);
-    const AssessmentResult baseline = RamachandranAssessment().Run(unbonded);
+    const Result baseline = RamachandranAssessment().Run(unbonded);
 
     OEChem::OEGraphMol mol;
     read_crambin(mol);
@@ -282,7 +282,7 @@ TEST(RamachandranAssessment, UnrelatedCrossResidueBondDoesNotExcludeDefinedTorsi
     ASSERT_NE(OEBio::OERamachandranAnalysis(alpha).GetRamaCategory(),
               OEBio::OERamaCategory::Unknown);
 
-    const AssessmentResult result = RamachandranAssessment().Run(mol);
+    const Result result = RamachandranAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_assessed"), metric(baseline, "n_assessed"));
 }
 
@@ -294,7 +294,7 @@ void expect_infinite_atom_excludes(int atom_residue, const char* atom_name,
                                    std::initializer_list<int> affected) {
     OEChem::OEGraphMol plain;
     read_crambin(plain);
-    const AssessmentResult baseline = RamachandranAssessment().Run(plain);
+    const Result baseline = RamachandranAssessment().Run(plain);
 
     OEChem::OEGraphMol mol;
     read_crambin(mol);
@@ -304,7 +304,7 @@ void expect_infinite_atom_excludes(int atom_residue, const char* atom_name,
     xyz[0] = std::numeric_limits<double>::infinity();
     set_coords(mol, moved, xyz);
 
-    const AssessmentResult result = RamachandranAssessment().Run(mol);
+    const Result result = RamachandranAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_assessed"),
               metric(baseline, "n_assessed") - static_cast<double>(affected.size()));
     for (const int residue : affected) {

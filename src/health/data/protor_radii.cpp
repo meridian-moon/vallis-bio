@@ -10,7 +10,7 @@
 
 #include "data/protor_radii.h"
 
-#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/health/detail/common.h"
 
 #include <algorithm>
 #include <array>
@@ -19,7 +19,7 @@
 
 namespace vallis::bio::health::data {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 namespace {
 

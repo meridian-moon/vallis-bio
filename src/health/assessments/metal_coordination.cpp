@@ -5,8 +5,8 @@
 #include "metal/motifs.h"
 #include "metal/polyhedra.h"
 #include "metal/sites.h"
-#include "vallis/chem/MolHealth/detail/common.h"
-#include "vallis/chem/MolHealth/detail/measure.h"
+#include "vallis/chem/health/detail/common.h"
+#include "vallis/chem/health/detail/measure.h"
 
 #include <algorithm>
 #include <cmath>
@@ -19,7 +19,7 @@
 
 namespace vallis::bio::health {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 namespace {
 
@@ -141,8 +141,8 @@ std::string MetalCoordinationAssessment::GetDescription() const {
            "and metal-ligand distances that depart from MetalCoord's reference data.";
 }
 
-AssessmentResult MetalCoordinationAssessment::Assess(const StructureContext& ctx) const {
-    AssessmentResult result;
+Result MetalCoordinationAssessment::Assess(const Context& ctx) const {
+    Result result;
     result.assessment = GetName();
     const OEChem::OEMolBase& mol = ctx.GetMolecule();
     const metal::SiteSearch search = metal::find_sites(mol, options_.ligand_distance_threshold);
@@ -162,10 +162,11 @@ AssessmentResult MetalCoordinationAssessment::Assess(const StructureContext& ctx
         metal::MetalSite counted = site;
         counted.ligands =
             metal::counted_ligands(site, options_.max_distance_z, options_.min_distance_std_dev);
-        std::vector<metal::Point> points{MolHealth::geometry::coordinates(mol, site.metal)};
+        std::vector<metal::Point> points{
+            vallis::chem::health::geometry::coordinates(mol, site.metal)};
         std::size_t n_waters = 0;
         for (const metal::Ligand& ligand : counted.ligands) {
-            points.push_back(MolHealth::geometry::coordinates(mol, ligand.atom));
+            points.push_back(vallis::chem::health::geometry::coordinates(mol, ligand.atom));
             if (ligand.type == metal::DonorType::WATER_O) {
                 ++n_waters;
             }

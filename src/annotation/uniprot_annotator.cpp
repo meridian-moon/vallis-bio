@@ -4,13 +4,13 @@
 
 #include "vallis/bio/health.h"
 
-#include "vallis/chem/MolIO/structure/oemol_bridge.h"
-#include "vallis/chem/MolIO/structure/structure.h"
 #include "vallis/chem/annotation/differences.h"
 #include "vallis/chem/annotation/header.h"
 #include "vallis/chem/annotation/kinds.h"
 #include "vallis/chem/annotation/sequence.h"
 #include "vallis/chem/annotation/value.h"
+#include "vallis/chem/io/structure/oemol_bridge.h"
+#include "vallis/chem/io/structure/structure.h"
 
 #include <oebio.h>
 #include <oechem.h>
@@ -34,7 +34,7 @@ namespace vallis::bio::annotation {
 namespace {
 
 namespace chem = vallis::chem::annotation;
-namespace structure = Vallis::MolIO::structure;
+namespace structure = vallis::chem::io::structure;
 
 constexpr const char* SOURCE = "UniProtKB";
 constexpr const char* REFERENCE_PREFIX = "UniProtKB:";
@@ -349,7 +349,7 @@ struct SourceCategory {
     const char* taxid_item;
 };
 
-// The categories MolIO reads an entity's SOURCE ORGANISM_TAXID from.
+// The categories vallis::chem::io reads an entity's SOURCE ORGANISM_TAXID from.
 constexpr std::array<SourceCategory, 3> SOURCE_CATEGORIES = {{
     {"_entity_src_gen", "pdbx_gene_src_ncbi_taxonomy_id"},
     {"_entity_src_nat", "pdbx_ncbi_taxonomy_id"},
@@ -358,8 +358,9 @@ constexpr std::array<SourceCategory, 3> SOURCE_CATEGORIES = {{
 
 /// The taxon ids of an entity's mmCIF source rows after the first.
 ///
-/// MolIO models only an entity's first source row as SOURCE tokens and keeps the others as raw
-/// rows, but a chimeric entity has one row per fusion partner (2RH1: human, then T4 phage).
+/// vallis::chem::io models only an entity's first source row as SOURCE tokens and keeps the
+/// others as raw rows, but a chimeric entity has one row per fusion partner (2RH1: human, then
+/// T4 phage).
 std::vector<int> later_source_taxids(const structure::Structure& header,
                                      const std::string& entity_id) {
     std::vector<int> taxids;

@@ -1,6 +1,6 @@
 """The ``structure_doctor`` command line: run protein and ligand assessments.
 
-The command is vallis-chem's :func:`~vallis.chem.MolHealth.cli.make_cli`
+The command is vallis-chem's :func:`~vallis.chem.health.cli.make_cli`
 over larger tables: every suite and assessment ``mol_doctor`` offers, plus the
 two protein suites and the eleven protein checks. With no names, ``check`` runs
 ``protein_health`` then ``ligand_geometry``, as ``oehealth check`` did.
@@ -11,20 +11,20 @@ from __future__ import annotations
 
 import vallis.bio
 from vallis.bio import health
-from vallis.chem import MolHealth
-from vallis.chem.MolHealth.cli import make_cli
-from vallis.chem.MolHealth.cli import running as chem
+from vallis.chem import health as chem_health
+from vallis.chem.health.cli import make_cli
+from vallis.chem.health.cli import running as chem
 
 __all__ = ["ASSESSMENTS", "DEFAULT_SUITES", "SUITES", "main"]
 
 
-def _missing_atoms(severity: int) -> MolHealth.Assessment:
+def _missing_atoms(severity: int) -> chem_health.Assessment:
     options = health.MissingAtomOptions()
     options.finding_severity = severity
     return health.MissingAtomAssessment(options)
 
 
-def _chain_breaks(severity: int) -> MolHealth.Assessment:
+def _chain_breaks(severity: int) -> chem_health.Assessment:
     options = health.ChainBreakOptions()
     options.finding_severity = severity
     return health.ChainBreakAssessment(options)

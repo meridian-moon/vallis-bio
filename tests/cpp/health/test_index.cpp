@@ -2,7 +2,7 @@
 
 #include "test_helpers.h"
 #include "vallis/bio/health.h"
-#include "vallis/chem/MolHealth/MolHealth.h"
+#include "vallis/chem/health.h"
 
 #include <algorithm>
 #include <map>
@@ -155,7 +155,7 @@ TEST(FindingIndex, DamagedCrambinSeveritiesIncludeTheMissingAtomsResidue) {
 TEST(AnnotateMolecule, CrambinBfactorsAndTags) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = protein_health_suite()->Run(mol);
+    const Result result = protein_health_suite()->Run(mol);
     annotate_molecule(mol, result);
     const OEChem::OEAtomBase* ala45_n = find_atom(mol, 45, "N");
     EXPECT_EQ(bfactor_of(ala45_n), 2.0F);
@@ -175,7 +175,7 @@ TEST(AnnotateMolecule, CrambinBfactorsAndTags) {
 TEST(AnnotateMolecule, ByResidueSpreadsSeverityAndCodes) {
     OEChem::OEGraphMol mol;
     read_damaged_crambin(mol);
-    const AssessmentResult result = protein_health_suite()->Run(mol);
+    const Result result = protein_health_suite()->Run(mol);
     AnnotationOptions options;
     options.by_residue = true;
     annotate_molecule(mol, result, options);
@@ -195,7 +195,7 @@ TEST(AnnotateMolecule, ByResidueSpreadsSeverityAndCodes) {
 TEST(AnnotateMolecule, SwitchesLimitWhatIsWritten) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = protein_health_suite()->Run(mol);
+    const Result result = protein_health_suite()->Run(mol);
     const OEChem::OEAtomBase* ala45_n = find_atom(mol, 45, "N");
     const float original = bfactor_of(ala45_n);
     ASSERT_NE(original, 2.0F);
@@ -220,7 +220,7 @@ TEST(AnnotateMolecule, SwitchesLimitWhatIsWritten) {
 TEST(AnnotateMolecule, AnnotatingAgainReplacesTags) {
     OEChem::OEGraphMol mol;
     read_damaged_crambin(mol);
-    const AssessmentResult result = protein_health_suite()->Run(mol);
+    const Result result = protein_health_suite()->Run(mol);
     AnnotationOptions by_residue;
     by_residue.by_residue = true;
     annotate_molecule(mol, result, by_residue);
@@ -244,7 +244,7 @@ TEST(AnnotateMolecule, AnnotatingAgainReplacesTags) {
 TEST(AnnotateMolecule, ReplacesTagsHoldingTheWrongType) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = protein_health_suite()->Run(mol);
+    const Result result = protein_health_suite()->Run(mol);
     OEChem::OEAtomBase* ala45_n = find_atom(mol, 45, "N");
     // OEChem refuses a write whose type differs from the tag's existing type.
     ala45_n->SetStringData(OESystem::OEGetTag("health_severity"), "stale");
@@ -257,7 +257,7 @@ TEST(AnnotateMolecule, ReplacesTagsHoldingTheWrongType) {
 TEST(AnnotateMolecule, MismatchThrowsAndLeavesTheMoleculeUnchanged) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = protein_health_suite()->Run(mol);
+    const Result result = protein_health_suite()->Run(mol);
     // The last finding is ALA 45 N's buried finding; change its partner, CYS 4 O,
     // so that the check must reach past the subject atoms.
     const std::vector<std::pair<std::string, void (*)(AtomRef&)>> edits = {
@@ -275,13 +275,12 @@ TEST(AnnotateMolecule, MismatchThrowsAndLeavesTheMoleculeUnchanged) {
     }
     for (const auto& [field, edit] : edits) {
         SCOPED_TRACE(field);
-        AssessmentResult changed = result;
-        const auto found = std::find_if(changed.children.begin(), changed.children.end(),
-                                        [](const AssessmentResult& child) {
-                                            return child.assessment == "buried_unsatisfied_hbonds";
-                                        });
+        Result changed = result;
+        const auto found = std::find_if(
+            changed.children.begin(), changed.children.end(),
+            [](const Result& child) { return child.assessment == "buried_unsatisfied_hbonds"; });
         ASSERT_NE(found, changed.children.end());
-        AssessmentResult& buried = *found;
+        Result& buried = *found;
         AtomRef& partner = buried.findings.back().atoms.at(1);
         ASSERT_EQ(partner.role, AtomRole::PARTNER);
         edit(partner);

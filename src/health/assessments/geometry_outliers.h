@@ -2,7 +2,7 @@
 #define VALLIS_BIO_HEALTH_SRC_ASSESSMENTS_GEOMETRY_OUTLIERS_H
 
 #include "geometry/targets.h"
-#include "vallis/chem/MolHealth/result.h"
+#include "vallis/chem/health/result.h"
 
 #include <oechem.h>
 
@@ -25,9 +25,9 @@ struct GeometryOutlierSettings {
 /// bond_lengths and bond_angles.
 ///
 /// Two-atom terms are measured as distances and three-atom terms as angles.
-Vallis::MolHealth::AssessmentResult assess_geometry_terms(
-    const OEChem::OEMolBase& mol, const std::vector<geometry::GeometryTerm>& terms,
-    const GeometryOutlierSettings& settings);
+vallis::chem::health::Result assess_geometry_terms(const OEChem::OEMolBase& mol,
+                                                   const std::vector<geometry::GeometryTerm>& terms,
+                                                   const GeometryOutlierSettings& settings);
 
 } // namespace vallis::bio::health
 

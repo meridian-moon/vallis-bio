@@ -1,7 +1,7 @@
 #ifndef VALLIS_BIO_HEALTH_ASSESSMENTS_CHAIN_BREAKS_H
 #define VALLIS_BIO_HEALTH_ASSESSMENTS_CHAIN_BREAKS_H
 
-#include "vallis/chem/MolHealth/assessment.h"
+#include "vallis/chem/health/assessment.h"
 
 namespace vallis::bio::health {
 
@@ -10,7 +10,7 @@ struct ChainBreakOptions {
     /// Severity of each finding. WARNING suits screening a structure before
     /// use; INFO lists breaks without changing the status, for validating a
     /// model.
-    Vallis::MolHealth::Severity finding_severity = Vallis::MolHealth::Severity::WARNING;
+    vallis::chem::health::Severity finding_severity = vallis::chem::health::Severity::WARNING;
 };
 
 /// \brief Reports consecutive standard residues of a chain that are not linked.
@@ -23,7 +23,7 @@ struct ChainBreakOptions {
 /// not judged; MissingAtomAssessment reports the atom. A pair whose C-N
 /// distance is not finite (non-finite coordinates) is skipped and not counted.
 /// A numbering gap alone is not a break.
-class ChainBreakAssessment : public Vallis::MolHealth::Assessment {
+class ChainBreakAssessment : public vallis::chem::health::Assessment {
 public:
     /// \throws std::invalid_argument if finding_severity is not INFO, WARNING, or ERROR.
     explicit ChainBreakAssessment(const ChainBreakOptions& options = ChainBreakOptions());
@@ -31,8 +31,7 @@ public:
     const ChainBreakOptions& GetOptions() const;
     std::string GetName() const override;
     std::string GetDescription() const override;
-    Vallis::MolHealth::AssessmentResult Assess(
-        const Vallis::MolHealth::StructureContext& ctx) const override;
+    vallis::chem::health::Result Assess(const vallis::chem::health::Context& ctx) const override;
 
 private:
     ChainBreakOptions options_;

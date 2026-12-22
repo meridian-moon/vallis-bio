@@ -1,7 +1,7 @@
 #ifndef VALLIS_BIO_HEALTH_TESTS_TEST_HELPERS_H
 #define VALLIS_BIO_HEALTH_TESTS_TEST_HELPERS_H
 
-#include "vallis/chem/MolHealth/result.h"
+#include "vallis/chem/health/result.h"
 
 #include <oechem.h>
 
@@ -16,7 +16,7 @@ namespace vallis::bio::health::test {
 // The protein checks are tested through the framework's result types, and
 // every test file includes this header, so the framework names are visible
 // unqualified here as they were in oehealth's single namespace.
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 /// Read tests/data/1crn.pdb (crambin) with OpenEye's default PDB reader.
 inline void read_crambin(OEChem::OEMolBase& mol) {
@@ -175,7 +175,7 @@ inline OEChem::OEAtomBase* add_alternate_cbeta(OEChem::OEMolBase& mol, int resid
 }
 
 /// Return a metric's value; throws if the result has no such metric.
-inline double metric(const AssessmentResult& result, const std::string& name) {
+inline double metric(const Result& result, const std::string& name) {
     for (const Metric& m : result.metrics) {
         if (m.name == name) {
             return m.value;

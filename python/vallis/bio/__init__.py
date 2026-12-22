@@ -1,6 +1,6 @@
 """vallis.bio - protein structure health checks on the OpenEye Toolkits.
 
-The checks build on :mod:`vallis.chem`'s MolHealth framework and link the
+The checks build on the :mod:`vallis.chem.health` framework and link the
 ``libvallis_chem`` that vallis-chem ships. Importing :mod:`vallis.chem` first
 prepares the OpenEye runtime and loads that one ``libvallis_chem`` image, so
 the ``_health`` and ``_annotation`` extensions resolve to it rather

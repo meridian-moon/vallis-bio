@@ -5,9 +5,9 @@
 #include "metal/linalg.h"
 #include "metal/sites.h"
 #include "vallis/bio/health/assessments/metal_coordination.h"
-#include "vallis/chem/MolHealth/context.h"
-#include "vallis/chem/MolHealth/detail/common.h"
-#include "vallis/chem/MolHealth/detail/measure.h"
+#include "vallis/chem/health/context.h"
+#include "vallis/chem/health/detail/common.h"
+#include "vallis/chem/health/detail/measure.h"
 
 #include <algorithm>
 #include <array>
@@ -23,7 +23,7 @@
 
 namespace vallis::bio::health {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 namespace {
 
@@ -461,8 +461,8 @@ std::string MetalLigandResidueAssessment::GetDescription() const {
            "geometry.";
 }
 
-AssessmentResult MetalLigandResidueAssessment::Assess(const StructureContext& ctx) const {
-    AssessmentResult result;
+Result MetalLigandResidueAssessment::Assess(const Context& ctx) const {
+    Result result;
     result.assessment = GetName();
     const OEChem::OEMolBase& mol = ctx.GetMolecule();
     const metal::SiteSearch search = metal::find_sites(mol, options_.ligand_distance_threshold);

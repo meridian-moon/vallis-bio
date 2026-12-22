@@ -1,5 +1,5 @@
 #include "vallis/bio/health/suites.h"
-#include "vallis/chem/MolHealth/suite.h"
+#include "vallis/chem/health/suite.h"
 
 #include "vallis/bio/health/assessments/bond_angles.h"
 #include "vallis/bio/health/assessments/bond_lengths.h"
@@ -12,29 +12,29 @@
 #include "vallis/bio/health/assessments/missing_atoms.h"
 #include "vallis/bio/health/assessments/peptide_omega.h"
 #include "vallis/bio/health/assessments/ramachandran.h"
-#include "vallis/chem/MolHealth/assessments/atom_integrity.h"
-#include "vallis/chem/MolHealth/assessments/clashes.h"
-#include "vallis/chem/MolHealth/assessments/valence.h"
+#include "vallis/chem/health/assessments/atom_integrity.h"
+#include "vallis/chem/health/assessments/clashes.h"
+#include "vallis/chem/health/assessments/valence.h"
 
 #include <utility>
 
 namespace vallis::bio::health {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
-std::shared_ptr<AssessmentSuite> protein_geometry_suite() {
+std::shared_ptr<Suite> protein_geometry_suite() {
     std::vector<std::shared_ptr<Assessment>> children = {
         std::make_shared<BondLengthAssessment>(),   std::make_shared<BondAngleAssessment>(),
         std::make_shared<ClashAssessment>(),        std::make_shared<ValenceAssessment>(),
         std::make_shared<RamachandranAssessment>(),
     };
-    return std::make_shared<AssessmentSuite>("protein_geometry",
-                                             "Bond lengths, bond angles, clashes, valence, and "
-                                             "Ramachandran checks for protein structures.",
-                                             std::move(children));
+    return std::make_shared<Suite>("protein_geometry",
+                                   "Bond lengths, bond angles, clashes, valence, and "
+                                   "Ramachandran checks for protein structures.",
+                                   std::move(children));
 }
 
-std::shared_ptr<AssessmentSuite> protein_health_suite(Severity completeness_severity) {
+std::shared_ptr<Suite> protein_health_suite(Severity completeness_severity) {
     MissingAtomOptions missing_atom_options;
     missing_atom_options.finding_severity = completeness_severity;
     ChainBreakOptions chain_break_options;
@@ -51,7 +51,7 @@ std::shared_ptr<AssessmentSuite> protein_health_suite(Severity completeness_seve
         std::make_shared<MetalCoordinationAssessment>(),
         std::make_shared<MetalLigandResidueAssessment>(),
     };
-    return std::make_shared<AssessmentSuite>(
+    return std::make_shared<Suite>(
         "protein_health",
         "Protein structure health: protein_geometry plus completeness, atom integrity, "
         "backbone checks, buried polar atoms without hydrogen bonds, and metal coordination.",

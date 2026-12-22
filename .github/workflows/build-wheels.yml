@@ -9,7 +9,7 @@ env:
   OPENEYE_VERSION: ${{ vars.OPENEYE_VERSION }}
   # The one place this workflow names the vallis-chem release it builds and
   # tests against; it must equal the pin in pyproject.toml.
-  VALLIS_CHEM_VERSION: "0.3.0"
+  VALLIS_CHEM_VERSION: "0.4.0"
 
 jobs:
   build-linux:

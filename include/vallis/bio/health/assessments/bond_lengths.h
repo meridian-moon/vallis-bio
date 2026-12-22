@@ -1,7 +1,7 @@
 #ifndef VALLIS_BIO_HEALTH_ASSESSMENTS_BOND_LENGTHS_H
 #define VALLIS_BIO_HEALTH_ASSESSMENTS_BOND_LENGTHS_H
 
-#include "vallis/chem/MolHealth/assessment.h"
+#include "vallis/chem/health/assessment.h"
 
 namespace vallis::bio::health {
 
@@ -17,7 +17,7 @@ struct BondLengthOptions {
 /// Z = (observed - ideal) / sigma for every intra-residue, peptide link,
 /// and disulfide bond. |Z| >= warning_z gives a WARNING finding and
 /// |Z| >= error_z an ERROR finding, code "bond_length_outlier".
-class BondLengthAssessment : public Vallis::MolHealth::Assessment {
+class BondLengthAssessment : public vallis::chem::health::Assessment {
 public:
     /// \throws std::invalid_argument for NaN, infinite, or negative
     ///         thresholds, or error_z < warning_z.
@@ -26,8 +26,7 @@ public:
     const BondLengthOptions& GetOptions() const;
     std::string GetName() const override;
     std::string GetDescription() const override;
-    Vallis::MolHealth::AssessmentResult Assess(
-        const Vallis::MolHealth::StructureContext& ctx) const override;
+    vallis::chem::health::Result Assess(const vallis::chem::health::Context& ctx) const override;
 
 private:
     BondLengthOptions options_;

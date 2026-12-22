@@ -2,7 +2,7 @@
 
 #include "test_helpers.h"
 #include "vallis/bio/health/assessments/bond_lengths.h"
-#include "vallis/chem/MolHealth/json.h"
+#include "vallis/chem/health/json.h"
 
 #include <nlohmann/json.hpp>
 

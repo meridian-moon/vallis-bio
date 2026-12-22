@@ -8,7 +8,7 @@
 
 namespace vallis::bio::health::geometry {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 namespace {
 

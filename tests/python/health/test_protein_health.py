@@ -1,7 +1,7 @@
 """Tests for the protein health assessments and suite in the Python bindings.
 
 AtomIntegrityAssessment is vallis-chem's; its own cases live in vallis-chem's
-tests/python/MolHealth/test_atom_integrity.py, and here it appears only as a
+tests/python/health/test_atom_integrity.py, and here it appears only as a
 child of the protein health suite.
 """
 
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from vallis.bio import health
-from vallis.chem import MolHealth
+from vallis.chem import health as chem_health
 
 HEALTH_ASSESSMENTS = [
     (health.MissingAtomAssessment, "missing_atoms"),
@@ -70,7 +70,7 @@ class TestHealthAssessments:
     def test_run_on_crambin(self, crambin, factory, name):
         result = factory().run(crambin)
         assert result.assessment == name
-        assert result.status == MolHealth.Status_PASS
+        assert result.status == chem_health.Status_PASS
         assert len(result.findings) == 0
         assert len(result.metrics) > 0
 
@@ -96,16 +96,16 @@ class TestHealthOptions:
         ],
     )
     def test_finding_severity(self, factory, options_type):
-        assert factory().get_options().finding_severity == MolHealth.Severity_WARNING
+        assert factory().get_options().finding_severity == chem_health.Severity_WARNING
         options = options_type()
-        options.finding_severity = MolHealth.Severity_INFO
+        options.finding_severity = chem_health.Severity_INFO
         assessment = factory(options)
         returned = assessment.get_options()
         gc.collect()
         assert returned.this.own()
-        assert returned.finding_severity == MolHealth.Severity_INFO
-        returned.finding_severity = MolHealth.Severity_ERROR
-        assert assessment.get_options().finding_severity == MolHealth.Severity_INFO
+        assert returned.finding_severity == chem_health.Severity_INFO
+        returned.finding_severity = chem_health.Severity_ERROR
+        assert assessment.get_options().finding_severity == chem_health.Severity_INFO
 
     @pytest.mark.parametrize(
         ("factory", "options_type"),
@@ -142,7 +142,7 @@ class TestBuriedUnsatisfiedHBonds:
         result = health.BuriedUnsatisfiedHBondAssessment().run(crambin)
         assert result.assessment == "buried_unsatisfied_hbonds"
         # Crambin's file has no waters: five buried backbone atoms find no partner.
-        assert result.status == MolHealth.Status_WARN
+        assert result.status == chem_health.Status_WARN
         metrics = {m.name: m.value for m in result.metrics}
         assert metrics == {
             "n_polar_atoms": 114,
@@ -158,8 +158,8 @@ class TestBuriedUnsatisfiedHBonds:
         assert options.this.own()
         assert options.max_buried_sasa == pytest.approx(1.0)
         assert options.relaxed_max_hydrogen_acceptor_distance == pytest.approx(3.0)
-        assert options.highly_unsatisfied_severity == MolHealth.Severity_WARNING
-        assert options.unsatisfied_severity == MolHealth.Severity_INFO
+        assert options.highly_unsatisfied_severity == chem_health.Severity_WARNING
+        assert options.unsatisfied_severity == chem_health.Severity_INFO
         options.max_buried_sasa = 0.0
         assert assessment.get_options().max_buried_sasa == pytest.approx(1.0)
         copied = health.BuriedUnsatisfiedHBondAssessment(options).get_options()
@@ -171,8 +171,8 @@ class TestBuriedUnsatisfiedHBonds:
         with pytest.raises(ValueError):
             health.BuriedUnsatisfiedHBondAssessment(options)
         options = health.BuriedUnsatisfiedHBondOptions()
-        options.highly_unsatisfied_severity = MolHealth.Severity_INFO
-        options.unsatisfied_severity = MolHealth.Severity_WARNING
+        options.highly_unsatisfied_severity = chem_health.Severity_INFO
+        options.unsatisfied_severity = chem_health.Severity_WARNING
         with pytest.raises(ValueError):
             health.BuriedUnsatisfiedHBondAssessment(options)
 
@@ -207,14 +207,14 @@ class TestProteinHealthSuite:
         assert suite.get_name() == "protein_health"
         assert [child.get_name() for child in suite.get_children()] == SUITE_CHILDREN
 
-    @pytest.mark.parametrize("severity", [MolHealth.Severity_WARNING, MolHealth.Severity_INFO])
+    @pytest.mark.parametrize("severity", [chem_health.Severity_WARNING, chem_health.Severity_INFO])
     def test_run_on_crambin(self, crambin, severity):
         result = health.protein_health_suite(severity).run(crambin)
         assert [child.assessment for child in result.children] == SUITE_CHILDREN
-        assert all(child.status == MolHealth.Status_PASS for child in result.children[1:7])
-        assert result.children[7].status == MolHealth.Status_WARN
-        assert result.children[8].status == MolHealth.Status_NOT_APPLICABLE
-        assert result.children[9].status == MolHealth.Status_NOT_APPLICABLE
+        assert all(child.status == chem_health.Status_PASS for child in result.children[1:7])
+        assert result.children[7].status == chem_health.Status_WARN
+        assert result.children[8].status == chem_health.Status_NOT_APPLICABLE
+        assert result.children[9].status == chem_health.Status_NOT_APPLICABLE
         assert result.status == result.children[0].status
         data = result.to_dict()
         assert len(data["children"]) == 10
@@ -222,7 +222,7 @@ class TestProteinHealthSuite:
 
     def test_info_severity_reaches_missing_atoms(self):
         mol = crambin_without(1, "OG1")
-        result = health.protein_health_suite(MolHealth.Severity_INFO).run(mol)
+        result = health.protein_health_suite(chem_health.Severity_INFO).run(mol)
         (missing,) = (child for child in result.children if child.assessment == "missing_atoms")
-        assert missing.status == MolHealth.Status_PASS
-        assert [finding.severity for finding in missing.findings] == [MolHealth.Severity_INFO]
+        assert missing.status == chem_health.Status_PASS
+        assert [finding.severity for finding in missing.findings] == [chem_health.Severity_INFO]

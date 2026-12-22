@@ -24,7 +24,7 @@ constexpr double ALA_CA_CB = 1.520;
 constexpr double ALA_CA_CB_SIGMA = 0.021;
 constexpr double PI = 3.14159265358979323846;
 
-std::vector<const Finding*> findings_mentioning(const AssessmentResult& result,
+std::vector<const Finding*> findings_mentioning(const Result& result,
                                                 const OEChem::OEAtomBase* atom) {
     std::vector<const Finding*> found;
     for (const Finding& finding : result.findings) {
@@ -35,7 +35,7 @@ std::vector<const Finding*> findings_mentioning(const AssessmentResult& result,
     return found;
 }
 
-bool has_error_finding(const AssessmentResult& result) {
+bool has_error_finding(const Result& result) {
     for (const Finding& finding : result.findings) {
         if (finding.severity == Severity::ERROR) {
             return true;
@@ -126,7 +126,7 @@ TEST(GeometryOptions, RejectInvalidThresholds) {
 TEST(BondLengthAssessment, CrambinHasNoErrors) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = BondLengthAssessment().Run(mol);
+    const Result result = BondLengthAssessment().Run(mol);
     EXPECT_EQ(result.assessment, "bond_lengths");
     EXPECT_FALSE(has_error_finding(result));
     ASSERT_EQ(result.metrics.size(), 4U);
@@ -142,7 +142,7 @@ TEST(BondLengthAssessment, CrambinHasNoErrors) {
 TEST(BondAngleAssessment, CrambinHasNoErrors) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = BondAngleAssessment().Run(mol);
+    const Result result = BondAngleAssessment().Run(mol);
     EXPECT_EQ(result.assessment, "bond_angles");
     EXPECT_FALSE(has_error_finding(result));
     // Pinned so that a regression dropping the SS and trans variant rows is caught.
@@ -154,12 +154,12 @@ TEST(BondLengthAssessment, StretchedBondIsTheOnlyNewOutlier) {
     read_crambin(mol);
     const OEChem::OEAtomBase* ca = find_atom(mol, 27, "CA");
     OEChem::OEAtomBase* cb = find_atom(mol, 27, "CB");
-    const AssessmentResult before = BondLengthAssessment().Run(mol);
+    const Result before = BondLengthAssessment().Run(mol);
     ASSERT_TRUE(findings_mentioning(before, cb).empty()) << "pick another ALA";
 
     // CB is bonded only to CA among heavy atoms, so this changes one bond.
     set_bond_length(mol, ca, cb, ALA_CA_CB + 6.0 * ALA_CA_CB_SIGMA);
-    const AssessmentResult after = BondLengthAssessment().Run(mol);
+    const Result after = BondLengthAssessment().Run(mol);
     const auto found = findings_mentioning(after, cb);
     ASSERT_EQ(found.size(), 1U);
     const Finding& finding = *found[0];
@@ -180,7 +180,7 @@ TEST(BondLengthAssessment, StretchedBondIsTheOnlyNewOutlier) {
 TEST(BondLengthAssessment, BondExactlyAtWarningThresholdIsAWarning) {
     OEChem::OEMol mol(OEChem::OEMCMolType::DoubleCartesian);
     make_ala_fragment(mol, ALA_CA_CB + 4.0 * ALA_CA_CB_SIGMA);
-    const AssessmentResult result = BondLengthAssessment().Run(mol);
+    const Result result = BondLengthAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_assessed"), 1.0);
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_EQ(result.findings[0].severity, Severity::WARNING);
@@ -190,7 +190,7 @@ TEST(BondLengthAssessment, BondExactlyAtWarningThresholdIsAWarning) {
 TEST(BondLengthAssessment, ValueAtSharedThresholdIsAnError) {
     OEChem::OEMol mol(OEChem::OEMCMolType::DoubleCartesian);
     make_ala_fragment(mol, ALA_CA_CB + 4.0 * ALA_CA_CB_SIGMA);
-    const AssessmentResult result = BondLengthAssessment(BondLengthOptions{4.0, 4.0}).Run(mol);
+    const Result result = BondLengthAssessment(BondLengthOptions{4.0, 4.0}).Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_EQ(result.findings[0].severity, Severity::ERROR);
     EXPECT_EQ(result.status, Status::FAIL);
@@ -202,12 +202,12 @@ TEST(BondAngleAssessment, DistortedAngleIsTheOnlyNewOutlier) {
     const OEChem::OEAtomBase* ca = find_atom(mol, 11, "CA");
     const OEChem::OEAtomBase* cb = find_atom(mol, 11, "CB");
     OEChem::OEAtomBase* og = find_atom(mol, 11, "OG");
-    const AssessmentResult before = BondAngleAssessment().Run(mol);
+    const Result before = BondAngleAssessment().Run(mol);
     ASSERT_TRUE(findings_mentioning(before, og).empty()) << "pick another SER";
 
     // OG is bonded only to CB, so the only angle that changes is CA-CB-OG.
     set_bond_angle(mol, ca, cb, og, SER_CA_CB_OG + 6.0 * SER_CA_CB_OG_SIGMA);
-    const AssessmentResult after = BondAngleAssessment().Run(mol);
+    const Result after = BondAngleAssessment().Run(mol);
     const auto found = findings_mentioning(after, og);
     ASSERT_EQ(found.size(), 1U);
     const Finding& finding = *found[0];
@@ -238,7 +238,7 @@ TEST(GeometryAssessments, EmptyAndNonProteinMoleculesAreNotApplicable) {
     OEChem::OEGraphMol ethanol;
     OEChem::OESmilesToMol(ethanol, "CCO");
     ethanol.SetDimension(3);
-    const AssessmentResult result = BondLengthAssessment().Run(ethanol);
+    const Result result = BondLengthAssessment().Run(ethanol);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_FALSE(result.message.empty());
     EXPECT_TRUE(result.findings.empty());
@@ -255,7 +255,7 @@ TEST(GeometryAssessments, CoincidentAtomsKeepTheirBondButLoseTheirAngles) {
     set_coords(mol, beta, coords(mol, alpha));
 
     // A bond length of zero is a real measurement and stays an outlier.
-    const AssessmentResult lengths = BondLengthAssessment().Run(mol);
+    const Result lengths = BondLengthAssessment().Run(mol);
     EXPECT_EQ(metric(lengths, "n_assessed"), 337.0);
     bool zero_bond_reported = false;
     for (const Finding& finding : lengths.findings) {
@@ -268,7 +268,7 @@ TEST(GeometryAssessments, CoincidentAtomsKeepTheirBondButLoseTheirAngles) {
     EXPECT_TRUE(zero_bond_reported);
 
     // N-CA-CB, CB-CA-C, and CA-CB-CG each have an arm of zero length.
-    const AssessmentResult angles = BondAngleAssessment().Run(mol);
+    const Result angles = BondAngleAssessment().Run(mol);
     EXPECT_EQ(metric(angles, "n_assessed"), 455.0);
     for (const Finding& finding : angles.findings) {
         EXPECT_FALSE(mentions_atom(finding, alpha) && mentions_atom(finding, beta))
@@ -285,12 +285,12 @@ TEST(GeometryAssessments, NonFiniteCoordinatesAreSkipped) {
     set_x_nan(mol, beta);
 
     // CA-CB, CB-OG1, and CB-CG2 of THR 21.
-    const AssessmentResult lengths = BondLengthAssessment().Run(mol);
+    const Result lengths = BondLengthAssessment().Run(mol);
     EXPECT_EQ(metric(lengths, "n_assessed"), 334.0);
     // N-CA-CB, CB-CA-C, CA-CB-OG1, CA-CB-CG2, and OG1-CB-CG2.
-    const AssessmentResult angles = BondAngleAssessment().Run(mol);
+    const Result angles = BondAngleAssessment().Run(mol);
     EXPECT_EQ(metric(angles, "n_assessed"), 453.0);
-    for (const AssessmentResult* result : {&lengths, &angles}) {
+    for (const Result* result : {&lengths, &angles}) {
         EXPECT_TRUE(std::isfinite(metric(*result, "rmsz"))) << result->assessment;
         EXPECT_TRUE(std::isfinite(metric(*result, "max_abs_z"))) << result->assessment;
         for (const Finding& finding : result->findings) {
@@ -303,8 +303,7 @@ TEST(GeometryAssessments, NoMeasurableTermIsNotApplicable) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     set_all_x_nan(mol);
-    for (const AssessmentResult& result :
-         {BondLengthAssessment().Run(mol), BondAngleAssessment().Run(mol)}) {
+    for (const Result& result : {BondLengthAssessment().Run(mol), BondAngleAssessment().Run(mol)}) {
         EXPECT_EQ(result.status, Status::NOT_APPLICABLE) << result.assessment;
         EXPECT_EQ(result.message, "no standard amino-acid terms could be measured");
         EXPECT_EQ(metric(result, "n_assessed"), 0.0);

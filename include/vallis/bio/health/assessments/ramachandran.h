@@ -1,7 +1,7 @@
 #ifndef VALLIS_BIO_HEALTH_ASSESSMENTS_RAMACHANDRAN_H
 #define VALLIS_BIO_HEALTH_ASSESSMENTS_RAMACHANDRAN_H
 
-#include "vallis/chem/MolHealth/assessment.h"
+#include "vallis/chem/health/assessment.h"
 
 namespace vallis::bio::health {
 
@@ -13,14 +13,13 @@ namespace vallis::bio::health {
 /// angle, or a non-finite coordinate, for which it reports NaN), and residues
 /// OEBio cannot classify (termini and chain breaks) are not assessed. Each
 /// Outlier is a WARNING finding, code "ramachandran_outlier".
-class RamachandranAssessment : public Vallis::MolHealth::Assessment {
+class RamachandranAssessment : public vallis::chem::health::Assessment {
 public:
     RamachandranAssessment();
 
     std::string GetName() const override;
     std::string GetDescription() const override;
-    Vallis::MolHealth::AssessmentResult Assess(
-        const Vallis::MolHealth::StructureContext& ctx) const override;
+    vallis::chem::health::Result Assess(const vallis::chem::health::Context& ctx) const override;
 };
 
 } // namespace vallis::bio::health

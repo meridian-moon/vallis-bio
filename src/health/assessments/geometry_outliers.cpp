@@ -1,7 +1,7 @@
 #include "assessments/geometry_outliers.h"
 
-#include "vallis/chem/MolHealth/detail/common.h"
-#include "vallis/chem/MolHealth/detail/measure.h"
+#include "vallis/chem/health/detail/common.h"
+#include "vallis/chem/health/detail/measure.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,12 +9,12 @@
 
 namespace vallis::bio::health {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
-AssessmentResult assess_geometry_terms(const OEChem::OEMolBase& mol,
-                                       const std::vector<geometry::GeometryTerm>& terms,
-                                       const GeometryOutlierSettings& settings) {
-    AssessmentResult result;
+Result assess_geometry_terms(const OEChem::OEMolBase& mol,
+                             const std::vector<geometry::GeometryTerm>& terms,
+                             const GeometryOutlierSettings& settings) {
+    Result result;
     result.assessment = settings.assessment;
     if (terms.empty()) {
         result.status = Status::NOT_APPLICABLE;
@@ -30,17 +30,18 @@ AssessmentResult assess_geometry_terms(const OEChem::OEMolBase& mol,
         const auto& atoms = term.atoms;
         double observed = 0.0;
         if (atoms.size() == 2) {
-            observed = MolHealth::geometry::distance(mol, atoms[0], atoms[1]);
+            observed = vallis::chem::health::geometry::distance(mol, atoms[0], atoms[1]);
         } else {
             // An angle with a zero-length arm (coincident atoms) has no value;
             // atan2(0, 0) would report an arbitrary 0 or 180 degrees.
-            if (!MolHealth::geometry::angle_defined(
-                    MolHealth::geometry::coordinates(mol, atoms[0]),
-                    MolHealth::geometry::coordinates(mol, atoms[1]),
-                    MolHealth::geometry::coordinates(mol, atoms[2]))) {
+            if (!vallis::chem::health::geometry::angle_defined(
+                    vallis::chem::health::geometry::coordinates(mol, atoms[0]),
+                    vallis::chem::health::geometry::coordinates(mol, atoms[1]),
+                    vallis::chem::health::geometry::coordinates(mol, atoms[2]))) {
                 continue;
             }
-            observed = MolHealth::geometry::angle_degrees(mol, atoms[0], atoms[1], atoms[2]);
+            observed =
+                vallis::chem::health::geometry::angle_degrees(mol, atoms[0], atoms[1], atoms[2]);
         }
         // A non-finite value (from non-finite coordinates) is not a measurement:
         // skip it like a missing atom rather than count it and make rmsz NaN.

@@ -1,14 +1,14 @@
 #include "vallis/bio/health/assessments/missing_atoms.h"
 
 #include "geometry/expected_atoms.h"
-#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/health/detail/common.h"
 
 #include <algorithm>
 #include <utility>
 
 namespace vallis::bio::health {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 MissingAtomAssessment::MissingAtomAssessment(const MissingAtomOptions& options)
     : options_(options) {
@@ -23,8 +23,8 @@ std::string MissingAtomAssessment::GetDescription() const {
     return "Reports heavy atoms missing from standard amino-acid residues.";
 }
 
-AssessmentResult MissingAtomAssessment::Assess(const StructureContext& ctx) const {
-    AssessmentResult result;
+Result MissingAtomAssessment::Assess(const Context& ctx) const {
+    Result result;
     result.assessment = GetName();
 
     std::size_t n_checked = 0;

@@ -1,6 +1,6 @@
-"""Tests for vallis.chem.MolHealth.view on protein findings.
+"""Tests for vallis.chem.health.view on protein findings.
 
-The viewer is vallis-chem's, and vallis-chem's tests/python/MolHealth/test_view.py
+The viewer is vallis-chem's, and vallis-chem's tests/python/health/test_view.py
 checks its rules on hand-built and vallis-chem findings. The cases here draw
 the findings of the protein checks and the protein health suite.
 """
@@ -14,8 +14,8 @@ pytest.importorskip("cnotebook")
 from openeye import oechem
 
 from vallis.bio import health
-from vallis.chem import MolHealth
-from vallis.chem.MolHealth import view
+from vallis.chem import health as chem_health
+from vallis.chem.health import view
 
 INDEX = re.compile(r"index (\d+)")
 
@@ -104,12 +104,12 @@ class TestShow3d:
             residue.SetExtChainID("AA" if residue.GetResidueNumber() < 20 else "AB")
             oechem.OEAtomSetResidue(atom, residue)
         result = health.protein_health_suite().run(crambin)
-        located = MolHealth.FindingIndex(result).Findings()
+        located = chem_health.FindingIndex(result).findings()
         subjects = {
             (atom.chain_id, atom.residue_number, atom.residue_name, atom.atom_name)
             for item in located
             for atom in item.finding.atoms
-            if atom.role == MolHealth.AtomRole_SUBJECT
+            if atom.role == chem_health.AtomRole_SUBJECT
         }
         assert {chain for chain, *_ in subjects} == {"AA", "AB"}
         viewer = view.show_3d(crambin, result, name="chains")
@@ -121,7 +121,7 @@ class TestShow3d:
         }
         assert colored == {subject[1:] for subject in subjects}
         partners = sum(
-            any(atom.role == MolHealth.AtomRole_PARTNER for atom in item.finding.atoms)
+            any(atom.role == chem_health.AtomRole_PARTNER for atom in item.finding.atoms)
             for item in located
         )
         assert len(operations(viewer, "distance")) == partners

@@ -1,7 +1,7 @@
 #include "geometry/targets.h"
 
 #include "vallis/bio/health/detail/peptide.h"
-#include "vallis/chem/MolHealth/detail/measure.h"
+#include "vallis/chem/health/detail/measure.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,16 +12,16 @@
 
 namespace vallis::bio::health::geometry {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 // vallis-chem's measurement helpers live in its own geometry namespace,
 // which this file's namespace would otherwise hide.
-using Vallis::MolHealth::geometry::angle_defined;
-using Vallis::MolHealth::geometry::angle_degrees;
-using Vallis::MolHealth::geometry::coordinates;
-using Vallis::MolHealth::geometry::distance;
-using Vallis::MolHealth::geometry::torsion_defined;
-using Vallis::MolHealth::geometry::torsion_degrees;
+using vallis::chem::health::geometry::angle_defined;
+using vallis::chem::health::geometry::angle_degrees;
+using vallis::chem::health::geometry::coordinates;
+using vallis::chem::health::geometry::distance;
+using vallis::chem::health::geometry::torsion_defined;
+using vallis::chem::health::geometry::torsion_degrees;
 
 namespace {
 
@@ -48,7 +48,7 @@ struct Disulfides {
 /// CYS residues: SG atoms are sorted by x and each is compared only with the
 /// atoms whose x lies within the cutoff, which keeps the cost near n log n for
 /// structures that are not densely packed along x.
-Disulfides find_disulfides(const StructureContext& ctx) {
+Disulfides find_disulfides(const Context& ctx) {
     const auto& residues = ctx.GetResidues();
     struct Sulfur {
         std::size_t residue;
@@ -91,10 +91,10 @@ Disulfides find_disulfides(const StructureContext& ctx) {
     return result;
 }
 
-std::string variant_for(const StructureContext& ctx, std::size_t residue_index,
+std::string variant_for(const Context& ctx, std::size_t residue_index,
                         const Disulfides& disulfides);
 
-std::string his_variant(const StructureContext& ctx, std::size_t residue_index) {
+std::string his_variant(const Context& ctx, std::size_t residue_index) {
     const ResidueInfo& residue = ctx.GetResidues()[residue_index];
     const std::string_view from_hydrogens = his_variant_from_hydrogens(
         residue.FindAtom("HD1") != nullptr, residue.FindAtom("HE2") != nullptr);
@@ -127,7 +127,7 @@ const data::LinkAngle* find_link_angle(const char* atom1, const char* atom2, con
     return nullptr;
 }
 
-LinkVariant pro_link_variant(const StructureContext& ctx, std::size_t j) {
+LinkVariant pro_link_variant(const Context& ctx, std::size_t j) {
     return preceding_peptide_is_cis(ctx, j) ? LinkVariant::PRO_CIS : LinkVariant::PRO_TRANS;
 }
 
@@ -141,7 +141,7 @@ void add_term(std::vector<GeometryTerm>& terms, std::vector<const OEChem::OEAtom
     terms.push_back(GeometryTerm{std::move(atoms), ideal, sigma, std::string(variant)});
 }
 
-void add_residue_bonds(const StructureContext& ctx, std::size_t i, const Disulfides& disulfides,
+void add_residue_bonds(const Context& ctx, std::size_t i, const Disulfides& disulfides,
                        std::vector<GeometryTerm>& terms) {
     const ResidueInfo& residue = ctx.GetResidues()[i];
     const std::string variant = variant_for(ctx, i, disulfides);
@@ -153,7 +153,7 @@ void add_residue_bonds(const StructureContext& ctx, std::size_t i, const Disulfi
     }
 }
 
-void add_residue_angles(const StructureContext& ctx, std::size_t i, const Disulfides& disulfides,
+void add_residue_angles(const Context& ctx, std::size_t i, const Disulfides& disulfides,
                         std::vector<GeometryTerm>& terms) {
     const ResidueInfo& residue = ctx.GetResidues()[i];
     const std::string variant = variant_for(ctx, i, disulfides);
@@ -167,7 +167,7 @@ void add_residue_angles(const StructureContext& ctx, std::size_t i, const Disulf
     }
 }
 
-void add_link_bond(const StructureContext& ctx, std::size_t i, std::size_t j,
+void add_link_bond(const Context& ctx, std::size_t i, std::size_t j,
                    std::vector<GeometryTerm>& terms) {
     const ResidueInfo& first = ctx.GetResidues()[i];
     const ResidueInfo& second = ctx.GetResidues()[j];
@@ -184,7 +184,7 @@ void add_link_bond(const StructureContext& ctx, std::size_t i, std::size_t j,
     }
 }
 
-void add_link_angles(const StructureContext& ctx, std::size_t i, std::size_t j,
+void add_link_angles(const Context& ctx, std::size_t i, std::size_t j,
                      std::vector<GeometryTerm>& terms) {
     const ResidueInfo& first = ctx.GetResidues()[i];
     const ResidueInfo& second = ctx.GetResidues()[j];
@@ -232,7 +232,7 @@ void add_link_angles(const StructureContext& ctx, std::size_t i, std::size_t j,
     }
 }
 
-void add_disulfide_bonds(const StructureContext& ctx, const Disulfides& disulfides,
+void add_disulfide_bonds(const Context& ctx, const Disulfides& disulfides,
                          std::vector<GeometryTerm>& terms) {
     const auto& residues = ctx.GetResidues();
     const data::LinkBond* row = find_link_bond("SG", "SG", LinkVariant::DISULFIDE);
@@ -245,7 +245,7 @@ void add_disulfide_bonds(const StructureContext& ctx, const Disulfides& disulfid
     }
 }
 
-std::string variant_for(const StructureContext& ctx, std::size_t residue_index,
+std::string variant_for(const Context& ctx, std::size_t residue_index,
                         const Disulfides& disulfides) {
     const ResidueInfo& residue = ctx.GetResidues()[residue_index];
     if (is_residue(residue, "CYS")) {
@@ -262,7 +262,7 @@ std::string variant_for(const StructureContext& ctx, std::size_t residue_index,
 
 } // namespace
 
-std::string residue_variant(const StructureContext& ctx, std::size_t residue_index) {
+std::string residue_variant(const Context& ctx, std::size_t residue_index) {
     // Collection shares one disulfide search; a single lookup only needs one for CYS.
     if (is_residue(ctx.GetResidues()[residue_index], "CYS")) {
         return variant_for(ctx, residue_index, find_disulfides(ctx));
@@ -271,7 +271,7 @@ std::string residue_variant(const StructureContext& ctx, std::size_t residue_ind
     return variant_for(ctx, residue_index, none);
 }
 
-bool preceding_peptide_is_cis(const StructureContext& ctx, std::size_t residue_index) {
+bool preceding_peptide_is_cis(const Context& ctx, std::size_t residue_index) {
     const auto predecessor = peptide_predecessor(ctx, residue_index);
     if (!predecessor) {
         return false;
@@ -322,8 +322,7 @@ std::string lowest_rmsz_his_variant(double rmsz_hise, double rmsz_hisd, double r
     return best;
 }
 
-double his_variant_rmsz(const StructureContext& ctx, std::size_t residue_index,
-                        const std::string& variant) {
+double his_variant_rmsz(const Context& ctx, std::size_t residue_index, const std::string& variant) {
     const OEChem::OEMolBase& mol = ctx.GetMolecule();
     const ResidueInfo& residue = ctx.GetResidues()[residue_index];
     double sum_z2 = 0.0;
@@ -392,7 +391,7 @@ std::string_view link_variant_name(data::LinkVariant variant) {
     return "UNKNOWN";
 }
 
-std::vector<GeometryTerm> collect_bond_terms(const StructureContext& ctx) {
+std::vector<GeometryTerm> collect_bond_terms(const Context& ctx) {
     std::vector<GeometryTerm> terms;
     const auto& residues = ctx.GetResidues();
     const Disulfides disulfides = find_disulfides(ctx);
@@ -409,7 +408,7 @@ std::vector<GeometryTerm> collect_bond_terms(const StructureContext& ctx) {
     return terms;
 }
 
-std::vector<GeometryTerm> collect_angle_terms(const StructureContext& ctx) {
+std::vector<GeometryTerm> collect_angle_terms(const Context& ctx) {
     std::vector<GeometryTerm> terms;
     const auto& residues = ctx.GetResidues();
     const Disulfides disulfides = find_disulfides(ctx);

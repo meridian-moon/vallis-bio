@@ -16,8 +16,8 @@ from click.testing import CliRunner
 from openeye import oechem
 
 from vallis.bio.health.cli import ASSESSMENTS, DEFAULT_SUITES, SUITES, main
-from vallis.chem import MolHealth
-from vallis.chem.MolHealth.cli.running import build_root
+from vallis.chem import health as chem_health
+from vallis.chem.health.cli.running import build_root
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 CRAMBIN = str(DATA_DIR / "1crn.pdb")
@@ -82,7 +82,7 @@ def build(suites, assessments):
         DEFAULT_SUITES,
         suites,
         assessments,
-        MolHealth.Severity_WARNING,
+        chem_health.Severity_WARNING,
         "structure_doctor",
     )
 
@@ -143,7 +143,7 @@ class TestEntryPoints:
         ids=[*SUITES, *ASSESSMENTS],
     )
     def test_table_keys_are_the_built_names(self, key, factory):
-        assert factory(MolHealth.Severity_WARNING).get_name() == key
+        assert factory(chem_health.Severity_WARNING).get_name() == key
 
 
 class TestRoot:
@@ -225,7 +225,9 @@ class TestCsv:
     def test_one_row_per_finding(self):
         header, *rows = self.rows()
         root = build([], [])
-        expected = list(all_findings(json.loads(MolHealth.to_json(root.run(read_first(CRAMBIN))))))
+        expected = list(
+            all_findings(json.loads(chem_health.to_json(root.run(read_first(CRAMBIN)))))
+        )
         assert len(rows) == len(expected) == 10
         first = dict(zip(header, rows[0], strict=True))
         assert first["assessment"] == "bond_lengths"
@@ -308,7 +310,7 @@ class TestAnnotate:
         result = run("check", CRAMBIN, "--format", "json", "--annotate", out)
         assert result.exit_code == 0, result.output
         mol = read_first(CRAMBIN)
-        MolHealth.annotate_molecule(mol, build([], []).run(mol))
+        chem_health.annotate_molecule(mol, build([], []).run(mol))
         expected = [oechem.OEAtomGetResidue(atom).GetBFactor() for atom in mol.GetAtoms()]
         assert bfactors(out) == expected
         assert max(expected) == 2.0

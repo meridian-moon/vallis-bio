@@ -3,7 +3,7 @@
 #include "metal/motifs.h"
 #include "metal/sites.h"
 #include "test_helpers.h"
-#include "vallis/chem/MolHealth/context.h"
+#include "vallis/chem/health/context.h"
 
 #include <cctype>
 #include <cstddef>
@@ -132,7 +132,7 @@ public:
     metal::MetalSite Site() const { return {metal_, ' ', kind_, ligands_, {}}; }
 
     metal::Expectation Expect() const {
-        const MolHealth::StructureContext ctx(mol_);
+        const vallis::chem::health::Context ctx(mol_);
         return metal::expectation_for(Site(), ctx);
     }
 
@@ -643,7 +643,7 @@ TEST(MetalMotifs, Fixtures) {
         SCOPED_TRACE(fixture.file);
         OEChem::OEGraphMol mol;
         read_test_molecule(mol, fixture.file);
-        const MolHealth::StructureContext ctx(mol);
+        const vallis::chem::health::Context ctx(mol);
         const metal::SiteSearch search = metal::find_sites(mol, THRESHOLD);
         std::size_t n_sites = 0;
         for (const metal::MetalSite& site : search.sites) {

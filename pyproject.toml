@@ -1,5 +1,5 @@
 [build-system]
-requires = ["scikit-build-core>=0.8", "swig>=4.4.1", "vallis-chem==0.3.0"]
+requires = ["scikit-build-core>=0.8", "swig>=4.4.1", "vallis-chem==0.4.0"]
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -24,7 +24,7 @@ classifiers = [
 # The exact vallis-chem version built against; edited by hand, because vrzn
 # does not track it (the build-system pin above names the same version).
 dependencies = [
-    "vallis-chem==0.3.0",
+    "vallis-chem==0.4.0",
 ]
 
 [project.scripts]

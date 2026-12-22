@@ -1,7 +1,7 @@
 #include "metal/counted_ligands.h"
 
 #include "data/metalcoord_reference.h"
-#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/health/detail/common.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@ namespace {
 
 bool is_side_chain_carboxylate_o(const Ligand& ligand) {
     return ligand.type == DonorType::CARBOXYLATE_O &&
-           MolHealth::trimmed_atom_name(ligand.atom) != "OXT";
+           vallis::chem::health::trimmed_atom_name(ligand.atom) != "OXT";
 }
 
 struct Mode {

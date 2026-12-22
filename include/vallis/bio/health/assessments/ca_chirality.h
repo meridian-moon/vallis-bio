@@ -1,7 +1,7 @@
 #ifndef VALLIS_BIO_HEALTH_ASSESSMENTS_CA_CHIRALITY_H
 #define VALLIS_BIO_HEALTH_ASSESSMENTS_CA_CHIRALITY_H
 
-#include "vallis/chem/MolHealth/assessment.h"
+#include "vallis/chem/health/assessment.h"
 
 namespace vallis::bio::health {
 
@@ -12,14 +12,13 @@ namespace vallis::bio::health {
 /// the L form. A residue whose volume is not finite (non-finite coordinates)
 /// is skipped and not counted. A negative V is an ERROR finding, code
 /// "ca_chirality_inverted".
-class CaChiralityAssessment : public Vallis::MolHealth::Assessment {
+class CaChiralityAssessment : public vallis::chem::health::Assessment {
 public:
     CaChiralityAssessment();
 
     std::string GetName() const override;
     std::string GetDescription() const override;
-    Vallis::MolHealth::AssessmentResult Assess(
-        const Vallis::MolHealth::StructureContext& ctx) const override;
+    vallis::chem::health::Result Assess(const vallis::chem::health::Context& ctx) const override;
 };
 
 } // namespace vallis::bio::health

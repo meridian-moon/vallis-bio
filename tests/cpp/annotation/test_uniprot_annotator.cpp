@@ -135,8 +135,8 @@ int count_origin(const chem::AnnotationSet& set, const std::string& origin) {
 
 /// Read tests/data/6LU7.pdb with its SOURCE records replaced by ``source``, one per line.
 ///
-/// 6LU7's own SOURCE records split a value across lines, which MolIO keeps as text rather than
-/// tokens, so the replacement has one short token per record.
+/// 6LU7's own SOURCE records split a value across lines, which vallis::chem::io keeps as text
+/// rather than tokens, so the replacement has one short token per record.
 OEChem::OEGraphMol read_6lu7_with_source(const std::vector<std::string>& source) {
     const std::string path = data_path("6LU7.pdb");
     std::ifstream in(path);

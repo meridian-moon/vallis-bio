@@ -1,8 +1,8 @@
 #ifndef VALLIS_BIO_HEALTH_ASSESSMENTS_METAL_COORDINATION_H
 #define VALLIS_BIO_HEALTH_ASSESSMENTS_METAL_COORDINATION_H
 
-#include "vallis/chem/MolHealth/assessment.h"
-#include "vallis/chem/MolHealth/result.h"
+#include "vallis/chem/health/assessment.h"
+#include "vallis/chem/health/result.h"
 
 namespace vallis::bio::health {
 
@@ -14,10 +14,13 @@ struct MetalCoordinationOptions {
     /// Floor on a distance mode's standard deviation in z-scores, since some
     /// MetalCoord modes are narrower than 0.01 A.
     double min_distance_std_dev = 0.05;
-    Vallis::MolHealth::Severity coordination_number_severity = Vallis::MolHealth::Severity::WARNING;
-    Vallis::MolHealth::Severity geometry_irregular_severity = Vallis::MolHealth::Severity::WARNING;
-    Vallis::MolHealth::Severity geometry_unexpected_severity = Vallis::MolHealth::Severity::INFO;
-    Vallis::MolHealth::Severity distance_severity = Vallis::MolHealth::Severity::WARNING;
+    vallis::chem::health::Severity coordination_number_severity =
+        vallis::chem::health::Severity::WARNING;
+    vallis::chem::health::Severity geometry_irregular_severity =
+        vallis::chem::health::Severity::WARNING;
+    vallis::chem::health::Severity geometry_unexpected_severity =
+        vallis::chem::health::Severity::INFO;
+    vallis::chem::health::Severity distance_severity = vallis::chem::health::Severity::WARNING;
 };
 
 /// \brief Names metal-site motifs and reports sites that depart from MetalCoord's data.
@@ -45,7 +48,7 @@ struct MetalCoordinationOptions {
 /// and cluster-S distances are not judged, since those depend on the
 /// cofactor's own geometry. Limits are exclusive; a CN at either end of a
 /// range is inside it.
-class MetalCoordinationAssessment : public Vallis::MolHealth::Assessment {
+class MetalCoordinationAssessment : public vallis::chem::health::Assessment {
 public:
     /// \throws std::invalid_argument if ligand_distance_threshold is not
     ///         finite or outside (0, 1] (MetalCoord's range); if
@@ -58,8 +61,7 @@ public:
     const MetalCoordinationOptions& GetOptions() const;
     std::string GetName() const override;
     std::string GetDescription() const override;
-    Vallis::MolHealth::AssessmentResult Assess(
-        const Vallis::MolHealth::StructureContext& ctx) const override;
+    vallis::chem::health::Result Assess(const vallis::chem::health::Context& ctx) const override;
 
 private:
     MetalCoordinationOptions options_;

@@ -1,13 +1,13 @@
 #include "vallis/bio/health/detail/peptide.h"
 
-#include "vallis/chem/MolHealth/detail/measure.h"
+#include "vallis/chem/health/detail/measure.h"
 
 namespace vallis::bio::health {
 
-using Vallis::MolHealth::ResidueInfo;
-using Vallis::MolHealth::StructureContext;
+using vallis::chem::health::Context;
+using vallis::chem::health::ResidueInfo;
 
-std::optional<std::size_t> peptide_successor(const StructureContext& ctx, std::size_t i) {
+std::optional<std::size_t> peptide_successor(const Context& ctx, std::size_t i) {
     const auto& residues = ctx.GetResidues();
     const std::size_t j = i + 1;
     if (j >= residues.size()) {
@@ -24,13 +24,14 @@ std::optional<std::size_t> peptide_successor(const StructureContext& ctx, std::s
     if (carbon == nullptr || nitrogen == nullptr) {
         return std::nullopt;
     }
-    if (MolHealth::geometry::distance(ctx.GetMolecule(), carbon, nitrogen) >= PEPTIDE_BOND_CUTOFF) {
+    if (vallis::chem::health::geometry::distance(ctx.GetMolecule(), carbon, nitrogen) >=
+        PEPTIDE_BOND_CUTOFF) {
         return std::nullopt;
     }
     return j;
 }
 
-std::optional<std::size_t> peptide_predecessor(const StructureContext& ctx, std::size_t j) {
+std::optional<std::size_t> peptide_predecessor(const Context& ctx, std::size_t j) {
     if (j == 0) {
         return std::nullopt;
     }

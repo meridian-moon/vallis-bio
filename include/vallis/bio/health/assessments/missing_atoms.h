@@ -1,7 +1,7 @@
 #ifndef VALLIS_BIO_HEALTH_ASSESSMENTS_MISSING_ATOMS_H
 #define VALLIS_BIO_HEALTH_ASSESSMENTS_MISSING_ATOMS_H
 
-#include "vallis/chem/MolHealth/assessment.h"
+#include "vallis/chem/health/assessment.h"
 
 namespace vallis::bio::health {
 
@@ -10,7 +10,7 @@ struct MissingAtomOptions {
     /// Severity of each finding. WARNING suits screening a structure before
     /// use; INFO lists missing atoms without changing the status, for
     /// validating a model.
-    Vallis::MolHealth::Severity finding_severity = Vallis::MolHealth::Severity::WARNING;
+    vallis::chem::health::Severity finding_severity = vallis::chem::health::Severity::WARNING;
 };
 
 /// \brief Reports heavy atoms missing from standard amino-acid residues.
@@ -20,7 +20,7 @@ struct MissingAtomOptions {
 /// gives one finding, code "missing_atoms", naming the absent atoms; observed,
 /// expected, and deviation hold the counts present, expected, and missing.
 /// Hydrogens, atoms with atomic number 0, and unrecognized names are ignored.
-class MissingAtomAssessment : public Vallis::MolHealth::Assessment {
+class MissingAtomAssessment : public vallis::chem::health::Assessment {
 public:
     /// \throws std::invalid_argument if finding_severity is not INFO, WARNING, or ERROR.
     explicit MissingAtomAssessment(const MissingAtomOptions& options = MissingAtomOptions());
@@ -28,8 +28,7 @@ public:
     const MissingAtomOptions& GetOptions() const;
     std::string GetName() const override;
     std::string GetDescription() const override;
-    Vallis::MolHealth::AssessmentResult Assess(
-        const Vallis::MolHealth::StructureContext& ctx) const override;
+    vallis::chem::health::Result Assess(const vallis::chem::health::Context& ctx) const override;
 
 private:
     MissingAtomOptions options_;

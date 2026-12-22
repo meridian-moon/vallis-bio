@@ -1,7 +1,7 @@
 """Tests for the vallis.bio.health Python bindings.
 
 The framework and the clash and valence checks are vallis-chem's, and their
-own cases live in vallis-chem's tests/python/MolHealth/test_oehealth.py. The
+own cases live in vallis-chem's tests/python/health/test_oehealth.py. The
 cases here run the protein checks and the protein geometry suite.
 """
 
@@ -10,7 +10,7 @@ import gc
 import pytest
 
 from vallis.bio import health
-from vallis.chem import MolHealth
+from vallis.chem import health as chem_health
 
 PROTEIN_ASSESSMENTS = [
     (health.BondLengthAssessment, "bond_lengths"),
@@ -28,10 +28,10 @@ class TestAssessments:
     def test_run_on_crambin(self, crambin, factory, name):
         result = factory().run(crambin)
         assert result.assessment == name
-        assert result.status in (MolHealth.Status_PASS, MolHealth.Status_WARN)
+        assert result.status in (chem_health.Status_PASS, chem_health.Status_WARN)
         assert len(result.metrics) > 0
         for finding in result.findings:
-            assert finding.severity != MolHealth.Severity_ERROR
+            assert finding.severity != chem_health.Severity_ERROR
 
     def test_ramachandran_metrics(self, crambin):
         result = health.RamachandranAssessment().run(crambin)
@@ -107,7 +107,7 @@ class TestSuites:
         assert [child.get_name() for child in suite.get_children()] == GEOMETRY_SUITE_CHILDREN
         result = suite.run(crambin)
         assert [child.assessment for child in result.children] == GEOMETRY_SUITE_CHILDREN
-        assert result.status != MolHealth.Status_ERROR
+        assert result.status != chem_health.Status_ERROR
 
 
 class TestJson:

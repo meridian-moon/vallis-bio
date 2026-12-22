@@ -1,13 +1,13 @@
 #ifndef VALLIS_BIO_HEALTH_DATA_METALCOORD_REFERENCE_H
 #define VALLIS_BIO_HEALTH_DATA_METALCOORD_REFERENCE_H
 
-#include "vallis/chem/MolHealth/detail/row_span.h"
+#include "vallis/chem/health/detail/row_span.h"
 
 namespace vallis::bio::health::data {
 
 // The table view is shared with vallis-chem's Allen table; naming it here
 // keeps the generated table sources free of cross-repository qualifiers.
-using Vallis::MolHealth::data::RowSpan;
+using vallis::chem::health::data::RowSpan;
 
 /// \brief One point of an ideal coordination polyhedron from MetalCoord's ``ideal.csv``.
 ///

@@ -96,7 +96,7 @@ void add_ideal_histidine(OEChem::OEMolBase& mol) {
 TEST(Targets, CrambinCysteinesAreDisulfideBonded) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     for (int number : {3, 4, 16, 26, 32, 40}) {
         EXPECT_EQ(geometry::residue_variant(ctx, index_of(number)), "SS") << number;
     }
@@ -106,7 +106,7 @@ TEST(Targets, CysteineWithoutPartnerIsSH) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     mol.DeleteAtom(find_atom(mol, 40, "SG"));
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     EXPECT_EQ(geometry::residue_variant(ctx, index_of(3)), "SH");
     EXPECT_EQ(geometry::residue_variant(ctx, index_of(40)), "SH");
     EXPECT_EQ(geometry::residue_variant(ctx, index_of(4)), "SS");
@@ -115,7 +115,7 @@ TEST(Targets, CysteineWithoutPartnerIsSH) {
 TEST(Targets, CrambinProlinesAreTrans) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     for (int number : {5, 19, 22, 36, 41}) {
         EXPECT_FALSE(geometry::preceding_peptide_is_cis(ctx, index_of(number))) << number;
         EXPECT_EQ(geometry::residue_variant(ctx, index_of(number)), "trans") << number;
@@ -128,7 +128,7 @@ TEST(Targets, ProlineIsCisWhenOmegaIsNearZero) {
     // The C40-N41 bond is outside every disulfide ring, so it can be rotated.
     ASSERT_TRUE(OEChem::OESetTorsion(mol, find_atom(mol, 40, "CA"), find_atom(mol, 40, "C"),
                                      find_atom(mol, 41, "N"), find_atom(mol, 41, "CA"), 0.0));
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     EXPECT_TRUE(geometry::preceding_peptide_is_cis(ctx, index_of(41)));
     EXPECT_EQ(geometry::residue_variant(ctx, index_of(41)), "cis");
 
@@ -150,7 +150,7 @@ TEST(Targets, ProlineIsTransWhenOmegaIsUndefined) {
     // N41 on top of C40 leaves omega undefined; the pair is still linked, so the
     // omega test runs and must not read the undefined torsion as cis.
     set_coords(mol, find_atom(mol, 41, "N"), coords(mol, find_atom(mol, 40, "C")));
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     ASSERT_TRUE(peptide_predecessor(ctx, index_of(41)).has_value());
     EXPECT_FALSE(geometry::preceding_peptide_is_cis(ctx, index_of(41)));
     EXPECT_EQ(geometry::residue_variant(ctx, index_of(41)), "trans");
@@ -182,7 +182,7 @@ TEST(Targets, HistidineUsesExplicitHydrogens) {
         for (const std::string& name : hydrogens) {
             add_atom(mol, OEChem::OEElemNo::H, name, "HIS", 1, 9.0, 9.0, 9.0);
         }
-        const StructureContext ctx(mol);
+        const Context ctx(mol);
         EXPECT_EQ(geometry::residue_variant(ctx, 0), expected);
     }
 }
@@ -190,7 +190,7 @@ TEST(Targets, HistidineUsesExplicitHydrogens) {
 TEST(Targets, HistidineWithoutHydrogensUsesBestFit) {
     OEChem::OEGraphMol mol;
     add_ideal_histidine(mol);
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     // RMSZ of the ideal coordinates against each variant's 14 ring rows, computed independently
     // in Python from the table: HISE 1.2989, HISD 1.2833, HISH 1.9774, so HISD wins narrowly.
     const std::string expected = "HISD";
@@ -207,7 +207,7 @@ TEST(Targets, HistidineVariantChoiceIgnoresUndefinedMeasurements) {
     OEChem::OEGraphMol mol;
     add_ideal_histidine(mol);
     set_x_nan(mol, find_atom(mol, 1, "CG"));
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     // Without CG, five ring rows per variant stay measurable. RMSZ of the ideal coordinates over
     // those rows, computed independently in Python from the table: HISE 1.6955, HISD 1.1571,
     // HISH 1.0544, so HISH wins. A NaN row must not turn every score into NaN, which would fall
@@ -222,7 +222,7 @@ TEST(Targets, HistidineVariantRmszIsInfiniteWhenNothingIsMeasurable) {
     OEChem::OEGraphMol mol;
     add_ideal_histidine(mol);
     set_all_x_nan(mol);
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     for (const char* variant : {"HISE", "HISD", "HISH"}) {
         EXPECT_EQ(geometry::his_variant_rmsz(ctx, 0, variant),
                   std::numeric_limits<double>::infinity())
@@ -233,7 +233,7 @@ TEST(Targets, HistidineVariantRmszIsInfiniteWhenNothingIsMeasurable) {
 TEST(Targets, CrambinLinkTerms) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     const auto bonds = geometry::collect_bond_terms(ctx);
     const auto angles = geometry::collect_angle_terms(ctx);
 
@@ -288,7 +288,7 @@ TEST(Targets, GlyProLinkAnglesFollowDangle) {
             OEChem::OEAtomSetResidue(atom, residue);
         }
     }
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     const auto angles = geometry::collect_angle_terms(ctx);
 
     // CA-C-N prefers GLY in residue i over PRO in residue j.
@@ -308,7 +308,7 @@ TEST(Targets, GlyProLinkAnglesFollowDangle) {
 TEST(Targets, VariantRowsBecomeTerms) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     const auto bonds = geometry::collect_bond_terms(ctx);
     const auto angles = geometry::collect_angle_terms(ctx);
 
@@ -338,7 +338,7 @@ TEST(Targets, FreeCysteineBondTermIsSH) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     mol.DeleteAtom(find_atom(mol, 40, "SG"));
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     const auto bonds = geometry::collect_bond_terms(ctx);
     const auto* sh = find_term(bonds, {find_atom(mol, 3, "CB"), find_atom(mol, 3, "SG")});
     ASSERT_NE(sh, nullptr);
@@ -354,7 +354,7 @@ TEST(Targets, DisulfideTermsFollowResidueOrderNotCoordinateOrder) {
     for (int i = 0; i < 4; ++i) {
         add_atom(mol, OEChem::OEElemNo::S, "SG", "CYS", i + 1, x_values[i], 0.0, 0.0);
     }
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     std::vector<std::array<int, 2>> pairs;
     for (const auto& term : geometry::collect_bond_terms(ctx)) {
         if (term.variant == "DISULFIDE") {
@@ -374,7 +374,7 @@ TEST(Targets, DisulfideSweepSkipsNonFiniteCoordinates) {
     add_atom(mol, OEChem::OEElemNo::S, "SG", "CYS", 2, 0.0, nan, 0.0);
     add_atom(mol, OEChem::OEElemNo::S, "SG", "CYS", 3, 20.0, 0.0, 0.0);
     add_atom(mol, OEChem::OEElemNo::S, "SG", "CYS", 4, 21.5, 0.0, 0.0);
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     EXPECT_EQ(geometry::residue_variant(ctx, 0), "SH");
     EXPECT_EQ(geometry::residue_variant(ctx, 1), "SH");
     EXPECT_EQ(geometry::residue_variant(ctx, 2), "SS");
@@ -393,7 +393,7 @@ TEST(Targets, ProlineWithoutPredecessorHasNoCNCDTerm) {
     for (OEChem::OEAtomBase* atom : residue4) {
         mol.DeleteAtom(atom);
     }
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     EXPECT_EQ(count_c_n_cd_terms(geometry::collect_angle_terms(ctx)), 4U);
 }
 

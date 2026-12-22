@@ -1,7 +1,7 @@
 #ifndef VALLIS_BIO_HEALTH_ASSESSMENTS_CBETA_DEVIATION_H
 #define VALLIS_BIO_HEALTH_ASSESSMENTS_CBETA_DEVIATION_H
 
-#include "vallis/chem/MolHealth/assessment.h"
+#include "vallis/chem/health/assessment.h"
 
 namespace vallis::bio::health {
 
@@ -21,7 +21,7 @@ struct CbetaDeviationOptions {
 /// N-CA-ideal-CB dihedral in its details when that dihedral is defined (CB not
 /// on the line through CA and the ideal point). A residue with an inverted CA also
 /// deviates strongly; CaChiralityAssessment names that cause.
-class CbetaDeviationAssessment : public Vallis::MolHealth::Assessment {
+class CbetaDeviationAssessment : public vallis::chem::health::Assessment {
 public:
     /// \throws std::invalid_argument if warning_deviation is NaN, infinite,
     ///         zero, or negative.
@@ -31,8 +31,7 @@ public:
     const CbetaDeviationOptions& GetOptions() const;
     std::string GetName() const override;
     std::string GetDescription() const override;
-    Vallis::MolHealth::AssessmentResult Assess(
-        const Vallis::MolHealth::StructureContext& ctx) const override;
+    vallis::chem::health::Result Assess(const vallis::chem::health::Context& ctx) const override;
 
 private:
     CbetaDeviationOptions options_;

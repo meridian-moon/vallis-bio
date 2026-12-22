@@ -2,7 +2,7 @@
 
 #include "data/protor_radii.h"
 #include "test_helpers.h"
-#include "vallis/chem/MolHealth/detail/sasa.h"
+#include "vallis/chem/health/detail/sasa.h"
 
 #include <algorithm>
 #include <array>
@@ -19,7 +19,7 @@ namespace vallis::bio::health::test {
 
 namespace {
 
-using MolHealth::geometry::SasaSphere;
+using vallis::chem::health::geometry::SasaSphere;
 
 /// Split one CSV line on commas; the reference files never quote fields.
 std::vector<std::string> split_csv(const std::string& line) {
@@ -107,7 +107,7 @@ void expect_matches_freesasa(const std::string& pdb) {
     ASSERT_EQ(targets.size(), reference.size()) << pdb;
 
     const std::vector<double> areas =
-        MolHealth::geometry::solvent_accessible_areas(spheres, targets, 1.4);
+        vallis::chem::health::geometry::solvent_accessible_areas(spheres, targets, 1.4);
     double ours = 0.0;
     double theirs = 0.0;
     for (std::size_t t = 0; t < targets.size(); ++t) {

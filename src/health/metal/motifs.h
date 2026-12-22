@@ -2,7 +2,7 @@
 #define VALLIS_BIO_HEALTH_SRC_METAL_MOTIFS_H
 
 #include "metal/sites.h"
-#include "vallis/chem/MolHealth/context.h"
+#include "vallis/chem/health/context.h"
 
 #include <oechem.h>
 
@@ -28,7 +28,7 @@ struct SignatureEntry {
 /// pair's first ligand. WATER_O and OTHER ligands (carbons included) are left
 /// out: waters fill open positions, and a missing catalytic water must not
 /// change the motif. Residues are told apart as OEChem::OESameResidue does,
-/// the same identity MolHealth::StructureContext groups residues by.
+/// the same identity vallis::chem::health::Context groups residues by.
 std::vector<SignatureEntry> signature(const MetalSite& site);
 
 /// \brief What a site is expected to look like.
@@ -49,7 +49,7 @@ struct Expectation {
 /// With no matching row, min_cn and max_cn are the smallest and largest
 /// coordination numbers of the metal's data::generic_coordinations() rows,
 /// and classes are the class names of its data::generic_classes() rows.
-Expectation expectation_for(const MetalSite& site, const MolHealth::StructureContext& ctx);
+Expectation expectation_for(const MetalSite& site, const vallis::chem::health::Context& ctx);
 
 } // namespace vallis::bio::health::metal
 

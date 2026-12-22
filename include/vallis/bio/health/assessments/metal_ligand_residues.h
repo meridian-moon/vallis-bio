@@ -1,8 +1,8 @@
 #ifndef VALLIS_BIO_HEALTH_ASSESSMENTS_METAL_LIGAND_RESIDUES_H
 #define VALLIS_BIO_HEALTH_ASSESSMENTS_METAL_LIGAND_RESIDUES_H
 
-#include "vallis/chem/MolHealth/assessment.h"
-#include "vallis/chem/MolHealth/result.h"
+#include "vallis/chem/health/assessment.h"
+#include "vallis/chem/health/result.h"
 
 namespace vallis::bio::health {
 
@@ -22,16 +22,16 @@ struct MetalLigandResidueOptions {
     double carboxylate_max_out_of_plane = 45.0;
     double met_min_angle = 90.0;
     double met_max_angle = 130.0;
-    Vallis::MolHealth::Severity disulfide_severity = Vallis::MolHealth::Severity::ERROR;
-    Vallis::MolHealth::Severity modified_severity = Vallis::MolHealth::Severity::ERROR;
-    Vallis::MolHealth::Severity protonated_severity = Vallis::MolHealth::Severity::WARNING;
-    Vallis::MolHealth::Severity implausible_severity = Vallis::MolHealth::Severity::WARNING;
-    Vallis::MolHealth::Severity his_out_of_plane_severity = Vallis::MolHealth::Severity::INFO;
-    Vallis::MolHealth::Severity his_off_axis_severity = Vallis::MolHealth::Severity::INFO;
-    Vallis::MolHealth::Severity cys_angle_severity = Vallis::MolHealth::Severity::INFO;
-    Vallis::MolHealth::Severity carboxylate_out_of_plane_severity =
-        Vallis::MolHealth::Severity::INFO;
-    Vallis::MolHealth::Severity met_angle_severity = Vallis::MolHealth::Severity::INFO;
+    vallis::chem::health::Severity disulfide_severity = vallis::chem::health::Severity::ERROR;
+    vallis::chem::health::Severity modified_severity = vallis::chem::health::Severity::ERROR;
+    vallis::chem::health::Severity protonated_severity = vallis::chem::health::Severity::WARNING;
+    vallis::chem::health::Severity implausible_severity = vallis::chem::health::Severity::WARNING;
+    vallis::chem::health::Severity his_out_of_plane_severity = vallis::chem::health::Severity::INFO;
+    vallis::chem::health::Severity his_off_axis_severity = vallis::chem::health::Severity::INFO;
+    vallis::chem::health::Severity cys_angle_severity = vallis::chem::health::Severity::INFO;
+    vallis::chem::health::Severity carboxylate_out_of_plane_severity =
+        vallis::chem::health::Severity::INFO;
+    vallis::chem::health::Severity met_angle_severity = vallis::chem::health::Severity::INFO;
 };
 
 /// \brief Reports metal-coordinating residues that cannot coordinate as modeled.
@@ -56,7 +56,7 @@ struct MetalLigandResidueOptions {
 /// Measurement atoms come from the site's conformer view; a measurement with
 /// a missing or non-finite atom is skipped and counted in
 /// n_geometry_skipped. Limits are exclusive.
-class MetalLigandResidueAssessment : public Vallis::MolHealth::Assessment {
+class MetalLigandResidueAssessment : public vallis::chem::health::Assessment {
 public:
     /// \throws std::invalid_argument if ligand_distance_threshold is not
     ///         finite or outside (0, 1]; if an angle is not finite or outside
@@ -68,8 +68,7 @@ public:
     const MetalLigandResidueOptions& GetOptions() const;
     std::string GetName() const override;
     std::string GetDescription() const override;
-    Vallis::MolHealth::AssessmentResult Assess(
-        const Vallis::MolHealth::StructureContext& ctx) const override;
+    vallis::chem::health::Result Assess(const vallis::chem::health::Context& ctx) const override;
 
 private:
     MetalLigandResidueOptions options_;

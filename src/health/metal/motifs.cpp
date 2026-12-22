@@ -11,8 +11,8 @@
 
 namespace vallis::bio::health::metal {
 
-using MolHealth::ResidueInfo;
-using MolHealth::StructureContext;
+using vallis::chem::health::Context;
+using vallis::chem::health::ResidueInfo;
 
 namespace {
 
@@ -199,10 +199,10 @@ bool matches_signature(const MotifRow& row, const Signature& types) {
 
 /// \brief The EF-hand residue rule.
 ///
-/// Positions count every residue of a chain in StructureContext order, so
+/// Positions count every residue of a chain in Context order, so
 /// insertion codes and numbering gaps do not stretch or shrink the window.
 bool is_ef_hand(const MetalSite& site, const std::vector<SignatureEntry>& entries,
-                const StructureContext& ctx) {
+                const Context& ctx) {
     const auto oxygens =
         std::count_if(site.ligands.begin(), site.ligands.end(),
                       [](const Ligand& ligand) { return is_protein_oxygen(ligand.type); });
@@ -309,7 +309,7 @@ std::vector<SignatureEntry> signature(const MetalSite& site) {
     return entries;
 }
 
-Expectation expectation_for(const MetalSite& site, const StructureContext& ctx) {
+Expectation expectation_for(const MetalSite& site, const Context& ctx) {
     const unsigned int metal = site.metal->GetAtomicNum();
     const std::vector<SignatureEntry> entries = signature(site);
     Signature types;

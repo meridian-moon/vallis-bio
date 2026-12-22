@@ -1,7 +1,7 @@
 #ifndef VALLIS_BIO_HEALTH_DETAIL_PEPTIDE_H
 #define VALLIS_BIO_HEALTH_DETAIL_PEPTIDE_H
 
-#include "vallis/chem/MolHealth/context.h"
+#include "vallis/chem/health/context.h"
 
 #include <cstddef>
 #include <optional>
@@ -18,11 +18,11 @@ constexpr double PEPTIDE_BOND_CUTOFF = 2.5;
 /// Residue j is the successor when it is the next entry in the residue
 /// table, both are standard amino acids with the same chain id, C(i) and
 /// N(j) are present, and their distance is under PEPTIDE_BOND_CUTOFF.
-std::optional<std::size_t> peptide_successor(const Vallis::MolHealth::StructureContext& ctx,
+std::optional<std::size_t> peptide_successor(const vallis::chem::health::Context& ctx,
                                              std::size_t i);
 
 /// \brief The peptide predecessor of residue j, if it has one.
-std::optional<std::size_t> peptide_predecessor(const Vallis::MolHealth::StructureContext& ctx,
+std::optional<std::size_t> peptide_predecessor(const vallis::chem::health::Context& ctx,
                                                std::size_t j);
 
 } // namespace vallis::bio::health

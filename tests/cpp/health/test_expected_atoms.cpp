@@ -2,7 +2,7 @@
 
 #include "geometry/expected_atoms.h"
 #include "test_helpers.h"
-#include "vallis/chem/MolHealth/context.h"
+#include "vallis/chem/health/context.h"
 
 #include <algorithm>
 #include <map>
@@ -34,7 +34,7 @@ TEST(ExpectedAtoms, OrderOfFirstAppearanceWithoutOxt) {
 TEST(ExpectedAtoms, EveryCrambinResidueMatchesItsList) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     ASSERT_EQ(ctx.GetResidues().size(), 46U);
     for (const ResidueInfo& residue : ctx.GetResidues()) {
         std::vector<std::string> names;

@@ -2,10 +2,10 @@
 
 #include "data/metalcoord_reference.h"
 #include "hbond/criteria.h"
-#include "vallis/chem/MolHealth/context.h"
-#include "vallis/chem/MolHealth/detail/common.h"
-#include "vallis/chem/MolHealth/detail/measure.h"
-#include "vallis/chem/MolHealth/detail/neighbor_grid.h"
+#include "vallis/chem/health/context.h"
+#include "vallis/chem/health/detail/common.h"
+#include "vallis/chem/health/detail/measure.h"
+#include "vallis/chem/health/detail/neighbor_grid.h"
 
 #include <algorithm>
 #include <array>
@@ -18,7 +18,7 @@
 
 namespace vallis::bio::health::metal {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 namespace {
 
@@ -275,7 +275,7 @@ SiteSearch find_sites(const OEChem::OEMolBase& mol, double ligand_distance_thres
         if (atom == nullptr || atom->GetAtomicNum() == OEChem::OEElemNo::H) {
             continue;
         }
-        const Vec xyz = MolHealth::geometry::coordinates(mol, atom);
+        const Vec xyz = vallis::chem::health::geometry::coordinates(mol, atom);
         if (!is_finite(xyz)) {
             continue;
         }
@@ -287,10 +287,11 @@ SiteSearch find_sites(const OEChem::OEMolBase& mol, double ligand_distance_thres
         }
     }
     const double scale_reach = std::max(METAL_SCALE, alpha);
-    const MolHealth::geometry::NeighborGrid grid(points, scale_reach * 2.0 * max_radius + 1.0);
+    const vallis::chem::health::geometry::NeighborGrid grid(points,
+                                                            scale_reach * 2.0 * max_radius + 1.0);
 
     std::vector<std::pair<const OEChem::OEAtomBase*, const ResidueInfo*>> metals;
-    const StructureContext context(mol);
+    const Context context(mol);
     for (const ResidueInfo& residue : context.GetResidues()) {
         for (const OEChem::OEAtomBase* atom : residue.atoms) {
             if (is_scoped_metal(atom->GetAtomicNum())) {
@@ -303,7 +304,7 @@ SiteSearch find_sites(const OEChem::OEMolBase& mol, double ligand_distance_thres
 
     SiteSearch search;
     for (const auto& [metal, residue] : metals) {
-        const Vec center = MolHealth::geometry::coordinates(mol, metal);
+        const Vec center = vallis::chem::health::geometry::coordinates(mol, metal);
         if (!is_finite(center)) {
             continue;
         }
@@ -325,7 +326,8 @@ SiteSearch find_sites(const OEChem::OEMolBase& mol, double ligand_distance_thres
         for (const std::size_t index :
              grid.Candidates(center, scale_reach * (metal_radius + max_radius))) {
             const OEChem::OEAtomBase* atom = atoms[index];
-            const double distance = MolHealth::geometry::point_distance(center, points[index]);
+            const double distance =
+                vallis::chem::health::geometry::point_distance(center, points[index]);
             const double radius = radius_or_nan(atom->GetAtomicNum());
             if (atom == metal || distance < MIN_LIGAND_DISTANCE || !std::isfinite(radius)) {
                 continue;
@@ -355,8 +357,8 @@ SiteSearch find_sites(const OEChem::OEMolBase& mol, double ligand_distance_thres
                                                 std::vector<double>(candidates.size(), 0.0));
         for (std::size_t i = 0; i < candidates.size(); ++i) {
             for (std::size_t j = i + 1; j < candidates.size(); ++j) {
-                angles[i][j] = MolHealth::geometry::angle_degrees(mol, candidate_atoms[i], metal,
-                                                                  candidate_atoms[j]);
+                angles[i][j] = vallis::chem::health::geometry::angle_degrees(
+                    mol, candidate_atoms[i], metal, candidate_atoms[j]);
                 angles[j][i] = angles[i][j];
             }
         }

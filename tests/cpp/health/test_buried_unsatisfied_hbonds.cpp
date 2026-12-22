@@ -2,7 +2,7 @@
 
 #include "test_helpers.h"
 #include "vallis/bio/health/assessments/buried_unsatisfied_hbonds.h"
-#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/health/detail/common.h"
 
 #include <algorithm>
 #include <array>
@@ -31,9 +31,8 @@ OEChem::OEAtomBase* add(OEChem::OEMolBase& mol, unsigned int element, const std:
     return add_atom(mol, element, name, residue, number, xyz[0], xyz[1], xyz[2]);
 }
 
-AssessmentResult assess(const OEChem::OEMolBase& mol,
-                        const BuriedUnsatisfiedHBondOptions& options = {}) {
-    const StructureContext ctx(mol);
+Result assess(const OEChem::OEMolBase& mol, const BuriedUnsatisfiedHBondOptions& options = {}) {
+    const Context ctx(mol);
     return BuriedUnsatisfiedHBondAssessment(options).Assess(ctx);
 }
 
@@ -62,7 +61,7 @@ struct Carbonyl {
     }
 };
 
-std::vector<std::string> finding_labels(const AssessmentResult& result) {
+std::vector<std::string> finding_labels(const Result& result) {
     std::vector<std::string> labels;
     labels.reserve(result.findings.size());
     for (const Finding& finding : result.findings) {
@@ -71,7 +70,7 @@ std::vector<std::string> finding_labels(const AssessmentResult& result) {
     return labels;
 }
 
-void expect_counts_match_findings(const AssessmentResult& result) {
+void expect_counts_match_findings(const Result& result) {
     const auto highly = std::count_if(
         result.findings.begin(), result.findings.end(),
         [](const Finding& finding) { return finding.code == "buried_highly_unsatisfied"; });
@@ -183,7 +182,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, NotApplicableWithoutStandardResidues) {
     OEChem::OEGraphMol mol;
     add(mol, OEChem::OEElemNo::O, "O", "HOH", 1, {0, 0, 0});
     add(mol, OEChem::OEElemNo::N, "N1", "LIG", 2, {3, 0, 0});
-    const AssessmentResult result = assess(mol);
+    const Result result = assess(mol);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message, "no standard amino-acid residues");
     EXPECT_TRUE(result.findings.empty());
@@ -191,7 +190,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, NotApplicableWithoutStandardResidues) {
 
 TEST(BuriedUnsatisfiedHBondAssessment, HighlyUnsatisfiedAtomWarns) {
     Carbonyl carbonyl;
-    const AssessmentResult result = assess(carbonyl.mol, everything_buried());
+    const Result result = assess(carbonyl.mol, everything_buried());
     EXPECT_EQ(result.status, Status::WARN);
     ASSERT_EQ(result.findings.size(), 1U);
     const Finding& finding = result.findings[0];
@@ -216,7 +215,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, WeaklyBondedAtomIsInfoAndPasses) {
     Carbonyl carbonyl;
     // On the line, H...A = 2.7: above 2.5, within the relaxed 3.0.
     carbonyl.AddWater(3.7);
-    const AssessmentResult result = assess(carbonyl.mol, everything_buried());
+    const Result result = assess(carbonyl.mol, everything_buried());
     EXPECT_EQ(result.status, Status::PASS);
     ASSERT_EQ(result.findings.size(), 1U);
     const Finding& finding = result.findings[0];
@@ -234,7 +233,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, WeaklyBondedAtomIsInfoAndPasses) {
 TEST(BuriedUnsatisfiedHBondAssessment, StandardBondSatisfies) {
     Carbonyl carbonyl;
     carbonyl.AddWater(2.9);
-    const AssessmentResult result = assess(carbonyl.mol, everything_buried());
+    const Result result = assess(carbonyl.mol, everything_buried());
     EXPECT_EQ(result.status, Status::PASS);
     EXPECT_TRUE(result.findings.empty());
     EXPECT_EQ(metric(result, "n_buried"), 1.0);
@@ -247,7 +246,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, ConfiguredSeveritiesApply) {
     BuriedUnsatisfiedHBondOptions options = everything_buried();
     options.unsatisfied_severity = Severity::ERROR;
     options.highly_unsatisfied_severity = Severity::ERROR;
-    const AssessmentResult result = assess(carbonyl.mol, options);
+    const Result result = assess(carbonyl.mol, options);
     EXPECT_EQ(result.status, Status::FAIL);
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_EQ(result.findings[0].severity, Severity::ERROR);
@@ -267,7 +266,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, MetalSatisfiesAcceptorWithOrWithoutBond) 
     // Beyond max_metal_distance the metal only sets the nearest distance.
     Carbonyl carbonyl;
     add(carbonyl.mol, OEChem::OEElemNo::Zn, "ZN", "ZN", 2, {3.5, 0, 0});
-    const AssessmentResult result = assess(carbonyl.mol, everything_buried());
+    const Result result = assess(carbonyl.mol, everything_buried());
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_EQ(result.findings[0].code, "buried_highly_unsatisfied");
     ASSERT_EQ(result.findings[0].details.size(), 1U);
@@ -279,7 +278,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, PartnersFromAnotherConformerDoNotCount) {
     OEChem::OEAtomBase* water = carbonyl.AddWater(2.9);
     set_altloc(carbonyl.oxygen, 'A');
     set_altloc(water, 'B');
-    AssessmentResult result = assess(carbonyl.mol, everything_buried());
+    Result result = assess(carbonyl.mol, everything_buried());
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_EQ(result.findings[0].code, "buried_highly_unsatisfied");
     EXPECT_TRUE(result.findings[0].details.empty());
@@ -290,7 +289,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, PartnersFromAnotherConformerDoNotCount) {
 
 namespace {
 
-const Finding& finding_for(const AssessmentResult& result, const OEChem::OEAtomBase* atom) {
+const Finding& finding_for(const Result& result, const OEChem::OEAtomBase* atom) {
     const auto it = std::find_if(
         result.findings.begin(), result.findings.end(),
         [atom](const Finding& finding) { return finding.atoms.at(0).atom_idx == atom->GetIdx(); });
@@ -340,7 +339,7 @@ TEST(BuriedUnsatisfiedHBondAssessment,
     const ConformerHistidine his(mol, 2, {0, 3.0, 0}, 1.0);
 
     set_altloc(oxygen, 'B'); // NE2 only accepts in view B.
-    AssessmentResult result = assess(mol, everything_buried());
+    Result result = assess(mol, everything_buried());
     Finding finding = finding_for(result, oxygen);
     EXPECT_EQ(finding.code, "buried_highly_unsatisfied");
     EXPECT_TRUE(finding.details.empty());
@@ -367,7 +366,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, AssessedHistidineRolesAreCheckedPerView) 
     mol.NewBond(carbon, oxygen, 2);
 
     set_altloc(oxygen, 'B'); // NE2 only accepts in view B, and so does the O.
-    AssessmentResult result = assess(mol, everything_buried());
+    Result result = assess(mol, everything_buried());
     EXPECT_TRUE(finding_for(result, his.ne2).details.empty());
 
     set_altloc(oxygen, 'A'); // NE2 donates in view A.
@@ -386,7 +385,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, PartnersWithinThreeBondsDoNotCount) {
     Carbonyl carbonyl;
     OEChem::OEAtomBase* n = add(carbonyl.mol, OEChem::OEElemNo::N, "N", "ALA", 2, {-1.8, 1.2, 0});
     carbonyl.mol.NewBond(carbonyl.carbon, n, 1);
-    const AssessmentResult result = assess(carbonyl.mol, everything_buried());
+    const Result result = assess(carbonyl.mol, everything_buried());
     EXPECT_EQ(metric(result, "n_polar_atoms"), 2.0);
     ASSERT_EQ(result.findings.size(), 2U);
     for (const Finding& finding : result.findings) {
@@ -398,7 +397,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, PartnersWithinThreeBondsDoNotCount) {
 TEST(BuriedUnsatisfiedHBondAssessment, CrambinPinned) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = assess(mol);
+    const Result result = assess(mol);
     EXPECT_EQ(result.status, Status::WARN);
     EXPECT_EQ(metric(result, "n_polar_atoms"), 114.0);
     EXPECT_EQ(metric(result, "n_buried"), 49.0);
@@ -425,7 +424,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, CrambinPinned) {
 TEST(BuriedUnsatisfiedHBondAssessment, CrambinPartnersSitAtTheNearestDistance) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = assess(mol);
+    const Result result = assess(mol);
     ASSERT_EQ(result.findings.size(), 5U);
     std::vector<std::string> partners;
     for (const Finding& finding : result.findings) {
@@ -455,7 +454,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, CrambinPartnersSitAtTheNearestDistance) {
 TEST(BuriedUnsatisfiedHBondAssessment, WeakPartnerIsListed) {
     Carbonyl carbonyl;
     OEChem::OEAtomBase* water = carbonyl.AddWater(3.7);
-    const AssessmentResult result = assess(carbonyl.mol, everything_buried());
+    const Result result = assess(carbonyl.mol, everything_buried());
     ASSERT_EQ(result.findings.size(), 1U);
     const Finding& finding = result.findings[0];
     EXPECT_EQ(finding.kind, FindingKind::ATOM);
@@ -470,7 +469,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, WeakPartnerIsListed) {
 TEST(BuriedUnsatisfiedHBondAssessment, MetalOutOfReachIsThePartner) {
     Carbonyl carbonyl;
     OEChem::OEAtomBase* zinc = add(carbonyl.mol, OEChem::OEElemNo::Zn, "ZN", "ZN", 2, {3.5, 0, 0});
-    const AssessmentResult result = assess(carbonyl.mol, everything_buried());
+    const Result result = assess(carbonyl.mol, everything_buried());
     ASSERT_EQ(result.findings.size(), 1U);
     ASSERT_EQ(result.findings[0].atoms.size(), 2U);
     EXPECT_EQ(result.findings[0].atoms[1].atom_idx, zinc->GetIdx());
@@ -487,7 +486,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, TiedPartnersGoToTheLowerAtomIndex) {
         OEChem::OEAtomBase* first =
             add(carbonyl.mol, OEChem::OEElemNo::O, "O", "HOH", 2, first_xyz);
         add(carbonyl.mol, OEChem::OEElemNo::O, "O", "HOH", 3, second_xyz);
-        const AssessmentResult result = assess(carbonyl.mol, everything_buried());
+        const Result result = assess(carbonyl.mol, everything_buried());
         ASSERT_EQ(result.findings.size(), 1U);
         ASSERT_EQ(result.findings[0].atoms.size(), 2U);
         EXPECT_EQ(result.findings[0].atoms[1].atom_idx, first->GetIdx());
@@ -499,7 +498,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, ZeroMaxBuriedSasaBuriesOnlyFullyCoveredAt
     read_crambin(mol);
     BuriedUnsatisfiedHBondOptions options;
     options.max_buried_sasa = 0.0;
-    const AssessmentResult result = assess(mol, options);
+    const Result result = assess(mol, options);
     EXPECT_LT(metric(result, "n_buried"), 49.0);
     EXPECT_GT(metric(result, "n_buried"), 0.0);
     for (const Finding& finding : result.findings) {
@@ -510,7 +509,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, ZeroMaxBuriedSasaBuriesOnlyFullyCoveredAt
 TEST(BuriedUnsatisfiedHBondAssessment, MyoglobinPinnedWithAndWithoutWaters) {
     OEChem::OEGraphMol mol;
     read_test_molecule(mol, "1A6M.pdb");
-    const AssessmentResult with_waters = assess(mol);
+    const Result with_waters = assess(mol);
     EXPECT_EQ(with_waters.status, Status::PASS);
     EXPECT_EQ(metric(with_waters, "n_polar_atoms"), 422.0);
     EXPECT_EQ(metric(with_waters, "n_buried"), 229.0);
@@ -545,7 +544,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, MyoglobinPinnedWithAndWithoutWaters) {
 
     OEChem::OEGraphMol dry;
     read_without_waters(dry, "1A6M.pdb");
-    const AssessmentResult without_waters = assess(dry);
+    const Result without_waters = assess(dry);
     EXPECT_EQ(without_waters.status, Status::WARN);
     // Waters never shield, so burial does not change.
     EXPECT_EQ(metric(without_waters, "n_polar_atoms"), 422.0);
@@ -587,7 +586,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, MyoglobinWithAlternateLocations) {
                                                 OEChem::OEIFlavor::PDB::Default |
                                                 OEChem::OEIFlavor::PDB::ALTLOC);
     ASSERT_TRUE(OEChem::OEReadMolecule(stream, mol));
-    const AssessmentResult result = assess(mol);
+    const Result result = assess(mol);
     EXPECT_EQ(metric(result, "n_polar_atoms"), 458.0);
     EXPECT_EQ(metric(result, "n_buried"), 230.0);
     EXPECT_EQ(metric(result, "n_unsatisfied"), 7.0);
@@ -598,7 +597,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, MyoglobinWithAlternateLocations) {
 TEST(BuriedUnsatisfiedHBondAssessment, AntibodyPinnedWithAndWithoutHydrogens) {
     OEChem::OEGraphMol mol;
     read_test_molecule(mol, "1IGT.pdb");
-    const AssessmentResult with_hydrogens = assess(mol);
+    const Result with_hydrogens = assess(mol);
     EXPECT_EQ(with_hydrogens.status, Status::WARN);
     EXPECT_EQ(metric(with_hydrogens, "n_polar_atoms"), 3630.0);
     EXPECT_EQ(metric(with_hydrogens, "n_buried"), 1800.0);
@@ -644,7 +643,7 @@ TEST(BuriedUnsatisfiedHBondAssessment, AntibodyPinnedWithAndWithoutHydrogens) {
     }
 
     OEChem::OESuppressHydrogens(mol);
-    const AssessmentResult without_hydrogens = assess(mol);
+    const Result without_hydrogens = assess(mol);
     // Hydrogens never shield, so burial does not change.
     EXPECT_EQ(metric(without_hydrogens, "n_polar_atoms"), 3630.0);
     EXPECT_EQ(metric(without_hydrogens, "n_buried"), 1800.0);

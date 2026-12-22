@@ -3,7 +3,7 @@
 #include "metal/sites.h"
 #include "test_helpers.h"
 #include "vallis/bio/health/assessments/metal_coordination.h"
-#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/health/detail/common.h"
 
 #include <algorithm>
 #include <array>
@@ -163,18 +163,18 @@ void read_moved_3ks3(OEChem::OEMolBase& mol) {
     translate(mol, zn, scaled(direction_between(mol, zn, ne2), 0.8));
 }
 
-AssessmentResult run(const OEChem::OEMolBase& mol, const MetalCoordinationOptions& options = {}) {
+Result run(const OEChem::OEMolBase& mol, const MetalCoordinationOptions& options = {}) {
     return MetalCoordinationAssessment(options).Run(mol);
 }
 
-std::vector<Finding> with_code(const AssessmentResult& result, const std::string& code) {
+std::vector<Finding> with_code(const Result& result, const std::string& code) {
     std::vector<Finding> found;
     std::copy_if(result.findings.begin(), result.findings.end(), std::back_inserter(found),
                  [&code](const Finding& finding) { return finding.code == code; });
     return found;
 }
 
-std::size_t count_code(const AssessmentResult& result, const std::string& code) {
+std::size_t count_code(const Result& result, const std::string& code) {
     return with_code(result, code).size();
 }
 
@@ -221,8 +221,7 @@ std::vector<const OEChem::OEAtomBase*> subject_ligands(const OEChem::OEMolBase& 
 }
 
 // Distance findings whose ligand at fault is the given atom.
-std::vector<Finding> distance_findings_on(const OEChem::OEMolBase& mol,
-                                          const AssessmentResult& result,
+std::vector<Finding> distance_findings_on(const OEChem::OEMolBase& mol, const Result& result,
                                           const OEChem::OEAtomBase* ligand) {
     std::vector<Finding> found;
     for (const Finding& finding : with_code(result, "metal_ligand_distance")) {
@@ -298,7 +297,7 @@ TEST(MetalCoordinationAssessment, AcceptsBoundaryOptions) {
 TEST(MetalCoordinationAssessment, NotApplicableWithoutMetals) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     EXPECT_EQ(result.assessment, "metal_coordination");
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message, "no metal sites of Na, K, Mg, Ca, Mn, Fe, Co, Ni, Cu or Zn");
@@ -311,7 +310,7 @@ TEST(MetalCoordinationAssessment, SmallMoleculeZincComplexIsNotApplicable) {
     OEChem::OEGraphMol mol;
     make_residue(mol, "Cl[Zn](Cl)(Cl)Cl", "ZCL");
     mol.SetDimension(3);
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message, "no metal sites of Na, K, Mg, Ca, Mn, Fe, Co, Ni, Cu or Zn");
     EXPECT_EQ(metric(result, "n_metals"), 0.0);
@@ -321,7 +320,7 @@ TEST(MetalCoordinationAssessment, SmallMoleculeZincComplexIsNotApplicable) {
 TEST(MetalCoordinationAssessment, SiteSummary) {
     OEChem::OEGraphMol mol;
     read_test_molecule(mol, "3KS3.pdb");
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     const std::vector<Finding> sites = with_code(result, "metal_site");
     ASSERT_EQ(sites.size(), 1U);
     EXPECT_EQ(static_cast<double>(sites.size()), metric(result, "n_sites"));
@@ -356,7 +355,7 @@ TEST(MetalCoordinationAssessment, SiteSummary) {
 TEST(MetalCoordinationAssessment, CarbonLigandsAreNotCounted) {
     OEChem::OEGraphMol mol;
     read_test_molecule(mol, "1CLL.pdb");
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
 
     std::map<unsigned int, Finding> site_of_metal;
     for (const Finding& finding : with_code(result, "metal_site")) {
@@ -407,7 +406,7 @@ TEST(MetalCoordinationAssessment, BlueCopperAxialMetIsNotDistanceChecked) {
     OEChem::OEGraphMol mol;
     read_test_molecule(mol, "1PLC.pdb");
     const OEChem::OEAtomBase* sd = find_named(mol, 92, "SD");
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     const std::vector<Finding> sites = with_code(result, "metal_site");
     ASSERT_EQ(sites.size(), 1U);
     EXPECT_TRUE(starts_with(sites[0].message, "A CU 100 CU: type 1 (blue) Cu, CN 4, "))
@@ -419,7 +418,7 @@ TEST(MetalCoordinationAssessment, BlueCopperAxialMetIsNotDistanceChecked) {
     OEChem::OEAtomBase* cu = find_named(mol, 100, "CU");
     OEChem::OEAtomBase* sg = find_named(mol, 84, "SG");
     translate(mol, sg, scaled(direction_between(mol, cu, sg), 0.9));
-    const AssessmentResult moved = run(mol);
+    const Result moved = run(mol);
     EXPECT_TRUE(starts_with(with_code(moved, "metal_site").at(0).message,
                             "A CU 100 CU: type 1 (blue) Cu, CN 4, "))
         << with_code(moved, "metal_site").at(0).message;
@@ -436,7 +435,7 @@ TEST(MetalCoordinationAssessment, NarrowModesUseTheStdDevFloor) {
     add_water(mol, 401, {-1, 0, 0}, 1.938789);
     add_water(mol, 402, {0, -1, 0}, 1.938789);
 
-    const AssessmentResult floored = run(mol);
+    const Result floored = run(mol);
     const std::vector<Finding> sites = with_code(floored, "metal_site");
     ASSERT_EQ(sites.size(), 1U);
     EXPECT_NE(sites[0].message.find(", square-planar (Procrustes "), std::string::npos)
@@ -445,7 +444,7 @@ TEST(MetalCoordinationAssessment, NarrowModesUseTheStdDevFloor) {
 
     MetalCoordinationOptions options;
     options.min_distance_std_dev = 0.001;
-    const AssessmentResult narrow = run(mol, options);
+    const Result narrow = run(mol, options);
     const std::vector<Finding> findings = distance_findings_on(mol, narrow, sg);
     ASSERT_EQ(findings.size(), 1U);
     EXPECT_NEAR(findings[0].observed, 2.080623, 1e-5);
@@ -457,7 +456,7 @@ TEST(MetalCoordinationAssessment, SummaryWithoutFit) {
     OEChem::OEGraphMol mol;
     add(mol, OEChem::OEElemNo::Na, "NA", "NA", 1, {0, 0, 0});
     add_water(mol, 400, {1, 0, 0}, 2.4);
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     const std::vector<Finding> sites = with_code(result, "metal_site");
     ASSERT_EQ(sites.size(), 1U);
     EXPECT_EQ(sites[0].message, "A NA 1 NA: no recognized motif, CN 1, no polyhedron fitted");
@@ -481,7 +480,7 @@ TEST(MetalCoordinationAssessment, SummaryWithoutFit) {
 TEST(MetalCoordinationAssessment, NoLigands) {
     OEChem::OEGraphMol mol;
     add_zinc(mol);
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     const std::vector<Finding> under = with_code(result, "metal_undercoordinated");
     ASSERT_EQ(under.size(), 1U);
     EXPECT_EQ(under[0].message, "A ZN 301 ZN: no ligands found");
@@ -512,7 +511,7 @@ TEST(MetalCoordinationAssessment, LabelNamesTheConformerView) {
 TEST(MetalCoordinationAssessment, Overcoordinated) {
     OEChem::OEGraphMol mol;
     build_seven_waters(mol);
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     const std::vector<Finding> over = with_code(result, "metal_overcoordinated");
     ASSERT_EQ(over.size(), 1U);
     EXPECT_EQ(over[0].message, "A ZN 301 ZN: CN 7 is above the expected 4-6 for Zn (generic)");
@@ -524,7 +523,7 @@ TEST(MetalCoordinationAssessment, Overcoordinated) {
 TEST(MetalCoordinationAssessment, IrregularGeometry) {
     OEChem::OEGraphMol mol;
     build_squeezed_his3(mol);
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     const std::vector<Finding> irregular = with_code(result, "metal_geometry_irregular");
     ASSERT_EQ(irregular.size(), 1U);
     EXPECT_TRUE(starts_with(irregular[0].message,
@@ -544,7 +543,7 @@ TEST(MetalCoordinationAssessment, IrregularGeometry) {
 TEST(MetalCoordinationAssessment, UnexpectedGeometry) {
     OEChem::OEGraphMol mol;
     build_square_planar_cys4(mol);
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     const std::vector<Finding> unexpected = with_code(result, "metal_geometry_unexpected");
     ASSERT_EQ(unexpected.size(), 1U);
     EXPECT_EQ(unexpected[0].message,
@@ -561,7 +560,7 @@ TEST(MetalCoordinationAssessment, DistanceOutlier) {
     OEChem::OEGraphMol mol;
     read_moved_3ks3(mol);
     const OEChem::OEAtomBase* ne2 = find_named(mol, 94, "NE2");
-    const AssessmentResult result = run(mol);
+    const Result result = run(mol);
     const std::vector<Finding> findings = distance_findings_on(mol, result, ne2);
     ASSERT_EQ(findings.size(), 1U);
     const Finding& finding = findings[0];
@@ -586,7 +585,7 @@ TEST(MetalCoordinationAssessment, CofactorSitesSkipCnAndGeometry) {
         OEChem::OEGraphMol mol;
         read_test_molecule(mol, "1A6M.pdb");
         delete_atom(mol, 157, "O1");
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         ASSERT_EQ(count_code(result, "metal_site"), 1U);
         for (const char* code : {"metal_undercoordinated", "metal_overcoordinated",
                                  "metal_geometry_irregular", "metal_geometry_unexpected"}) {
@@ -614,7 +613,7 @@ TEST(MetalCoordinationAssessment, CofactorSitesSkipCnAndGeometry) {
                 translate(mol, atom, away);
             }
         }
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_EQ(distance_findings_on(mol, result, ne2).size(), 1U);
         for (const char* code : {"metal_undercoordinated", "metal_overcoordinated",
                                  "metal_geometry_irregular", "metal_geometry_unexpected"}) {
@@ -632,7 +631,7 @@ TEST(MetalCoordinationAssessment, ProcrustesLimitIsExclusive) {
     options.max_procrustes_distance = d;
     EXPECT_EQ(count_code(run(mol, options), "metal_geometry_irregular"), 0U);
     options.max_procrustes_distance = d - 1e-6;
-    const AssessmentResult beyond = run(mol, options);
+    const Result beyond = run(mol, options);
     ASSERT_EQ(count_code(beyond, "metal_geometry_irregular"), 1U);
     EXPECT_EQ(with_code(beyond, "metal_geometry_irregular")[0].message,
               "A ZN 262 ZN: no polyhedron for CN 5 fits within Procrustes " +
@@ -659,7 +658,7 @@ TEST(MetalCoordinationAssessment, CoordinationRangeEndsAreInside) {
     {
         OEChem::OEGraphMol mol;
         build_his3_with_waters(mol, tetrahedron());
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_NE(with_code(result, "metal_site").at(0).message.find("Zn catalytic His3, CN 4,"),
                   std::string::npos);
         EXPECT_EQ(count_code(result, "metal_undercoordinated"), 0U);
@@ -668,7 +667,7 @@ TEST(MetalCoordinationAssessment, CoordinationRangeEndsAreInside) {
     {
         OEChem::OEGraphMol mol;
         build_his3_with_waters(mol, trigonal_bipyramid());
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         EXPECT_NE(with_code(result, "metal_site").at(0).message.find("Zn catalytic His3, CN 5,"),
                   std::string::npos);
         EXPECT_EQ(count_code(result, "metal_undercoordinated"), 0U);
@@ -677,7 +676,7 @@ TEST(MetalCoordinationAssessment, CoordinationRangeEndsAreInside) {
     {
         OEChem::OEGraphMol mol;
         build_his3_with_waters(mol, octahedron());
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         const std::vector<Finding> over = with_code(result, "metal_overcoordinated");
         ASSERT_EQ(over.size(), 1U);
         EXPECT_EQ(over[0].message,
@@ -692,7 +691,7 @@ TEST(MetalCoordinationAssessment, ConfiguredSeveritiesApply) {
     options.geometry_irregular_severity = Severity::INFO;
     options.geometry_unexpected_severity = Severity::WARNING;
     options.distance_severity = Severity::INFO;
-    const auto severities = [](const AssessmentResult& result, const std::string& code) {
+    const auto severities = [](const Result& result, const std::string& code) {
         std::vector<Severity> found;
         for (const Finding& finding : with_code(result, code)) {
             found.push_back(finding.severity);
@@ -702,7 +701,7 @@ TEST(MetalCoordinationAssessment, ConfiguredSeveritiesApply) {
     {
         OEChem::OEGraphMol mol;
         add_zinc(mol);
-        const AssessmentResult result = run(mol, options);
+        const Result result = run(mol, options);
         EXPECT_EQ(severities(result, "metal_undercoordinated"),
                   (std::vector<Severity>{Severity::ERROR}));
         EXPECT_EQ(severities(result, "metal_site"), (std::vector<Severity>{Severity::INFO}));
@@ -717,14 +716,14 @@ TEST(MetalCoordinationAssessment, ConfiguredSeveritiesApply) {
     {
         OEChem::OEGraphMol mol;
         build_squeezed_his3(mol);
-        const AssessmentResult result = run(mol, options);
+        const Result result = run(mol, options);
         EXPECT_EQ(severities(result, "metal_geometry_irregular"),
                   (std::vector<Severity>{Severity::INFO}));
     }
     {
         OEChem::OEGraphMol mol;
         build_square_planar_cys4(mol);
-        const AssessmentResult result = run(mol, options);
+        const Result result = run(mol, options);
         EXPECT_EQ(severities(result, "metal_geometry_unexpected"),
                   (std::vector<Severity>{Severity::WARNING}));
         EXPECT_EQ(result.status, Status::WARN);
@@ -732,7 +731,7 @@ TEST(MetalCoordinationAssessment, ConfiguredSeveritiesApply) {
     {
         OEChem::OEGraphMol mol;
         read_moved_3ks3(mol);
-        const AssessmentResult result = run(mol, options);
+        const Result result = run(mol, options);
         const std::vector<Severity> found = severities(result, "metal_ligand_distance");
         ASSERT_FALSE(found.empty());
         for (const Severity severity : found) {
@@ -767,7 +766,7 @@ TEST(MetalCoordinationAssessment, MetricsOnFixtures) {
         SCOPED_TRACE(fixture.file);
         OEChem::OEGraphMol mol;
         read_test_molecule(mol, fixture.file);
-        const AssessmentResult result = run(mol);
+        const Result result = run(mol);
         ASSERT_EQ(result.metrics.size(), names.size());
         for (std::size_t i = 0; i < names.size(); ++i) {
             EXPECT_EQ(result.metrics[i].name, names[i]);

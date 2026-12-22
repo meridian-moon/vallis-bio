@@ -1,14 +1,14 @@
 #include "geometry/ideal_cbeta.h"
 
-#include "vallis/chem/MolHealth/detail/measure.h"
+#include "vallis/chem/health/detail/measure.h"
 
 namespace vallis::bio::health::geometry {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 // vallis-chem's measurement helpers live in its own geometry namespace,
 // which this file's namespace would otherwise hide.
-using Vallis::MolHealth::geometry::place_atom;
+using vallis::chem::health::geometry::place_atom;
 
 namespace {
 

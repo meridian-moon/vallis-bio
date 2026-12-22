@@ -2,11 +2,11 @@
 
 #include "assessments/geometry_outliers.h"
 #include "geometry/targets.h"
-#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/health/detail/common.h"
 
 namespace vallis::bio::health {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 BondLengthAssessment::BondLengthAssessment(const BondLengthOptions& options) : options_(options) {
     validate_thresholds("bond length", options_.warning_z, options_.error_z);
@@ -21,7 +21,7 @@ std::string BondLengthAssessment::GetDescription() const {
            "targets.";
 }
 
-AssessmentResult BondLengthAssessment::Assess(const StructureContext& ctx) const {
+Result BondLengthAssessment::Assess(const Context& ctx) const {
     GeometryOutlierSettings settings;
     settings.assessment = GetName();
     settings.code = "bond_length_outlier";

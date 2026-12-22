@@ -2,7 +2,7 @@
 
 #include "test_helpers.h"
 #include "vallis/bio/health/assessments/ca_chirality.h"
-#include "vallis/chem/MolHealth/context.h"
+#include "vallis/chem/health/context.h"
 
 #include <cmath>
 #include <string>
@@ -19,7 +19,7 @@ TEST(CaChiralityAssessment, Name) {
 TEST(CaChiralityAssessment, CrambinIsAllL) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = CaChiralityAssessment().Run(mol);
+    const Result result = CaChiralityAssessment().Run(mol);
     EXPECT_EQ(result.status, Status::PASS);
     EXPECT_TRUE(result.findings.empty());
     ASSERT_EQ(result.metrics.size(), 2U);
@@ -34,7 +34,7 @@ TEST(CaChiralityAssessment, MirroredCbetaIsInverted) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     set_coords(mol, find_atom(mol, 45, "CB"), mirrored_cbeta(mol, 45));
-    const AssessmentResult result = CaChiralityAssessment().Run(mol);
+    const Result result = CaChiralityAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     const Finding& finding = result.findings[0];
     EXPECT_EQ(finding.code, "ca_chirality_inverted");
@@ -62,13 +62,13 @@ TEST(CaChiralityAssessment, FirstAlternateCbetaIsMeasured) {
     read_crambin(mol);
     add_alternate_cbeta(mol, 45, mirrored_cbeta(mol, 45));
     // Both CB atoms belong to the one residue 45 of the context.
-    const StructureContext ctx(mol);
+    const Context ctx(mol);
     std::size_t cbeta_count = 0;
     for (const OEChem::OEAtomBase* atom : ctx.GetResidues()[44].atoms) {
         cbeta_count += trimmed(atom->GetName()) == "CB" ? 1 : 0;
     }
     ASSERT_EQ(cbeta_count, 2U);
-    const AssessmentResult result = CaChiralityAssessment().Run(mol);
+    const Result result = CaChiralityAssessment().Run(mol);
     EXPECT_TRUE(result.findings.empty());
     EXPECT_EQ(metric(result, "n_assessed"), 42.0);
 }
@@ -81,7 +81,7 @@ TEST(CaChiralityAssessment, NonFiniteCoordinatesAreSkipped) {
     std::array<double, 3> xyz = coords(mol, beta);
     xyz[0] = std::nan("");
     set_coords(mol, beta, xyz);
-    const AssessmentResult result = CaChiralityAssessment().Run(mol);
+    const Result result = CaChiralityAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_assessed"), 41.0);
     EXPECT_EQ(metric(result, "n_inverted"), 0.0);
     EXPECT_TRUE(result.findings.empty());
@@ -92,13 +92,13 @@ TEST(CaChiralityAssessment, NonStandardResiduesAreLeftOut) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     rename_residue(mol, 45, "MSE");
-    const AssessmentResult result = CaChiralityAssessment().Run(mol);
+    const Result result = CaChiralityAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_assessed"), 41.0);
 }
 
 TEST(CaChiralityAssessment, EmptyMoleculeIsNotApplicable) {
     const OEChem::OEGraphMol empty;
-    const AssessmentResult result = CaChiralityAssessment().Run(empty);
+    const Result result = CaChiralityAssessment().Run(empty);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message, "no standard amino-acid residues with N, CA, C, and CB atoms");
     EXPECT_EQ(metric(result, "n_assessed"), 0.0);
@@ -109,7 +109,7 @@ TEST(CaChiralityAssessment, NoMeasurableCandidateIsNotApplicable) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     set_all_x_nan(mol);
-    const AssessmentResult result = CaChiralityAssessment().Run(mol);
+    const Result result = CaChiralityAssessment().Run(mol);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message, "no standard amino-acid residues with a finite CA chiral volume");
     EXPECT_EQ(metric(result, "n_assessed"), 0.0);

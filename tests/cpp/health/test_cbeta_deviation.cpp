@@ -3,7 +3,7 @@
 #include "geometry/ideal_cbeta.h"
 #include "test_helpers.h"
 #include "vallis/bio/health/assessments/cbeta_deviation.h"
-#include "vallis/chem/MolHealth/detail/common.h"
+#include "vallis/chem/health/detail/common.h"
 
 #include <algorithm>
 #include <array>
@@ -97,7 +97,7 @@ TEST(CbetaDeviationAssessment, CrambinMatchesMolProbity) {
     // which exposes each deviation and dihedral.
     CbetaDeviationOptions options;
     options.warning_deviation = 1e-9;
-    const AssessmentResult result = CbetaDeviationAssessment(options).Run(mol);
+    const Result result = CbetaDeviationAssessment(options).Run(mol);
     ASSERT_EQ(result.findings.size(), 42U);
     for (const Finding& finding : result.findings) {
         const int number = finding.atoms.at(1).residue_number;
@@ -109,7 +109,7 @@ TEST(CbetaDeviationAssessment, CrambinMatchesMolProbity) {
         EXPECT_LE(angle_difference(finding.details[0].value, row->second.dihedral), 0.02) << number;
     }
 
-    const AssessmentResult defaults = CbetaDeviationAssessment().Run(mol);
+    const Result defaults = CbetaDeviationAssessment().Run(mol);
     EXPECT_EQ(defaults.status, Status::PASS);
     EXPECT_TRUE(defaults.findings.empty());
     ASSERT_EQ(defaults.metrics.size(), 2U);
@@ -135,7 +135,7 @@ TEST(CbetaDeviationAssessment, StretchedCbetaIsAnOutlier) {
     }
     set_coords(mol, cb, xyz);
 
-    const AssessmentResult result = CbetaDeviationAssessment().Run(mol);
+    const Result result = CbetaDeviationAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     const Finding& finding = result.findings[0];
     EXPECT_EQ(finding.code, "cbeta_deviation");
@@ -167,7 +167,7 @@ TEST(CbetaDeviationAssessment, UndefinedDihedralIsLeftOut) {
     OEChem::OEAtomBase* cb = find_atom(mol, 45, "CB");
     ASSERT_NE(cb, nullptr);
     set_coords(mol, cb, coords(mol, find_atom(mol, 45, "CA")));
-    const AssessmentResult result = CbetaDeviationAssessment().Run(mol);
+    const Result result = CbetaDeviationAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_GE(result.findings[0].deviation, 1.4);
     EXPECT_TRUE(result.findings[0].details.empty());
@@ -177,13 +177,13 @@ TEST(CbetaDeviationAssessment, UndefinedDihedralIsLeftOut) {
 TEST(CbetaDeviationAssessment, DeviationExactlyAtThresholdIsAnOutlier) {
     OEChem::OEMol at(OEChem::OEMCMolType::DoubleCartesian);
     make_ala_with_offset(at, 0.25);
-    const AssessmentResult result = CbetaDeviationAssessment().Run(at);
+    const Result result = CbetaDeviationAssessment().Run(at);
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_NEAR(result.findings[0].deviation, 0.25, 1e-12);
 
     OEChem::OEMol under(OEChem::OEMCMolType::DoubleCartesian);
     make_ala_with_offset(under, 0.249);
-    const AssessmentResult none = CbetaDeviationAssessment().Run(under);
+    const Result none = CbetaDeviationAssessment().Run(under);
     EXPECT_TRUE(none.findings.empty());
     EXPECT_EQ(metric(none, "n_assessed"), 1.0);
 }
@@ -196,7 +196,7 @@ TEST(CbetaDeviationAssessment, UndefinedIdealCbetaIsSkipped) {
         add_atom(mol, OEChem::OEElemNo::C, "CA", "ALA", 1, 0.0, 0.0, 0.0);
         add_atom(mol, OEChem::OEElemNo::C, "C", "ALA", 1, x, 0.0, 0.0);
         add_atom(mol, OEChem::OEElemNo::C, "CB", "ALA", 1, -0.5, -0.8, 1.2);
-        const AssessmentResult result = CbetaDeviationAssessment().Run(mol);
+        const Result result = CbetaDeviationAssessment().Run(mol);
         EXPECT_EQ(result.status, Status::NOT_APPLICABLE) << x;
         EXPECT_EQ(metric(result, "n_assessed"), 0.0) << x;
         EXPECT_TRUE(result.findings.empty()) << x;
@@ -207,7 +207,7 @@ TEST(CbetaDeviationAssessment, FirstAlternateCbetaIsMeasured) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     add_alternate_cbeta(mol, 45, mirrored_cbeta(mol, 45));
-    const AssessmentResult result = CbetaDeviationAssessment().Run(mol);
+    const Result result = CbetaDeviationAssessment().Run(mol);
     EXPECT_TRUE(result.findings.empty());
     EXPECT_EQ(metric(result, "n_assessed"), 42.0);
 }
@@ -216,13 +216,13 @@ TEST(CbetaDeviationAssessment, NonStandardResiduesAreLeftOut) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     rename_residue(mol, 45, "MSE");
-    const AssessmentResult result = CbetaDeviationAssessment().Run(mol);
+    const Result result = CbetaDeviationAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_assessed"), 41.0);
 }
 
 TEST(CbetaDeviationAssessment, EmptyMoleculeIsNotApplicable) {
     const OEChem::OEGraphMol empty;
-    const AssessmentResult result = CbetaDeviationAssessment().Run(empty);
+    const Result result = CbetaDeviationAssessment().Run(empty);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message, "no standard amino-acid residues with N, CA, C, and CB atoms");
     EXPECT_EQ(metric(result, "n_assessed"), 0.0);
@@ -233,7 +233,7 @@ TEST(CbetaDeviationAssessment, NoMeasurableCandidateIsNotApplicable) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     set_all_x_nan(mol);
-    const AssessmentResult result = CbetaDeviationAssessment().Run(mol);
+    const Result result = CbetaDeviationAssessment().Run(mol);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_EQ(result.message, "no standard amino-acid residues with a finite CB deviation");
     EXPECT_EQ(metric(result, "n_assessed"), 0.0);

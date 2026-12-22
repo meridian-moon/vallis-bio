@@ -1,15 +1,15 @@
 #include "vallis/bio/health/assessments/chain_breaks.h"
 
 #include "vallis/bio/health/detail/peptide.h"
-#include "vallis/chem/MolHealth/detail/common.h"
-#include "vallis/chem/MolHealth/detail/measure.h"
+#include "vallis/chem/health/detail/common.h"
+#include "vallis/chem/health/detail/measure.h"
 
 #include <cmath>
 #include <utility>
 
 namespace vallis::bio::health {
 
-using namespace Vallis::MolHealth;
+using namespace vallis::chem::health;
 
 ChainBreakAssessment::ChainBreakAssessment(const ChainBreakOptions& options) : options_(options) {
     validate_severity("chain_breaks finding_severity", options_.finding_severity);
@@ -24,8 +24,8 @@ std::string ChainBreakAssessment::GetDescription() const {
            "not linked.";
 }
 
-AssessmentResult ChainBreakAssessment::Assess(const StructureContext& ctx) const {
-    AssessmentResult result;
+Result ChainBreakAssessment::Assess(const Context& ctx) const {
+    Result result;
     result.assessment = GetName();
 
     const auto& residues = ctx.GetResidues();
@@ -45,7 +45,8 @@ AssessmentResult ChainBreakAssessment::Assess(const StructureContext& ctx) const
             continue;
         }
         ++n_with_atoms;
-        const double gap = MolHealth::geometry::distance(ctx.GetMolecule(), carbon, nitrogen);
+        const double gap =
+            vallis::chem::health::geometry::distance(ctx.GetMolecule(), carbon, nitrogen);
         // A non-finite distance (from non-finite coordinates) is not a
         // measurement: skip it like a missing atom rather than call it a break.
         // Such a pair is then neither linked nor broken.

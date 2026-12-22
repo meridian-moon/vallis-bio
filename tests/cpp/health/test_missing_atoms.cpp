@@ -26,7 +26,7 @@ TEST(MissingAtomAssessment, RejectsAnInvalidSeverity) {
 TEST(MissingAtomAssessment, CrambinIsComplete) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
-    const AssessmentResult result = MissingAtomAssessment().Run(mol);
+    const Result result = MissingAtomAssessment().Run(mol);
     EXPECT_EQ(result.status, Status::PASS);
     EXPECT_TRUE(result.findings.empty());
     ASSERT_EQ(result.metrics.size(), 3U);
@@ -45,7 +45,7 @@ TEST(MissingAtomAssessment, DeletedSideChainGivesOneFinding) {
     for (const char* name : {"CD1", "CD2", "CE1", "CE2", "CZ", "OH"}) {
         delete_atom(mol, 44, name);
     }
-    const AssessmentResult result = MissingAtomAssessment().Run(mol);
+    const Result result = MissingAtomAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     const Finding& finding = result.findings[0];
     EXPECT_EQ(finding.code, "missing_atoms");
@@ -67,7 +67,7 @@ TEST(MissingAtomAssessment, DeletedSideChainGivesOneFinding) {
 
     MissingAtomOptions options;
     options.finding_severity = Severity::INFO;
-    const AssessmentResult listed = MissingAtomAssessment(options).Run(mol);
+    const Result listed = MissingAtomAssessment(options).Run(mol);
     ASSERT_EQ(listed.findings.size(), 1U);
     EXPECT_EQ(listed.findings[0].severity, Severity::INFO);
     EXPECT_EQ(listed.status, Status::PASS);
@@ -79,7 +79,7 @@ TEST(MissingAtomAssessment, MissingNamesFollowTheMessage) {
     for (const char* name : {"CZ", "NH1", "NH2"}) {
         delete_atom(mol, 10, name);
     }
-    const AssessmentResult result = MissingAtomAssessment().Run(mol);
+    const Result result = MissingAtomAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_EQ(result.findings[0].message, "A ARG 10 missing CZ, NH1, NH2");
     EXPECT_EQ(result.findings[0].missing_atom_names,
@@ -95,7 +95,7 @@ TEST(MissingAtomAssessment, HydrogensAndUnknownNamesAreIgnored) {
     extra->SetName("CX");
     OEChem::OEAtomSetResidue(extra, OEChem::OEAtomGetResidue(find_atom(mol, 45, "CA")));
     set_coords(mol, extra, {30.0, 30.0, 30.0});
-    const AssessmentResult result = MissingAtomAssessment().Run(mol);
+    const Result result = MissingAtomAssessment().Run(mol);
     EXPECT_TRUE(result.findings.empty());
     EXPECT_EQ(result.status, Status::PASS);
 }
@@ -110,7 +110,7 @@ TEST(MissingAtomAssessment, HydrogenNamedLikeAMissingAtomDoesNotCount) {
     impostor->SetName(" CB ");
     OEChem::OEAtomSetResidue(impostor, residue);
     set_coords(mol, impostor, {30.0, 30.0, 30.0});
-    const AssessmentResult result = MissingAtomAssessment().Run(mol);
+    const Result result = MissingAtomAssessment().Run(mol);
     ASSERT_EQ(result.findings.size(), 1U);
     EXPECT_EQ(result.findings[0].message, "A ALA 45 missing CB");
 }
@@ -119,14 +119,14 @@ TEST(MissingAtomAssessment, NonStandardResiduesAreLeftOut) {
     OEChem::OEGraphMol mol;
     read_crambin(mol);
     rename_residue(mol, 45, "MSE");
-    const AssessmentResult result = MissingAtomAssessment().Run(mol);
+    const Result result = MissingAtomAssessment().Run(mol);
     EXPECT_EQ(metric(result, "n_residues_checked"), 45.0);
     EXPECT_TRUE(result.findings.empty());
 }
 
 TEST(MissingAtomAssessment, EmptyMoleculeIsNotApplicable) {
     const OEChem::OEGraphMol empty;
-    const AssessmentResult result = MissingAtomAssessment().Run(empty);
+    const Result result = MissingAtomAssessment().Run(empty);
     EXPECT_EQ(result.status, Status::NOT_APPLICABLE);
     EXPECT_FALSE(result.message.empty());
     EXPECT_EQ(metric(result, "n_residues_checked"), 0.0);

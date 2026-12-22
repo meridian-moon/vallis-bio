@@ -1,7 +1,7 @@
 #ifndef VALLIS_BIO_HEALTH_ASSESSMENTS_PEPTIDE_OMEGA_H
 #define VALLIS_BIO_HEALTH_ASSESSMENTS_PEPTIDE_OMEGA_H
 
-#include "vallis/chem/MolHealth/assessment.h"
+#include "vallis/chem/health/assessment.h"
 
 namespace vallis::bio::health {
 
@@ -15,14 +15,13 @@ namespace vallis::bio::health {
 /// is twisted. A cis peptide before a proline is an INFO finding
 /// ("cis_proline"), any other cis peptide a WARNING ("cis_peptide"), and a
 /// twisted peptide an ERROR ("twisted_peptide").
-class PeptideOmegaAssessment : public Vallis::MolHealth::Assessment {
+class PeptideOmegaAssessment : public vallis::chem::health::Assessment {
 public:
     PeptideOmegaAssessment();
 
     std::string GetName() const override;
     std::string GetDescription() const override;
-    Vallis::MolHealth::AssessmentResult Assess(
-        const Vallis::MolHealth::StructureContext& ctx) const override;
+    vallis::chem::health::Result Assess(const vallis::chem::health::Context& ctx) const override;
 };
 
 } // namespace vallis::bio::health

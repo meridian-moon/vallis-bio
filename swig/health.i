@@ -7,9 +7,9 @@
 %rename("%(undercase)s", %$isfunction, %$ismember) "";
 
 %{
-// The wrapper also names the imported MolHealth classes (in the shared_ptr
-// casts SWIG emits for them), so it needs their full definitions.
-#include "vallis/chem/MolHealth/MolHealth.h"
+// The wrapper also names the imported vallis-chem health classes (in the
+// shared_ptr casts SWIG emits for them), so it needs their full definitions.
+#include "vallis/chem/health.h"
 #include "vallis/bio/health.h"
 #include <oechem.h>
 
@@ -21,9 +21,9 @@ using namespace vallis::bio::health;
 // ============================================================================
 // Support libraries, included before the %import
 // ============================================================================
-// SWIG reads each %include file once. MolHealth.i %includes these too, but
-// under %import their %{ %} helper code would not be emitted into this
-// wrapper, so they are included here first, in full.
+// SWIG reads each %include file once. vallis-chem's health.i %includes these
+// too, but under %import their %{ %} helper code would not be emitted into
+// this wrapper, so they are included here first, in full.
 %include "openeye_typemaps.i"
 %include "std_string.i"
 %include "stdint.i"
@@ -32,19 +32,21 @@ using namespace vallis::bio::health;
 %include "std_shared_ptr.i"
 
 // ============================================================================
-// The MolHealth framework, from vallis-chem
+// The health framework, from vallis-chem
 // ============================================================================
-// %import shares MolHealth's wrapped types instead of wrapping them again:
-// the proxies subclass vallis.chem._MolHealth.Assessment, results are
-// vallis.chem.MolHealth.AssessmentResult objects, and the shared_ptr casts
-// registered here let chem's AssessmentSuite hold bio checks. Its %ignore
-// directives, shared_ptr declarations and naturalvar feature carry over.
-%import "MolHealth.i"
+// %import shares vallis-chem's wrapped health types instead of wrapping them
+// again: the proxies subclass vallis.chem._health.Assessment, results are
+// vallis.chem.health.Result objects, and the shared_ptr casts registered here
+// let chem's Suite hold bio checks. Its %ignore directives, shared_ptr
+// declarations, undercase rename and naturalvar feature carry over. This file
+// has the same name; swig/CMakeLists.txt passes -I- so the %import finds
+// vallis-chem's file rather than this one.
+%import "health.i"
 
 // ============================================================================
 // Exception handling
 // ============================================================================
-// The same mapping as MolHealth: std::invalid_argument (bad options) becomes
+// The same mapping as vallis-chem: std::invalid_argument (bad options) becomes
 // ValueError; every other C++ exception becomes RuntimeError.
 %exception {
     try {
@@ -68,8 +70,8 @@ using namespace vallis::bio::health;
 // ============================================================================
 // Wrapped API
 // ============================================================================
-// Each protein check is held by shared_ptr, like MolHealth's checks, so it
-// can be a child of an AssessmentSuite.
+// Each protein check is held by shared_ptr, like vallis-chem's checks, so it
+// can be a child of a Suite.
 %shared_ptr(vallis::bio::health::BondLengthAssessment)
 %shared_ptr(vallis::bio::health::BondAngleAssessment)
 %shared_ptr(vallis::bio::health::RamachandranAssessment)
@@ -82,10 +84,10 @@ using namespace vallis::bio::health;
 %shared_ptr(vallis::bio::health::MetalCoordinationAssessment)
 %shared_ptr(vallis::bio::health::MetalLigandResidueAssessment)
 
-// MolHealth.i ignores Assessment::Assess, and the ignore reaches each
-// override. With Assessment under %import, SWIG then takes the ignored
+// vallis-chem's health.i ignores Assessment::Assess, and the ignore reaches
+// each override. With Assessment under %import, SWIG then takes the ignored
 // override as missing and wraps the check as abstract, with no constructor
-// (MolHealth's own checks, wrapped in full, are not affected). The checks
+// (vallis-chem's own checks, wrapped in full, are not affected). The checks
 // are concrete in C++.
 %feature("notabstract") vallis::bio::health::BondLengthAssessment;
 %feature("notabstract") vallis::bio::health::BondAngleAssessment;
