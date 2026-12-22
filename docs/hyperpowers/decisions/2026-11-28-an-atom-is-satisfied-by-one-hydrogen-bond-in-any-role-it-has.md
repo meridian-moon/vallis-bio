@@ -15,7 +15,7 @@ and lone pairs (it needs a global matching, and it changes which atoms make
 zero bonds only in rare cases; McDonald & Thornton also conclude that
 failing to form a second hydrogen bond is not as costly as failing to form
 a first); occupancy weighting
-(StructureHealth has not used occupancy anywhere).
+(vallis::bio::health has not used occupancy anywhere).
 
 ## What implementation changed
 

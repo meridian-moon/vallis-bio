@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- The `StructureHealth` module is renamed `health`. In C++, `Vallis::StructureHealth` is now `vallis::bio::health`, the headers move from `vallis/bio/StructureHealth/` to `vallis/bio/health/`, and the umbrella header `vallis/bio/StructureHealth/StructureHealth.h` is now `vallis/bio/health.h`, which still holds the `VALLIS_BIO_VERSION_*` macros. Header guards and macros use `VALLIS_BIO_HEALTH_*` instead of `VALLIS_STRUCTUREHEALTH_*`.
+- The Python package `vallis.bio.StructureHealth` is now `vallis.bio.health`, and its SWIG extension `_StructureHealth_ext` is now `_health_ext` (proxy `_health.py`, CMake target `_health_python`).
+- Python methods are snake_case, as in vallis-chem 0.4: `run`, `get_name`, `get_description`, `get_children` and `get_options`. The C++ methods keep their names.
+- `make_protein_geometry_suite` and `make_protein_health_suite` are now `protein_geometry_suite` and `protein_health_suite`, in C++ and Python.
+- `structure_doctor` keeps its name, options and output. Its entry point is now `vallis.bio.health.cli:main`, and `python -m vallis.bio.health.cli` runs it.
+- vallis-bio now requires `vallis-chem==0.4.0` and builds against its renamed health API: `vallis::chem::health` and `vallis::chem::io` (formerly `Vallis::MolHealth` and `Vallis::MolIO`), `Result`, `Suite` and `Context` (formerly `AssessmentResult`, `AssessmentSuite` and `StructureContext`), `ligand_geometry_suite` (formerly `make_ligand_geometry_suite`), and the Python package `vallis.chem.health` (formerly `vallis.chem.MolHealth`).
+- The reference-data regeneration tests read `VALLIS_BIO_HEALTH_STANDARD_GEOMETRY_CIF` and `VALLIS_BIO_HEALTH_CCP4_PYTHON` instead of `VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF` and `VALLIS_STRUCTUREHEALTH_CCP4_PYTHON`.
+- Sources, tests, the SWIG interface and the marimo demo moved to `src/health/`, `tests/cpp/health/`, `tests/python/health/`, `swig/health.i` and `examples/health_demo.py`.
+
 ## 0.2.0
 
 - New `annotation` module, `vallis.bio.annotation` in Python and `vallis::bio::annotation` in C++ (umbrella header `vallis/bio/annotation.h`), with its own SWIG extension `_annotation_ext` that `%import`s vallis-chem's `annotation.i`. It requires vallis-chem 0.3.0, whose `vallis.chem.annotation` types it produces.

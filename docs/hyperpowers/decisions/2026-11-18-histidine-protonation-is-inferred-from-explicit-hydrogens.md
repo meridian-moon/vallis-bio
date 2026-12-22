@@ -14,4 +14,4 @@ states).
 
 ## What implementation changed
 
-No change. `src/geometry/targets.cpp` infers the HIS variant from HD1 and HE2 when present and otherwise picks the lowest-RMSZ variant, with ties going to HISE, then HISD, then HISH.
+No change. `src/health/geometry/targets.cpp` infers the HIS variant from HD1 and HE2 when present and otherwise picks the lowest-RMSZ variant, with ties going to HISE, then HISD, then HISH.

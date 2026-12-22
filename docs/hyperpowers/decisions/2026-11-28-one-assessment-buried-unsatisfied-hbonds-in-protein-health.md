@@ -9,7 +9,7 @@
 **One assessment, `buried_unsatisfied_hbonds`, in `protein_health`.**
 `BuriedUnsatisfiedHBondAssessment` is a separate `Assessment` subclass, as
 the existing record "One assessment per check" requires, appended to the
-children of `make_protein_health_suite()` after `cbeta_deviation`.
+children of `protein_health_suite()` after `cbeta_deviation`.
 Rejected: adding it to `protein_geometry` (that suite holds the first
 round's geometry checks, and its results would change meaning); a suite of
 its own (one check does not need a group); folding it into `clashes`

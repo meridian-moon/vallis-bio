@@ -11,7 +11,7 @@ H...A at most 2.5 Å, and D-H...A, D-A-AA and H-A-AA each at least 90°,
 where AA is each heavy atom bonded to the acceptor (McDonald & Thornton,
 1994, Figure 1 and Methods; the HBPLUS manual). Figure 1 writes the
 D...A limit as "< 3.9 Å"; here every limit is inclusive, as in the rest of
-StructureHealth, a difference that only matters at exactly 3.9 Å. Rejected: a heavy-atom rule alone, D...A at most
+vallis::bio::health, a difference that only matters at exactly 3.9 Å. Rejected: a heavy-atom rule alone, D...A at most
 3.5 Å (it ignores the hydrogen's direction where the file gives it); a
 stricter 3.2 Å and 120° rule (stricter criteria report more unsatisfied
 atoms with no published basis for the extra findings).

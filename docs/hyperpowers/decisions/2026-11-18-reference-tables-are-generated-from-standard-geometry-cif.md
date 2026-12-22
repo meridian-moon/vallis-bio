@@ -19,4 +19,4 @@ Engh & Huber; for example N–CA is 1.447 ± 0.012 Å there versus 1.459 ±
 
 ## What implementation changed
 
-The generated `src/data/engh_huber_2001.cpp` header now records a `// Source SHA-256:` line, and `scripts/generate_engh_huber.py` writes it. `tests/python/test_generate_engh_huber.py` checks that the line is present and regenerates the table byte for byte from the full CIF when it is available. The regeneration test skips when the CIF is absent or its digest differs, and fails when `VALLIS_STRUCTUREHEALTH_STANDARD_GEOMETRY_CIF` names a missing file.
+The generated `src/health/data/engh_huber_2001.cpp` header now records a `// Source SHA-256:` line, and `scripts/generate_engh_huber.py` writes it. `tests/python/health/test_generate_engh_huber.py` checks that the line is present and regenerates the table byte for byte from the full CIF when it is available. The regeneration test skips when the CIF is absent or its digest differs, and fails when `VALLIS_BIO_HEALTH_STANDARD_GEOMETRY_CIF` names a missing file.

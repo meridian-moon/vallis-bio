@@ -10,7 +10,7 @@
 `MissingAtomOptions` and `ChainBreakOptions` carry a `finding_severity`,
 WARNING by default. A caller validating a model sets it to INFO, which
 lists the findings without changing the status;
-`make_protein_health_suite(Severity completeness_severity)` passes one
+`protein_health_suite(Severity completeness_severity)` passes one
 value to both checks. Rejected: WARNING always
 (a validation user could not pass a correct but incomplete model);
 INFO always (a screening user would miss structures that need repair).
@@ -19,4 +19,4 @@ INFO always (a screening user would miss structures that need repair).
 
 From 2026-11-19-protein-health.md: No change.
 
-From 2026-11-20-atom-integrity.md: No change. `atom_integrity` does not take `completeness_severity` because it always reports ERROR. `make_protein_health_suite` still passes one value to `missing_atoms` and `chain_breaks` only.
+From 2026-11-20-atom-integrity.md: No change. `atom_integrity` does not take `completeness_severity` because it always reports ERROR. `protein_health_suite` still passes one value to `missing_atoms` and `chain_breaks` only.

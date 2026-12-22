@@ -21,7 +21,7 @@ rotates freely gets its best case, as Ser and Thr do. HBPLUS puts NH3+
 hydrogens at 1.01 Å; the 0.01 Å difference is below coordinate error.
 The molecule is never changed. Rejected: requiring explicit hydrogens (most
 PDB entries would be not applicable, and adding hydrogens is out of
-StructureHealth's scope); heavy atoms only (it throws away the hydrogen positions
+vallis::bio::health's scope); heavy atoms only (it throws away the hydrogen positions
 the user said to use when present); optimizing rotatable hydrogens and
 side-chain flips before judging, as Reduce does (it rebuilds half of Reduce
 and conflicts with the record "Clashes are assessed on the atoms as

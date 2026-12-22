@@ -4,7 +4,7 @@ if(POLICY CMP0144)
     cmake_policy(SET CMP0144 NEW)
 endif()
 
-project(vallis_bio VERSION 0.2.0 LANGUAGES CXX)
+project(vallis_bio VERSION 0.3.0 LANGUAGES CXX)
 
 # VallisChem::vallis_chem carries no language requirement, so C++17 is set
 # here rather than inherited from vallis-chem.

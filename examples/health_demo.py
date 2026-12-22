@@ -14,11 +14,12 @@ def _():
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # StructureHealth and MolHealth
+    # vallis-bio and vallis-chem health checks
 
-    vallis-bio's StructureHealth and vallis-chem's MolHealth check whether a
-    3D molecular structure is chemically and geometrically sound. Assessments run in C++ on OpenEye molecules passed
-    straight from Python, and each returns a **status**, summary **metrics**,
+    vallis-bio's `vallis.bio.health` and vallis-chem's `vallis.chem.health`
+    check whether a 3D molecular structure is chemically and geometrically
+    sound. Assessments run in C++ on OpenEye molecules passed straight from
+    Python, and each returns a **status**, summary **metrics**,
     and **findings** that name the atoms involved.
 
     | Assessment | Checks | Applies to |
@@ -40,14 +41,14 @@ def _(mo):
     | `LigandBondLengthAssessment` | Bond lengths against Allen et al. (1987) | Small molecules |
     | `LigandPlanarityAssessment` | Rings, double bonds, amide-like groups out of plane | Small molecules |
 
-    Three built-in suites group them: `make_protein_geometry_suite()` (the
-    first five), `make_protein_health_suite()` (protein geometry plus the
-    nine structure checks), and `make_ligand_geometry_suite()` (the two
+    Three built-in suites group them: `protein_geometry_suite()` (the
+    first five), `protein_health_suite()` (protein geometry plus the
+    nine structure checks), and `ligand_geometry_suite()` (the two
     ligand checks).
 
     Statuses rank `NOT_APPLICABLE < PASS < WARN < FAIL < ERROR`.
 
-    Open with `marimo edit examples/structurehealth_demo.py` in an environment
+    Open with `marimo edit examples/health_demo.py` in an environment
     that has vallis-bio, vallis-chem, OpenEye Toolkits, and marimo installed.
     """)
     return
@@ -57,24 +58,24 @@ def _(mo):
 def _(mo):
     from openeye import oechem, oeomega
 
-    from vallis.bio import StructureHealth
-    from vallis.chem import MolHealth
+    from vallis.bio import health
+    from vallis.chem import health as chem_health
 
     DATA_DIR = mo.notebook_dir().parent / "tests" / "data"
 
     STATUS = {
-        MolHealth.Status_NOT_APPLICABLE: "NOT_APPLICABLE",
-        MolHealth.Status_PASS: "PASS",
-        MolHealth.Status_WARN: "WARN",
-        MolHealth.Status_FAIL: "FAIL",
-        MolHealth.Status_ERROR: "ERROR",
+        chem_health.Status_NOT_APPLICABLE: "NOT_APPLICABLE",
+        chem_health.Status_PASS: "PASS",
+        chem_health.Status_WARN: "WARN",
+        chem_health.Status_FAIL: "FAIL",
+        chem_health.Status_ERROR: "ERROR",
     }
     SEVERITY = {
-        MolHealth.Severity_INFO: "INFO",
-        MolHealth.Severity_WARNING: "WARNING",
-        MolHealth.Severity_ERROR: "ERROR",
+        chem_health.Severity_INFO: "INFO",
+        chem_health.Severity_WARNING: "WARNING",
+        chem_health.Severity_ERROR: "ERROR",
     }
-    return DATA_DIR, MolHealth, SEVERITY, STATUS, StructureHealth, oechem, oeomega
+    return DATA_DIR, SEVERITY, STATUS, chem_health, health, oechem, oeomega
 
 
 @app.cell
@@ -196,12 +197,12 @@ def _(mo):
 
 
 @app.cell
-def _(DATA_DIR, StructureHealth, read_mol):
+def _(DATA_DIR, health, read_mol):
     crambin = read_mol(DATA_DIR / "1crn.pdb")
-    health_suite = StructureHealth.make_protein_health_suite()
-    health_result = health_suite.Run(crambin)
+    health_suite = health.protein_health_suite()
+    health_result = health_suite.run(crambin)
     # The geometry suite on its own, for the sections that vary its settings.
-    suite = StructureHealth.make_protein_geometry_suite()
+    suite = health.protein_geometry_suite()
     return crambin, health_result, health_suite, suite
 
 
@@ -271,9 +272,9 @@ def _(mo):
 def _(health_suite, mo, suite):
     mo.ui.table(
         [
-            {"suite": parent.GetName(), "name": a.GetName(), "description": a.GetDescription()}
+            {"suite": parent.get_name(), "name": a.get_name(), "description": a.get_description()}
             for parent in (health_suite, suite)
-            for a in parent.GetChildren()
+            for a in parent.get_children()
         ],
         selection=None,
     )
@@ -281,8 +282,8 @@ def _(health_suite, mo, suite):
 
 
 @app.cell
-def _(StructureHealth, crambin):
-    ramachandran = StructureHealth.RamachandranAssessment().Run(crambin)
+def _(crambin, health):
+    ramachandran = health.RamachandranAssessment().run(crambin)
     {m.name: m.value for m in ramachandran.metrics}
     return
 
@@ -307,14 +308,14 @@ def _(mo):
 
 
 @app.cell
-def _(StructureHealth, crambin, findings, mo, z_slider):
-    length_options = StructureHealth.BondLengthOptions()
+def _(crambin, findings, health, mo, z_slider):
+    length_options = health.BondLengthOptions()
     length_options.warning_z = z_slider.value
-    angle_options = StructureHealth.BondAngleOptions()
+    angle_options = health.BondAngleOptions()
     angle_options.warning_z = z_slider.value
 
-    geometry_rows = findings(StructureHealth.BondLengthAssessment(length_options).Run(crambin)) + findings(
-        StructureHealth.BondAngleAssessment(angle_options).Run(crambin)
+    geometry_rows = findings(health.BondLengthAssessment(length_options).run(crambin)) + findings(
+        health.BondAngleAssessment(angle_options).run(crambin)
     )
     mo.ui.table(
         geometry_rows,
@@ -337,16 +338,16 @@ def _(mo):
 
 
 @app.cell
-def _(MolHealth, crambin, mo, oechem):
+def _(chem_health, crambin, mo, oechem):
     crambin_h = oechem.OEGraphMol(crambin)
     oechem.OEPlaceHydrogens(crambin_h)
 
-    clash_check = MolHealth.ClashAssessment()
+    clash_check = chem_health.ClashAssessment()
     mo.ui.table(
         [
             {
                 "structure": label,
-                **{m.name: round(m.value, 3) for m in clash_check.Run(mol).metrics},
+                **{m.name: round(m.value, 3) for m in clash_check.run(mol).metrics},
             }
             for label, mol in [("as deposited", crambin), ("with hydrogens", crambin_h)]
         ],
@@ -377,7 +378,7 @@ def _(mo):
 
 @app.cell
 def _(STATUS, crambin, findings, mo, shift_atom, shift_slider, suite):
-    damaged_result = suite.Run(shift_atom(crambin, 20, "CA", shift_slider.value))
+    damaged_result = suite.run(shift_atom(crambin, 20, "CA", shift_slider.value))
     mo.vstack(
         [
             mo.md(f"Overall status: **{STATUS[damaged_result.status]}**"),
@@ -395,7 +396,7 @@ def _(mo):
     Delete the guanidinium end of ARG 10 and every atom of residue 25, and
     `missing_atoms` and `chain_breaks` report the damage. Both are warnings by
     default, for screening a structure before docking or simulation. Pass
-    `MolHealth.Severity_INFO` to `make_protein_health_suite` to list them
+    `chem_health.Severity_INFO` to `protein_health_suite` to list them
     without changing their status, for validating a model. The overall status
     stays `WARN` here either way because of crambin's geometry outliers and
     buried polar atoms (section 2.7).
@@ -418,11 +419,11 @@ def _(crambin, delete_atoms, oechem):
 
 
 @app.cell
-def _(MolHealth, mo):
+def _(chem_health, mo):
     completeness_severity = mo.ui.dropdown(
         options={
-            "WARNING (screening)": MolHealth.Severity_WARNING,
-            "INFO (validation)": MolHealth.Severity_INFO,
+            "WARNING (screening)": chem_health.Severity_WARNING,
+            "INFO (validation)": chem_health.Severity_INFO,
         },
         value="WARNING (screening)",
         label="missing atoms and chain breaks as",
@@ -434,14 +435,14 @@ def _(MolHealth, mo):
 @app.cell
 def _(
     STATUS,
-    StructureHealth,
     completeness_severity,
     damaged_crambin,
     findings,
+    health,
     mo,
     summary,
 ):
-    damaged_health = StructureHealth.make_protein_health_suite(completeness_severity.value).Run(
+    damaged_health = health.protein_health_suite(completeness_severity.value).run(
         damaged_crambin
     )
     mo.vstack(
@@ -489,8 +490,8 @@ def _(mo):
 
 
 @app.cell
-def _(SEVERITY, StructureHealth, crambin, mo):
-    buried = StructureHealth.BuriedUnsatisfiedHBondAssessment().Run(crambin)
+def _(SEVERITY, crambin, health, mo):
+    buried = health.BuriedUnsatisfiedHBondAssessment().run(crambin)
     mo.vstack(
         [
             mo.md(", ".join(f"`{m.name}` = {m.value:g}" for m in buried.metrics)),
@@ -538,7 +539,7 @@ def _(mo):
 
 
 @app.cell
-def _(DATA_DIR, STATUS, StructureHealth, delete_atoms, mo, oechem, read_mol):
+def _(DATA_DIR, STATUS, delete_atoms, health, mo, oechem, read_mol):
     myoglobin = read_mol(DATA_DIR / "1A6M.pdb")
     myoglobin_dry = delete_atoms(
         myoglobin, lambda atom: oechem.OEGetResidueIndex(atom) == oechem.OEResidueIndex_HOH
@@ -546,7 +547,7 @@ def _(DATA_DIR, STATUS, StructureHealth, delete_atoms, mo, oechem, read_mol):
     myoglobin_altloc = read_mol(DATA_DIR / "1A6M.pdb", altloc=True)
 
     def buried_counts(label, mol):
-        report = StructureHealth.BuriedUnsatisfiedHBondAssessment().Run(mol)
+        report = health.BuriedUnsatisfiedHBondAssessment().run(mol)
         return {
             "structure": label,
             "status": STATUS[report.status],
@@ -588,10 +589,10 @@ def _(mo):
 
 
 @app.cell
-def _(StructureHealth, crambin, findings, mo, sasa_slider):
-    burial_options = StructureHealth.BuriedUnsatisfiedHBondOptions()
+def _(crambin, findings, health, mo, sasa_slider):
+    burial_options = health.BuriedUnsatisfiedHBondOptions()
     burial_options.max_buried_sasa = sasa_slider.value
-    loose = StructureHealth.BuriedUnsatisfiedHBondAssessment(burial_options).Run(crambin)
+    loose = health.BuriedUnsatisfiedHBondAssessment(burial_options).run(crambin)
     mo.vstack(
         [
             mo.md(", ".join(f"`{m.name}` = {m.value:g}" for m in loose.metrics)),
@@ -618,7 +619,7 @@ def _(mo):
 @app.cell
 def _(from_smiles, mo, suite, summary):
     aspirin = from_smiles("CC(=O)Oc1ccccc1C(=O)O", "aspirin")
-    mo.ui.table(summary(suite.Run(aspirin)), selection=None)
+    mo.ui.table(summary(suite.run(aspirin)), selection=None)
     return (aspirin,)
 
 
@@ -634,7 +635,7 @@ def _(mo):
 
 
 @app.cell
-def _(MolHealth, STATUS, aspirin, findings, mo, oechem):
+def _(STATUS, aspirin, chem_health, findings, mo, oechem):
     bad_charge = oechem.OEGraphMol(aspirin)
     bad_charge.SetTitle("aspirin (bad charge)")
     carbonyl_oxygen = next(
@@ -644,7 +645,7 @@ def _(MolHealth, STATUS, aspirin, findings, mo, oechem):
     )
     carbonyl_oxygen.SetFormalCharge(1)
 
-    valence_result = MolHealth.ValenceAssessment().Run(bad_charge)
+    valence_result = chem_health.ValenceAssessment().run(bad_charge)
     mo.vstack(
         [
             mo.md(f"Status: **{STATUS[valence_result.status]}**"),
@@ -678,8 +679,8 @@ def _(mo):
 
 
 @app.cell
-def _(MolHealth, SEVERITY, aspirin, crambin_h, mo, offset_slider, place_ligand):
-    pose = MolHealth.ClashAssessment().Run(place_ligand(crambin_h, aspirin, offset_slider.value))
+def _(SEVERITY, aspirin, chem_health, crambin_h, mo, offset_slider, place_ligand):
+    pose = chem_health.ClashAssessment().run(place_ligand(crambin_h, aspirin, offset_slider.value))
     ligand_clashes = [
         f for f in pose.findings if any(a.atom_idx >= crambin_h.NumAtoms() for a in f.atoms)
     ]
@@ -717,17 +718,17 @@ def _(mo):
 
 
 @app.cell
-def _(MolHealth, oechem):
+def _(chem_health, oechem):
     ethanol_2d = oechem.OEGraphMol()
     oechem.OESmilesToMol(ethanol_2d, "CCO")
 
     def run_or_explain(assessment, mol):
         try:
-            return assessment.Run(mol)
+            return assessment.run(mol)
         except ValueError as exc:
             return f"ValueError: {exc}"
 
-    run_or_explain(MolHealth.ValenceAssessment(), ethanol_2d)
+    run_or_explain(chem_health.ValenceAssessment(), ethanol_2d)
     return
 
 
@@ -736,7 +737,7 @@ def _(mo):
     mo.md(r"""
     ### 3.5 Ligand geometry
 
-    `make_ligand_geometry_suite()` checks every small molecule in a
+    `ligand_geometry_suite()` checks every small molecule in a
     structure: ligands, cofactors, glycans, and buffer molecules in a
     complex, or a molecule read from SDF.
 
@@ -798,8 +799,8 @@ def _(mo):
 
 @app.cell
 def _(
-    MolHealth,
     STATUS,
+    chem_health,
     distort_ring_atom,
     findings,
     imatinib,
@@ -808,8 +809,8 @@ def _(
     outward_slider,
     summary,
 ):
-    ligand_geometry = MolHealth.make_ligand_geometry_suite()
-    distorted = ligand_geometry.Run(
+    ligand_geometry = chem_health.ligand_geometry_suite()
+    distorted = ligand_geometry.run(
         distort_ring_atom(imatinib, outward_slider.value, normal_slider.value)
     )
     mo.vstack(
@@ -836,7 +837,7 @@ def _(mo):
 
 @app.cell
 def _(DATA_DIR, ligand_geometry, mo, read_mol, summary):
-    mo.ui.table(summary(ligand_geometry.Run(read_mol(DATA_DIR / "1IEP.pdb"))), selection=None)
+    mo.ui.table(summary(ligand_geometry.run(read_mol(DATA_DIR / "1IEP.pdb"))), selection=None)
     return
 
 
@@ -847,7 +848,7 @@ def _(mo):
 
     ### 4.1 Custom suites
 
-    An `AssessmentSuite` is itself an assessment: it runs its children in
+    A `Suite` is itself an assessment: it runs its children in
     order and takes the worst status. Suites nest, and a child that raises is
     recorded as `ERROR` while the rest still run.
     """)
@@ -855,14 +856,14 @@ def _(mo):
 
 
 @app.cell
-def _(MolHealth):
-    strict_clashes = MolHealth.ClashOptions()
+def _(chem_health):
+    strict_clashes = chem_health.ClashOptions()
     strict_clashes.warning_overlap = 0.3
 
-    ligand_suite = MolHealth.AssessmentSuite(
+    ligand_suite = chem_health.Suite(
         "ligand_checks",
         "Clash and valence checks for ligands",
-        [MolHealth.ClashAssessment(strict_clashes), MolHealth.ValenceAssessment()],
+        [chem_health.ClashAssessment(strict_clashes), chem_health.ValenceAssessment()],
     )
     return (ligand_suite,)
 
@@ -889,7 +890,7 @@ def _(STATUS, aspirin, bad_charge, from_smiles, ligand_suite, mo):
     ]
 
     def screen(mol):
-        report = ligand_suite.Run(mol)
+        report = ligand_suite.run(mol)
         metrics = {m.name: m.value for child in report.children for m in child.metrics}
         return {
             "molecule": mol.GetTitle(),
@@ -907,7 +908,7 @@ def _(mo):
     mo.md(r"""
     ### 4.3 JSON
 
-    `result.to_dict()` and `MolHealth.to_json(result)` serialize the whole
+    `result.to_dict()` and `chem_health.to_json(result)` serialize the whole
     result tree, with the schema and library versions at the root. Pass
     `indent=-1` to `to_json` for compact output.
     """)
@@ -916,7 +917,7 @@ def _(mo):
 
 @app.cell
 def _(bad_charge, ligand_suite, mo):
-    mo.json(ligand_suite.Run(bad_charge).to_dict())
+    mo.json(ligand_suite.run(bad_charge).to_dict())
     return
 
 
@@ -929,7 +930,7 @@ def _(mo):
     angle, torsion, contact, link, group or residue) and why each atom is
     listed (`atom.role`: `SUBJECT` atoms are at fault, `CONTEXT` atoms locate
     the problem, a `PARTNER` is the other end of a missing interaction).
-    `MolHealth.view` draws them with cnotebook; install it with
+    `vallis.chem.health.view` draws them with cnotebook; install it with
     `pip install "vallis-chem[view]"`.
     """)
     return
@@ -937,7 +938,7 @@ def _(mo):
 
 @app.cell
 def _(crambin, health_result):
-    from vallis.chem.MolHealth import view
+    from vallis.chem.health import view
 
     crambin_view = view.show_3d(crambin, health_result, name="crambin")
     crambin_view
@@ -945,25 +946,25 @@ def _(crambin, health_result):
 
 
 @app.cell
-def _(DATA_DIR, StructureHealth, delete_atoms, oechem, read_mol, view):
+def _(DATA_DIR, delete_atoms, health, oechem, read_mol, view):
     # Section 2.7's cell does not export its structures, so build the dry copy here.
     dry_myoglobin = delete_atoms(
         read_mol(DATA_DIR / "1A6M.pdb"),
         lambda atom: oechem.OEGetResidueIndex(atom) == oechem.OEResidueIndex_HOH,
     )
     myoglobin_view = view.show_3d(
-        dry_myoglobin, StructureHealth.make_protein_health_suite().Run(dry_myoglobin), name="myoglobin"
+        dry_myoglobin, health.protein_health_suite().run(dry_myoglobin), name="myoglobin"
     )
     myoglobin_view
     return
 
 
 @app.cell
-def _(DATA_DIR, StructureHealth, read_mol, view):
+def _(DATA_DIR, health, read_mol, view):
     altloc_myoglobin = read_mol(DATA_DIR / "1A6M.pdb", altloc=True)
     altloc_view = view.show_3d(
         altloc_myoglobin,
-        StructureHealth.make_protein_health_suite().Run(altloc_myoglobin),
+        health.protein_health_suite().run(altloc_myoglobin),
         name="myoglobin_altloc",
     )
     altloc_view
@@ -972,7 +973,7 @@ def _(DATA_DIR, StructureHealth, read_mol, view):
 
 @app.cell
 def _(
-    MolHealth,
+    chem_health,
     distort_ring_atom,
     imatinib,
     normal_slider,
@@ -980,19 +981,19 @@ def _(
     view,
 ):
     distorted_imatinib = distort_ring_atom(imatinib, outward_slider.value, normal_slider.value)
-    view.depict_2d(distorted_imatinib, MolHealth.make_ligand_geometry_suite().Run(distorted_imatinib))
+    view.depict_2d(distorted_imatinib, chem_health.ligand_geometry_suite().run(distorted_imatinib))
     return
 
 
 @app.cell
-def _(MolHealth, SEVERITY, health_result, mo):
+def _(SEVERITY, chem_health, health_result, mo):
     mo.ui.table(
         [
             {
                 "residue": f"{r.chain_id} {r.residue_name} {r.residue_number}{r.insert_code}",
                 "worst severity": SEVERITY[r.severity],
             }
-            for r in MolHealth.FindingIndex(health_result).ResidueSeverities()
+            for r in chem_health.FindingIndex(health_result).residue_severities()
         ],
         selection=None,
         label="Worst severity per residue",
@@ -1001,14 +1002,14 @@ def _(MolHealth, SEVERITY, health_result, mo):
 
 
 @app.cell
-def _(MolHealth, crambin, health_result, mo, oechem):
+def _(chem_health, crambin, health_result, mo, oechem):
     import tempfile
     from pathlib import Path
 
     annotated = oechem.OEGraphMol(crambin)
-    options = MolHealth.AnnotationOptions()
+    options = chem_health.AnnotationOptions()
     options.by_residue = True
-    MolHealth.annotate_molecule(annotated, health_result, options)
+    chem_health.annotate_molecule(annotated, health_result, options)
     annotated_path = Path(tempfile.mkdtemp()) / "crambin_health.pdb"
     oechem.OEWriteMolecule(oechem.oemolostream(str(annotated_path)), annotated)
     mo.md(
@@ -1024,20 +1025,20 @@ def _(mo):
     ## Cheat sheet
 
     ```python
-    result = StructureHealth.make_protein_health_suite().Run(mol)    # mol: any 3D OEMolBase
-    StructureHealth.make_protein_health_suite(MolHealth.Severity_INFO)  # completeness as information
-    StructureHealth.make_protein_geometry_suite()                    # geometry checks only
-    MolHealth.make_ligand_geometry_suite()                     # small molecules in mol
+    result = health.protein_health_suite().run(mol)         # mol: any 3D OEMolBase
+    health.protein_health_suite(chem_health.Severity_INFO)  # completeness as information
+    health.protein_geometry_suite()                         # geometry checks only
+    chem_health.ligand_geometry_suite()                     # small molecules in mol
     result.status, result.metrics, result.findings, result.children
     finding.code, finding.severity, finding.message, finding.atoms, finding.details
-    MolHealth.ClashAssessment(options).Run(mol)                # one assessment, custom thresholds
-    StructureHealth.BuriedUnsatisfiedHBondAssessment(options)        # options validated, ValueError
-    MolHealth.AssessmentSuite(name, description, [a, b, ...])  # your own suite
-    result.to_dict(); MolHealth.to_json(result)                # serialize
-    MolHealth.FindingIndex(result)                             # findings by atom, residue, severity
-    MolHealth.annotate_molecule(copy, result, options)         # severity and codes as atom tags
-    view.show_3d(mol, result)                                 # MolHealth.view, cnotebook 3D viewer
-    view.depict_2d(mol, result, residue=None)                 # MolHealth.view, OEDepict highlighting
+    chem_health.ClashAssessment(options).run(mol)           # one assessment, custom thresholds
+    health.BuriedUnsatisfiedHBondAssessment(options)        # options validated, ValueError
+    chem_health.Suite(name, description, [a, b, ...])       # your own suite
+    result.to_dict(); chem_health.to_json(result)           # serialize
+    chem_health.FindingIndex(result)                        # findings by atom, residue, severity
+    chem_health.annotate_molecule(copy, result, options)    # severity and codes as atom tags
+    view.show_3d(mol, result)                               # chem_health.view, cnotebook 3D viewer
+    view.depict_2d(mol, result, residue=None)               # chem_health.view, OEDepict highlighting
     ```
 
     Read a PDB file with every alternate location:
