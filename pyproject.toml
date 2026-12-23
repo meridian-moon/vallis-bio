@@ -5,7 +5,7 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "vallis-bio"
 version = "0.4.0"
-description = "Protein structure health checks on the OpenEye Toolkits"
+description = "Protein structure health checks, annotation and density-map validation on the OpenEye Toolkits"
 readme = "README.md"
 license = "MIT AND MPL-2.0 AND BSD-3-Clause AND BSD-2-Clause"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt", "LICENSES/MPL-2.0.txt", "LICENSES/pocketfft-BSD-3-Clause.txt", "LICENSES/nanoflann-BSD-2-Clause.txt"]
