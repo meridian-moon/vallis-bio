@@ -41,6 +41,8 @@ namespace vallis::bio::density {
  * @param mask Optional atom predicate.
  * @param calc_grid Optional pre-computed calculated density.
  * @return DensityScoreResult with RSCC values.
+ * @throws vallis::chem::grid::GridError If calc_grid is null, or its geometry differs
+ *         from that of grid.
  */
 DensityScoreResult rscc(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid, double resolution,
                         const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
@@ -59,6 +61,8 @@ DensityScoreResult rscc(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid
  * @param mask Optional atom predicate.
  * @param calc_grid Optional pre-computed calculated density.
  * @return DensityScoreResult with RSR values.
+ * @throws vallis::chem::grid::GridError If calc_grid is null, or its geometry differs
+ *         from that of grid.
  */
 DensityScoreResult rsr(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid, double resolution,
                        const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,

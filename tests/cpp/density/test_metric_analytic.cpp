@@ -60,11 +60,41 @@ TEST(MetricAnalyticTest, RsccIsInvariantUnderPositiveAffineRescaling) {
     EXPECT_NEAR(rescaled_score, baseline, 1e-8);
 }
 
+TEST(MetricAnalyticTest, RsccRejectsSmallerCalcGrid) {
+    OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
+    OESystem::OESkewGrid grid = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
+    OESystem::OESkewGrid smaller = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH - 1.0, SPACING);
+    EXPECT_THROW(rscc(mol, grid, RESOLUTION, nullptr, &smaller), vallis::chem::grid::GridError);
+}
+
+TEST(MetricAnalyticTest, RsccRejectsShiftedCalcGrid) {
+    OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
+    OESystem::OESkewGrid grid = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
+    OESystem::OESkewGrid shifted = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
+    ASSERT_TRUE(shifted.SetMid(0.5f, 0.0f, 0.0f));
+    EXPECT_THROW(rscc(mol, grid, RESOLUTION, nullptr, &shifted), vallis::chem::grid::GridError);
+}
+
 TEST(MetricAnalyticTest, RsrOfIdenticalMapsIsZero) {
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
     OESystem::OESkewGrid grid = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
     DensityScoreResult result = rsr(mol, grid, RESOLUTION, nullptr, &grid);
     EXPECT_NEAR(result.overall, 0.0, 1e-9);
+}
+
+TEST(MetricAnalyticTest, RsrRejectsSmallerCalcGrid) {
+    OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
+    OESystem::OESkewGrid grid = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
+    OESystem::OESkewGrid smaller = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH - 1.0, SPACING);
+    EXPECT_THROW(rsr(mol, grid, RESOLUTION, nullptr, &smaller), vallis::chem::grid::GridError);
+}
+
+TEST(MetricAnalyticTest, RsrRejectsShiftedCalcGrid) {
+    OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
+    OESystem::OESkewGrid grid = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
+    OESystem::OESkewGrid shifted = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
+    ASSERT_TRUE(shifted.SetMid(0.5f, 0.0f, 0.0f));
+    EXPECT_THROW(rsr(mol, grid, RESOLUTION, nullptr, &shifted), vallis::chem::grid::GridError);
 }
 
 TEST(MetricAnalyticTest, RsrIsSymmetricInItsTwoMaps) {

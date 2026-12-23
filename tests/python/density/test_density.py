@@ -217,3 +217,29 @@ def test_density_scorer_rscc():
 
     result = rscc(mol, obs_grid, 2.0, calc_grid=calc_grid)
     assert hasattr(result, "overall")
+
+
+@pytest.mark.skipif(
+    not _has_openeye(),
+    reason="OpenEye toolkits not available"
+)
+def test_rscc_rejects_mismatched_calc_grid():
+    """A calc grid whose geometry differs from the observed grid is an error."""
+    from openeye import oechem, oegrid
+
+    from vallis.bio.density import rscc
+    from vallis.chem.grid import GridError
+
+    mol = oechem.OEGraphMol()
+    atom = mol.NewAtom(6)
+    mol.SetCoords(atom, oechem.OEFloatArray([0.0, 0.0, 0.0]))
+
+    def make_grid(dim):
+        grid = oegrid.OESkewGrid()
+        assert grid.SetDim(dim, dim, dim)
+        assert grid.SetUnitCell(float(dim), float(dim), float(dim), 90.0, 90.0, 90.0, dim, dim, dim)
+        assert grid.SetMid(-5.0, -5.0, -5.0)
+        return grid
+
+    with pytest.raises(GridError):
+        rscc(mol, make_grid(10), 2.0, calc_grid=make_grid(8))

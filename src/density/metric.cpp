@@ -299,6 +299,18 @@ static double rsr_atom_radius(const RsrOptions& options, const OEChem::OEAtomBas
 
 // ==== Density scoring functions ====
 
+/// Voxel indices are derived from the observed grid and applied to the
+/// calculated one, so any geometry difference reads out of bounds or compares
+/// unrelated voxels.
+static void RequireMatchingCalcGeometry(const OESystem::OESkewGrid& observed,
+                                        const OESystem::OESkewGrid& calculated) {
+    if (!grid::same_grid_geometry(observed, calculated)) {
+        throw grid::GridError(
+            "Observed and calculated grids must have identical geometry (dimensions, "
+            "centre, and spacing)");
+    }
+}
+
 DensityScoreResult rscc(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid,
                         const double resolution,
                         const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
@@ -319,6 +331,7 @@ DensityScoreResult rscc(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid
     if (calc_grid == nullptr) {
         throw grid::GridError("calc_grid is required (auto-generation not yet supported)");
     }
+    RequireMatchingCalcGeometry(grid, *calc_grid);
 
     const grid::GridParams gp = grid::get_grid_params(grid);
     const float* obs_values = grid.GetValues();
@@ -397,6 +410,7 @@ DensityScoreResult rsr(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid,
     if (calc_grid == nullptr) {
         throw grid::GridError("calc_grid is required (auto-generation not yet supported)");
     }
+    RequireMatchingCalcGeometry(grid, *calc_grid);
 
     const grid::GridParams gp = grid::get_grid_params(grid);
     const float* obs_values = grid.GetValues();
