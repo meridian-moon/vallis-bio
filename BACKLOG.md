@@ -155,3 +155,9 @@ Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-des
 A one-residue feature (active or binding site) carried through a mismatched alignment column lands on a different amino acid in the isoform without any flag; consider a `residue_differs` property. Reactive-atom inference already re-reads the isoform residue.
 
 Source: vallis-chem `docs/hyperpowers/specs/2026-12-17-structure-annotations-design.md`, plan `docs/hyperpowers/plans/2026-12-17-structure-annotations.md`, final review
+
+# 2026-12-22: Density radii assignment skips atoms when some radii are set
+
+`detail::assign_missing_radii` (`src/density/metric.cpp`) returns as soon as any heavy atom has a positive radius, so in a molecule where only some atoms carry radii the rest keep radius 0 and fall back to generic radii in scaled RSCC/RSR and bulk-solvent density, although the doc comment promises to assign atoms without radii. Behavior is unchanged from maptitude 0.6.5; fixing it (assign Bondi radii only to atoms lacking one, keep supplied radii) changes scores for such molecules and needs new pinned values and mixed-radius tests.
+
+Source: [docs/hyperpowers/specs/2026-12-18-maptitude-integration-design.md](docs/hyperpowers/specs/2026-12-18-maptitude-integration-design.md), final Codex gate of `docs/hyperpowers/plans/2026-12-18-maptitude-integration.md`
