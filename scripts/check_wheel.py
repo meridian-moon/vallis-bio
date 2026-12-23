@@ -40,6 +40,9 @@ _NON_BINARY = [
     "_health.py", "_annotation.py", "_density.py", "_build_info.py",
 ]  # fmt: skip
 _OPENEYE_NAME = re.compile(r"^(lib)?oe[a-z0-9]*([-.][0-9][0-9.]*)?\.(so|dylib|dll)(\.[0-9.]+)?$")
+# auditwheel grafts libgomp into the top-level vallis_bio.libs/ because it is not
+# on the manylinux whitelist; it is the one vendored library the wheel may carry.
+_GRAFTED_LIBGOMP = re.compile(r"^vallis_bio\.libs/libgomp-[A-Za-z0-9]+\.so(\.[0-9]+)*$")
 _EXTENSION_NAME = re.compile(r"^_(\w+)_ext\.")
 
 
@@ -87,7 +90,10 @@ def forbidden_paths(names: list[str]) -> list[str]:
             or "openeye" in lowered
             or name.startswith("vallis/chem/")
             or "vallis_chem" in parts[-1]
-            or any(d.endswith(".libs") or d == ".dylibs" for d in directories)
+            or (
+                any(d.endswith(".libs") or d == ".dylibs" for d in directories)
+                and _GRAFTED_LIBGOMP.match(name) is None
+            )
             or _OPENEYE_NAME.match(parts[-1]) is not None
         )
         if forbidden:

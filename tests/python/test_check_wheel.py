@@ -102,6 +102,23 @@ def test_forbidden_files_are_reported(tmp_path, extra):
     assert check.check_manifest(make(tmp_path, MAC, [*COMPLETE, extra])) == [f"forbidden: {extra}"]
 
 
+def test_forbidden_paths_allows_grafted_libgomp():
+    assert check.forbidden_paths(["vallis_bio.libs/libgomp-a34b3233.so.1.0.0"]) == []
+    assert check.forbidden_paths(["vallis_bio.libs/libgomp-a34b3233.so.1"]) == []
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "vallis_bio.libs/libz-123.so.1",
+        "vallis/bio/vallis_bio.libs/libgomp-a34b3233.so.1",
+        "vallis_bio.libs/libgompx-a34b3233.so.1",
+    ],
+)
+def test_forbidden_paths_rejects_other_vendored_libs(name):
+    assert check.forbidden_paths([name]) == [f"forbidden: {name}"]
+
+
 def test_openeye_rule_matches_whole_directory_components_only(tmp_path):
     extra = "vallis/bio/openeye_notes.py"
     assert check.check_manifest(make(tmp_path, MAC, [*COMPLETE, extra])) == []
