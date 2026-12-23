@@ -488,7 +488,8 @@ oechem.OEReadMolecule(oechem.oemolistream("tests/data/density/340d.cif"), mol)
 # ignores that record.
 obs_grid, symops = grid.read_map("tests/data/density/340d_2fofc.ccp4")
 
-# get_unit_cell reports the grid's edges; the angles are yours to supply.
+# get_unit_cell reports the grid's edges and angles. The cell here is built with
+# 90 degree angles because only orthorhombic cells are supported.
 edges = grid.get_unit_cell(obs_grid)
 cell = grid.UnitCell(edges.a, edges.b, edges.c, 90.0, 90.0, 90.0)
 
@@ -503,6 +504,12 @@ print(f"Overall RSCC: {result.overall:.3f}")  # 0.969
 The same in C++:
 
 ```cpp
+#include <iostream>
+#include <memory>
+
+#include <oechem.h>
+#include <oegrid.h>
+
 #include "vallis/bio/density.h"
 #include "vallis/chem/grid.h"
 
@@ -518,11 +525,13 @@ const grid::UnitCell cell(edges.a, edges.b, edges.c, 90.0, 90.0, 90.0);
 
 std::unique_ptr<OESystem::OESkewGrid> padded(
     density::wrap_and_pad_grid(*map.grid, mol, edges.a, edges.b, edges.c));
+// wrap_and_pad_grid returns nullptr when the map already covers the model.
+const OESystem::OESkewGrid& obs = padded ? *padded : *map.grid;
 density::DensityCalculator calc(cell, grid::SymOp::ParseAll(map.symops));
-std::unique_ptr<OESystem::OESkewGrid> calc_grid(calc.Calculate(mol, *padded, 1.60));
+std::unique_ptr<OESystem::OESkewGrid> calc_grid(calc.Calculate(mol, obs, 1.60));
 
 const density::DensityScoreResult result =
-    density::rscc(mol, *padded, 1.60, nullptr, calc_grid.get());
+    density::rscc(mol, obs, 1.60, nullptr, calc_grid.get());
 std::cout << "Overall RSCC: " << result.overall << std::endl;
 ```
 
@@ -547,21 +556,32 @@ handle every typed failure.
 ### From maptitude
 
 `vallis.bio.density` and `vallis.chem.grid` replace the `maptitude` package.
-Names keep maptitude's spelling, and its modules move as follows.
+Classes, free functions and constants keep maptitude's names. Python methods
+become snake_case, so `UnitCell.Volume()` is `UnitCell.volume()`,
+`SymOp.ParseAll` is `SymOp.parse_all` and `DensityCalculator.Calculate` is
+`DensityCalculator.calculate`. In C++ the methods keep their PascalCase names.
+Modules move as follows.
 
 | maptitude | vallis |
 |---|---|
-| `Grid`, `GridOps`, `MapIO` (`read_map`, `write_map`) | `vallis.chem.grid` (`vallis::chem::grid`) |
-| `UnitCell`, `SymOp` | `vallis.chem.grid` |
-| `GridError`, `CellError`, `SymOpError` | `vallis.chem.grid` |
-| `ScatteringFactors` | `vallis.bio.density` (`scattering_factors.h`) |
-| `DensityCalculator`, `fc_density` | `vallis.bio.density` (`density_calculator.h`) |
-| `diff_to_calc`, `wrap_and_pad_grid`, `PAD_INTERVAL_COUNT_TOL` | `vallis.bio.density` (`map_ops.h`) |
-| `rscc`, `rsr`, `qscore`, `ediam`, `coverage` | `vallis.bio.density` (`metric.h`) |
-| `RsccOptions`, `RsrOptions`, `QScoreOptions`, `CoverageOptions` | `vallis.bio.density` (`options.h`) |
-| `DensityScoreResult`, `Residue` | `vallis.bio.density` (`result.h`, `residue.h`) |
-| `StructureError`, `require_usable_resolution` | `vallis.bio.density` (`error.h`) |
-| `SpatialIndex`, `ScoringHelpers` | internal (`src/density/detail/`) |
+| `Grid.h` | `vallis/chem/grid/grid.h` (`vallis::chem::grid`, `vallis.chem.grid`) |
+| `GridOps.h`, except `diff_to_calc`, `wrap_and_pad_grid` and `PAD_INTERVAL_COUNT_TOL` | `vallis/chem/grid/grid_ops.h` |
+| `MapIO.h` (`read_map`, `write_map`) | `vallis/chem/grid/map_io.h` |
+| `detail/MapIOHelpers.h` | `vallis/chem/grid/detail/map_io_helpers.h` (internal) |
+| `UnitCell.h` | `vallis/chem/grid/unit_cell.h` |
+| `SymOp.h` | `vallis/chem/grid/symop.h` |
+| `Error.h`: `GridError`, `CellError`, `SymOpError` | `vallis/chem/grid/error.h` |
+| `ScatteringFactors.h` | `vallis/bio/density/scattering_factors.h` (`vallis::bio::density`, `vallis.bio.density`) |
+| `DensityCalculator.h`: `DensityCalculator`, `fc_density` | `vallis/bio/density/density_calculator.h` |
+| `DensityCalculator.h`: `detail::MillerIndex`, `detail::GenerateMillerIndices` | `src/density/detail/miller.h` (internal; the function becomes `detail::generate_miller_indices`) |
+| `diff_to_calc`, `wrap_and_pad_grid`, `PAD_INTERVAL_COUNT_TOL` (C++ only) | `vallis/bio/density/map_ops.h` |
+| `Metric.h`: `rscc`, `rsr`, `qscore`, `ediam`, `coverage` | `vallis/bio/density/metric.h` |
+| `RsccOptions.h`, `RsrOptions.h`, `QScoreOptions.h`, `CoverageOptions.h` | `vallis/bio/density/options.h` |
+| `DensityScoreResult.h` | `vallis/bio/density/result.h` |
+| `Residue.h` | `vallis/bio/density/residue.h` |
+| `Error.h`: `StructureError`, `require_usable_resolution` (C++ only) | `vallis/bio/density/error.h` |
+| `SpatialIndex.h` | `src/density/detail/spatial_index.h` (internal) |
+| `detail/ScoringHelpers.h` | `src/density/detail/scoring_helpers.h` (internal) |
 | `maptitude.h` umbrella and version macros | dropped; `vallis/chem/grid.h` and `vallis/bio/density.h` are the umbrellas |
 
 The maptitude base exception `MaptitudeError` becomes `vallis.bio.density.Error`
@@ -718,7 +738,7 @@ MIT, except for three pieces of third-party code:
 - `src/health/data/metalcoord_reference.cpp` is generated from MetalCoord's data
   and gemmi's covalent radii and is licensed under MPL-2.0, as they are.
 - `third_party/pocketfft` is PocketFFT, licensed under BSD-3-Clause.
-- nanoflann v1.5.5, fetched at build time and compiled into the density module,
+- nanoflann v1.5.5, fetched at configure time and compiled into the density module,
   is licensed under BSD-2-Clause.
 
 Everything else in vallis-bio, including the code ported from maptitude 0.6.5

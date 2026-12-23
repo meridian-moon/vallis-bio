@@ -20,7 +20,7 @@ Source: maptitude integration Task 8 review
 
 # 2026-12-22: Qualify vallis::chem::grid names in density doc comments
 
-The `@throws GridError` and `@throws CellError` lines in the doc comments of `include/vallis/bio/density/map_ops.h` (around lines 43-44, 106 and 112), `density_calculator.h` and `metric.h` name `vallis::chem::grid` types unqualified. `error.h` and `src/density/detail/miller.h` qualify them. Qualify them everywhere so Doxygen links resolve.
+The `@throws GridError` and `@throws CellError` lines in the doc comments of `include/vallis/bio/density/map_ops.h` (around lines 43-44, 106 and 112) name `vallis::chem::grid` types unqualified. `error.h` and `src/density/detail/miller.h` qualify them. Qualify them so Doxygen links resolve.
 
 Source: maptitude integration Task 8 review
 
