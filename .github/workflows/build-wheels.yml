@@ -518,7 +518,7 @@ jobs:
             --no-cache-dir
           pip install "vallis-chem==$VALLIS_CHEM_VERSION"
           pip install dist/vallis_bio-*.whl
-          python -c "import sys, vallis.bio, vallis.bio.health, vallis.bio.annotation; print('vallis.bio', vallis.bio.__version__, 'loaded under Python', sys.version)"
+          python -c "import sys, vallis.bio, vallis.bio.health, vallis.bio.annotation, vallis.bio.density; print('vallis.bio', vallis.bio.__version__, 'loaded under Python', sys.version)"
 
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v7
@@ -624,6 +624,15 @@ jobs:
           cmake --build build/cpp
           grep -c -- --no-as-needed build/cpp/build.ninja
           readelf -d build/cpp/tests/cpp/health/vallis_bio_tests | grep -E "NEEDED|RUNPATH"
+
+      - name: Assert OpenMP configuration
+        run: |
+          set -euo pipefail
+          FLAGS="$(grep '^OpenMP_CXX_FLAGS:' build/cpp/CMakeCache.txt | cut -d= -f2- || true)"
+          case "${FLAGS}" in
+            *fopenmp*) echo "OpenMP enabled: ${FLAGS}" ;;
+            *) echo "FAIL: expected OpenMP in the vallis-bio density build, got '${FLAGS}'"; exit 1 ;;
+          esac
 
       - name: Run the C++ tests
         run: |
