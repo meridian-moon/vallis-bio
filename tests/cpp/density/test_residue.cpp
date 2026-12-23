@@ -24,7 +24,7 @@ TEST(ResidueTest, ToString) {
     std::string s = r.ToString();
     EXPECT_NE(s.find("ALA"), std::string::npos);
     EXPECT_NE(s.find("123"), std::string::npos);
-    EXPECT_NE(s.find("A"), std::string::npos);
+    EXPECT_NE(s.find('A'), std::string::npos);
 }
 
 TEST(ResidueTest, Equality) {
@@ -59,7 +59,7 @@ TEST(ResidueTest, Hash) {
     std::unordered_set<Residue> residues;
     residues.insert(Residue("ALA", 1, "A"));
     residues.insert(Residue("GLY", 2, "A"));
-    residues.insert(Residue("ALA", 1, "A"));  // Duplicate
+    residues.insert(Residue("ALA", 1, "A")); // Duplicate
 
     EXPECT_EQ(residues.size(), 2u);
 }

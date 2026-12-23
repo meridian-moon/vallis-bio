@@ -17,6 +17,6 @@ Checks: >
   -bugprone-easily-swappable-parameters,
   -performance-enum-size
 WarningsAsErrors: ''
-HeaderFilterRegex: '.*/(include/vallis/bio|src/health|src/annotation|tests/cpp/health|tests/cpp/annotation)/.*'
+HeaderFilterRegex: '.*/(include/vallis/bio|src/health|src/annotation|src/density|tests/cpp/health|tests/cpp/annotation|tests/cpp/density)/.*'
 FormatStyle: file
 ...

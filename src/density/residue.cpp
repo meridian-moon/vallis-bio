@@ -4,20 +4,16 @@
 
 namespace vallis::bio::density {
 
-Residue::Residue(std::string name, int number, std::string chain,
-                 std::string insert_code)
-    : name(std::move(name))
-    , number(number)
-    , chain(std::move(chain))
-    , insert_code(std::move(insert_code)) {}
+Residue::Residue(std::string name, int number, std::string chain, std::string insert_code)
+    : name(std::move(name)),
+      number(number),
+      chain(std::move(chain)),
+      insert_code(std::move(insert_code)) {}
 
 Residue Residue::FromAtom(const OEChem::OEAtomBase& atom) {
     const OEChem::OEResidue res = OEChem::OEAtomGetResidue(&atom);
-    return Residue(
-        res.GetName(),
-        res.GetResidueNumber(),
-        std::string(1, res.GetChainID()),
-        std::string(1, res.GetInsertCode()));
+    return {res.GetName(), res.GetResidueNumber(), std::string(1, res.GetChainID()),
+            std::string(1, res.GetInsertCode())};
 }
 
 std::string Residue::ToString() const {
@@ -25,13 +21,11 @@ std::string Residue::ToString() const {
 }
 
 bool Residue::operator==(const Residue& other) const {
-    return name == other.name && number == other.number &&
-           chain == other.chain && insert_code == other.insert_code;
+    return name == other.name && number == other.number && chain == other.chain &&
+           insert_code == other.insert_code;
 }
 
-bool Residue::operator!=(const Residue& other) const {
-    return !(*this == other);
-}
+bool Residue::operator!=(const Residue& other) const { return !(*this == other); }
 
 bool Residue::operator<(const Residue& other) const {
     if (chain != other.chain) return chain < other.chain;
@@ -40,15 +34,16 @@ bool Residue::operator<(const Residue& other) const {
     return name < other.name;
 }
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density
 
 namespace std {
-size_t hash<vallis::bio::density::Residue>::operator()(const vallis::bio::density::Residue& r) const {
+size_t hash<vallis::bio::density::Residue>::operator()(
+    const vallis::bio::density::Residue& r) const {
     size_t h = 0;
-    h ^= hash<string>()(r.name) + 0x9e3779b9 + (h << 6) + (h >> 2);
-    h ^= hash<int>()(r.number) + 0x9e3779b9 + (h << 6) + (h >> 2);
-    h ^= hash<string>()(r.chain) + 0x9e3779b9 + (h << 6) + (h >> 2);
-    h ^= hash<string>()(r.insert_code) + 0x9e3779b9 + (h << 6) + (h >> 2);
+    h ^= hash<string>()(r.name) + 0x9e3779b9 + (h << 6U) + (h >> 2U);
+    h ^= hash<int>()(r.number) + 0x9e3779b9 + (h << 6U) + (h >> 2U);
+    h ^= hash<string>()(r.chain) + 0x9e3779b9 + (h << 6U) + (h >> 2U);
+    h ^= hash<string>()(r.insert_code) + 0x9e3779b9 + (h << 6U) + (h >> 2U);
     return h;
 }
-}  // namespace std
+} // namespace std

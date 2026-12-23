@@ -16,14 +16,15 @@
 namespace OEChem {
 class OEMolBase;
 class OEAtomBase;
-}
+} // namespace OEChem
 
 namespace OESystem {
 class OESkewGrid;
 }
 
 namespace OESystem {
-template <class T> class OEUnaryPredicate;
+template <class T>
+class OEUnaryPredicate;
 }
 
 namespace vallis::bio::density {
@@ -41,13 +42,10 @@ namespace vallis::bio::density {
  * @param calc_grid Optional pre-computed calculated density.
  * @return DensityScoreResult with RSCC values.
  */
-DensityScoreResult rscc(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& grid,
-    double resolution,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
-    const OESystem::OESkewGrid* calc_grid = nullptr,
-    const RsccOptions& options = RsccOptions());
+DensityScoreResult rscc(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid, double resolution,
+                        const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
+                        const OESystem::OESkewGrid* calc_grid = nullptr,
+                        const RsccOptions& options = RsccOptions());
 
 /**
  * @brief Real-Space R-Factor.
@@ -62,13 +60,10 @@ DensityScoreResult rscc(
  * @param calc_grid Optional pre-computed calculated density.
  * @return DensityScoreResult with RSR values.
  */
-DensityScoreResult rsr(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& grid,
-    double resolution,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
-    const OESystem::OESkewGrid* calc_grid = nullptr,
-    const RsrOptions& options = RsrOptions());
+DensityScoreResult rsr(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid, double resolution,
+                       const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
+                       const OESystem::OESkewGrid* calc_grid = nullptr,
+                       const RsrOptions& options = RsrOptions());
 
 /**
  * @brief Q-Score (Pintilie et al., 2020).
@@ -83,12 +78,10 @@ DensityScoreResult rsr(
  * @param options Q-score configuration.
  * @return DensityScoreResult with Q-score values.
  */
-DensityScoreResult qscore(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& grid,
-    double resolution,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
-    const QScoreOptions& options = QScoreOptions());
+DensityScoreResult qscore(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid,
+                          double resolution,
+                          const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
+                          const QScoreOptions& options = QScoreOptions());
 
 /**
  * @brief Electron Density Index Averaged, Modified (EDIAm).
@@ -102,11 +95,9 @@ DensityScoreResult qscore(
  * @param mask Optional atom predicate.
  * @return DensityScoreResult with EDIAm values in [0, 1].
  */
-DensityScoreResult ediam(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& grid,
-    double resolution,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr);
+DensityScoreResult ediam(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid,
+                         double resolution,
+                         const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr);
 
 /**
  * @brief Coverage: fraction of atoms observed in density.
@@ -120,12 +111,10 @@ DensityScoreResult ediam(
  * @param mask Optional atom predicate.
  * @return DensityScoreResult with coverage fractions.
  */
-DensityScoreResult coverage(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& grid,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
-    const CoverageOptions& options = CoverageOptions());
+DensityScoreResult coverage(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid,
+                            const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
+                            const CoverageOptions& options = CoverageOptions());
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density
 
-#endif  // VALLIS_DENSITY_METRIC_H
+#endif // VALLIS_DENSITY_METRIC_H

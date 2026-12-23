@@ -15,3 +15,4 @@ include(GoogleTest)
 
 add_subdirectory(health)
 add_subdirectory(annotation)
+add_subdirectory(density)

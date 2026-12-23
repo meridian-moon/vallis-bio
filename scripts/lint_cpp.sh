@@ -21,8 +21,8 @@ build_dir=$(cd "$build_dir" && pwd)
 cd "$repo_root"
 
 # git ls-files keeps generated sources (SWIG wrappers, build outputs) out.
-lint_dirs=(include/vallis/bio src/health src/annotation tests/cpp/health
-    tests/cpp/annotation)
+lint_dirs=(include/vallis/bio src/health src/annotation src/density tests/cpp/health
+    tests/cpp/annotation tests/cpp/density)
 format_files=()
 while IFS= read -r f; do format_files+=("$f"); done \
     < <(git ls-files -- "${lint_dirs[@]}" | grep -E '\.(h|hpp|cpp)$')

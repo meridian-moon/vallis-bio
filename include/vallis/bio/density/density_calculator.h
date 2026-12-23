@@ -20,14 +20,15 @@
 namespace OEChem {
 class OEMolBase;
 class OEAtomBase;
-}
+} // namespace OEChem
 
 namespace OESystem {
 class OESkewGrid;
 }
 
 namespace OESystem {
-template <class T> class OEUnaryPredicate;
+template <class T>
+class OEUnaryPredicate;
 }
 
 namespace vallis::bio::density {
@@ -147,20 +148,15 @@ public:
      * @return New OESkewGrid with computed density. Caller owns the pointer.
      */
     OESystem::OESkewGrid* Calculate(
-        OEChem::OEMolBase& mol,
-        const OESystem::OESkewGrid& obs_grid,
-        double resolution,
-        const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
-        double k_sol = 0.35,
-        double b_sol = 46.0,
-        bool include_h = false,
-        unsigned int n_scale_shells = 1) const;
+        OEChem::OEMolBase& mol, const OESystem::OESkewGrid& obs_grid, double resolution,
+        const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr, double k_sol = 0.35,
+        double b_sol = 46.0, bool include_h = false, unsigned int n_scale_shells = 1) const;
 
 private:
     struct Impl;
     std::unique_ptr<Impl> pimpl_;
 };
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density
 
-#endif  // VALLIS_DENSITY_DENSITY_CALCULATOR_H
+#endif // VALLIS_DENSITY_DENSITY_CALCULATOR_H

@@ -47,8 +47,7 @@ inline MapStats compute_map_stats(const double* values, size_t count) {
     }
 
     stats.mean = sum / static_cast<double>(count);
-    const double variance = (sum2 / static_cast<double>(count)) -
-                      (stats.mean * stats.mean);
+    const double variance = (sum2 / static_cast<double>(count)) - (stats.mean * stats.mean);
     stats.stddev = (variance > 0.0) ? std::sqrt(variance) : 0.0;
     return stats;
 }
@@ -59,8 +58,7 @@ inline MapStats compute_map_stats(const std::vector<double>& values) {
 
 // ---- Map normalization for Q-score (MinMaxD algorithm, Pintilie 2020) ----
 
-inline void get_map_normalization(const double* values, size_t count,
-                                  double& A, double& B) {
+inline void get_map_normalization(const double* values, size_t count, double& A, double& B) {
     const MapStats stats = compute_map_stats(values, count);
     const double max_d = std::min(stats.mean + stats.stddev * 10.0, stats.max_val);
     const double min_d = std::max(stats.mean - stats.stddev * 1.0, stats.min_val);
@@ -70,11 +68,9 @@ inline void get_map_normalization(const double* values, size_t count,
 
 // ---- Pearson correlation ----
 
-inline double pearson_correlation(const std::vector<double>& x,
-                                  const std::vector<double>& y) {
+inline double pearson_correlation(const std::vector<double>& x, const std::vector<double>& y) {
     const size_t n = x.size();
-    if (n < 2 || y.size() != n)
-        return std::numeric_limits<double>::quiet_NaN();
+    if (n < 2 || y.size() != n) return std::numeric_limits<double>::quiet_NaN();
 
     double sum_x = 0.0, sum_y = 0.0;
     for (size_t i = 0; i < n; ++i) {
@@ -93,17 +89,14 @@ inline double pearson_correlation(const std::vector<double>& x,
         sum_yy += dy * dy;
     }
 
-    if (sum_xx <= 0.0 || sum_yy <= 0.0)
-        return std::numeric_limits<double>::quiet_NaN();
+    if (sum_xx <= 0.0 || sum_yy <= 0.0) return std::numeric_limits<double>::quiet_NaN();
 
     return sum_xy / std::sqrt(sum_xx * sum_yy);
 }
 
 // ---- EDIAm sigmoid ----
 
-inline double ediam_sigmoid(double x) {
-    return 1.0 / (1.0 + std::exp(-4.0 * (x - 1.0)));
-}
+inline double ediam_sigmoid(double x) { return 1.0 / (1.0 + std::exp(-4.0 * (x - 1.0))); }
 
 // ---- Adaptive scoring radius (Tickle 2012 linear model) ----
 
@@ -119,16 +112,20 @@ inline double scoring_radius(double bfactor, double resolution) {
 // ---- Binned atom radius (Phenix/CCTBX resolution-dependent bins) ----
 
 inline double binned_atom_radius(double resolution) {
-    if (resolution < 1.0)       return 1.0;
-    else if (resolution < 2.0)  return 1.5;
-    else if (resolution < 4.0)  return 2.0;
-    else                        return 2.5;
+    if (resolution < 1.0)
+        return 1.0;
+    else if (resolution < 2.0)
+        return 1.5;
+    else if (resolution < 4.0)
+        return 2.0;
+    else
+        return 2.5;
 }
 
 // ---- Fibonacci sphere points (Pintilie 2020 SpherePts algorithm) ----
 
-inline std::vector<std::array<double, 3>> fibonacci_sphere_points(
-    double cx, double cy, double cz, double radius, int n) {
+inline std::vector<std::array<double, 3>> fibonacci_sphere_points(double cx, double cy, double cz,
+                                                                  double radius, int n) {
     if (n < 1) return {};
     if (n == 1) {
         return {{cx, cy + radius, cz}};
@@ -153,11 +150,8 @@ inline std::vector<std::array<double, 3>> fibonacci_sphere_points(
     std::vector<std::array<double, 3>> pts(n);
     for (int i = 0; i < n; ++i) {
         const double sin_phi = std::sin(phis[i]);
-        pts[i] = {
-            cx + radius * sin_phi * std::cos(thetas[i]),
-            cy + radius * sin_phi * std::sin(thetas[i]),
-            cz + radius * std::cos(phis[i])
-        };
+        pts[i] = {cx + radius * sin_phi * std::cos(thetas[i]),
+                  cy + radius * sin_phi * std::sin(thetas[i]), cz + radius * std::cos(phis[i])};
     }
     return pts;
 }
@@ -171,6 +165,6 @@ inline std::vector<std::array<double, 3>> fibonacci_sphere_points(
 /// already carries a radius the molecule is left as it is.
 void assign_missing_radii(OEChem::OEMolBase& mol);
 
-}  // namespace vallis::bio::density::detail
+} // namespace vallis::bio::density::detail
 
-#endif  // VALLIS_DENSITY_DETAIL_SCORING_HELPERS_H
+#endif // VALLIS_DENSITY_DETAIL_SCORING_HELPERS_H

@@ -71,8 +71,7 @@ TEST(PearsonCorrelationTest, ScaleInvariant) {
     // Scale x by 100 and shift by 1000 — should not change correlation
     std::vector<double> x_scaled(x.size());
     for (size_t i = 0; i < x.size(); ++i) x_scaled[i] = x[i] * 100 + 1000;
-    EXPECT_NEAR(pearson_correlation(x, y),
-                pearson_correlation(x_scaled, y), 1e-10);
+    EXPECT_NEAR(pearson_correlation(x, y), pearson_correlation(x_scaled, y), 1e-10);
 }
 
 // =====================================================================
@@ -122,7 +121,7 @@ TEST(FibonacciSphereTest, SinglePointIsNorthPole) {
     auto pts = fibonacci_sphere_points(5.0, 10.0, 15.0, 3.0, 1);
     ASSERT_EQ(pts.size(), 1u);
     EXPECT_NEAR(pts[0][0], 5.0, 1e-12);
-    EXPECT_NEAR(pts[0][1], 13.0, 1e-12);  // cy + radius
+    EXPECT_NEAR(pts[0][1], 13.0, 1e-12); // cy + radius
     EXPECT_NEAR(pts[0][2], 15.0, 1e-12);
 }
 
@@ -131,9 +130,13 @@ TEST(FibonacciSphereTest, PointsAreDistributed) {
     auto pts = fibonacci_sphere_points(0, 0, 0, 1.0, 1000);
     double sx = 0, sy = 0, sz = 0;
     for (const auto& p : pts) {
-        sx += p[0]; sy += p[1]; sz += p[2];
+        sx += p[0];
+        sy += p[1];
+        sz += p[2];
     }
-    sx /= pts.size(); sy /= pts.size(); sz /= pts.size();
+    sx /= static_cast<double>(pts.size());
+    sy /= static_cast<double>(pts.size());
+    sz /= static_cast<double>(pts.size());
     EXPECT_NEAR(sx, 0.0, 0.05);
     EXPECT_NEAR(sy, 0.0, 0.05);
     EXPECT_NEAR(sz, 0.0, 0.05);
@@ -168,13 +171,13 @@ TEST(FibonacciSphereTest, ConsistencyWithPython) {
 // EDIAmSigmoid
 // =====================================================================
 
-TEST(EDIAmSigmoidTest, AtOneReturnsHalf) {
-    EXPECT_NEAR(ediam_sigmoid(1.0), 0.5, 1e-12);
-}
+TEST(EDIAmSigmoidTest, AtOneReturnsHalf) { EXPECT_NEAR(ediam_sigmoid(1.0), 0.5, 1e-12); }
 
 TEST(EDIAmSigmoidTest, MonotonicallyIncreasing) {
     double prev = ediam_sigmoid(-10.0);
-    for (double x = -9.0; x <= 10.0; x += 0.5) {
+    // An integer counter: -9.0 + 0.5 * i is exact for every step.
+    for (int i = 0; i <= 38; ++i) {
+        const double x = -9.0 + 0.5 * i;
         double val = ediam_sigmoid(x);
         EXPECT_GE(val, prev) << "x=" << x;
         prev = val;
@@ -182,20 +185,17 @@ TEST(EDIAmSigmoidTest, MonotonicallyIncreasing) {
 }
 
 TEST(EDIAmSigmoidTest, BoundedZeroToOne) {
-    for (double x = -100.0; x <= 100.0; x += 1.0) {
+    for (int i = -100; i <= 100; ++i) {
+        const double x = i;
         double val = ediam_sigmoid(x);
         EXPECT_GE(val, 0.0) << "x=" << x;
         EXPECT_LE(val, 1.0) << "x=" << x;
     }
 }
 
-TEST(EDIAmSigmoidTest, SaturatesHigh) {
-    EXPECT_NEAR(ediam_sigmoid(5.0), 1.0, 1e-6);
-}
+TEST(EDIAmSigmoidTest, SaturatesHigh) { EXPECT_NEAR(ediam_sigmoid(5.0), 1.0, 1e-6); }
 
-TEST(EDIAmSigmoidTest, SaturatesLow) {
-    EXPECT_NEAR(ediam_sigmoid(-3.0), 0.0, 1e-6);
-}
+TEST(EDIAmSigmoidTest, SaturatesLow) { EXPECT_NEAR(ediam_sigmoid(-3.0), 0.0, 1e-6); }
 
 TEST(EDIAmSigmoidTest, KnownValue) {
     // At x=1.5: 1/(1+exp(-4*(1.5-1))) = 1/(1+exp(-2))
@@ -311,5 +311,5 @@ TEST(MapNormalizationTest, KnownValues) {
     // A = 9 - 1.628 = 7.372, B = 1.628
     EXPECT_GT(A, 0.0);
     EXPECT_GT(B, 0.0);
-    EXPECT_NEAR(A + B, 9.0, 0.01);  // max_d clamped to 9
+    EXPECT_NEAR(A + B, 9.0, 0.01); // max_d clamped to 9
 }

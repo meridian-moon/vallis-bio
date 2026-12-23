@@ -75,6 +75,6 @@ inline void ExpectPinned(double actual, double pinned) {
     EXPECT_NEAR(actual, pinned, PIN_RELATIVE_TOLERANCE * scale);
 }
 
-}  // namespace vallis::bio::density::test
+} // namespace vallis::bio::density::test
 
-#endif  // VALLIS_DENSITY_TESTS_GRID_SUMMARY_H
+#endif // VALLIS_DENSITY_TESTS_GRID_SUMMARY_H

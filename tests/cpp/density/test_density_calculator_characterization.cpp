@@ -54,7 +54,8 @@ TEST(DensityCalculatorCharacterizationTest, OrthorhombicP1) {
 // orthorhombic. Recorded in CHANGELOG.md as a capability regression.
 TEST(DensityCalculatorCharacterizationTest, MonoclinicIsRejected) {
     std::vector<SymOp> symops = SymOp::ParseAll("x,y,z");
-    EXPECT_THROW(DensityCalculator(UnitCell(20.0, 25.0, 30.0, 90.0, 105.0, 90.0), symops), CellError);
+    EXPECT_THROW(DensityCalculator(UnitCell(20.0, 25.0, 30.0, 90.0, 105.0, 90.0), symops),
+                 CellError);
 }
 
 // Orthorhombic with n_scale_shells = 4, exercising the per-shell FFT scaling
@@ -135,6 +136,7 @@ TEST(DensityCalculatorCharacterizationTest, ConcurrentCalculateIsSafe) {
     std::vector<SymOp> symops = SymOp::ParseAll("x,y,z");
 
     std::vector<std::thread> threads;
+    threads.reserve(4);
     std::vector<double> sums(4, 0.0);
     for (int t = 0; t < 4; ++t) {
         threads.emplace_back([&, t]() {
@@ -167,8 +169,8 @@ OESystem::OESkewGrid MakeCelllessGrid(float value) {
     // established. ASSERT_* cannot be used instead: it expands to a bare return
     // and this function returns a grid. So throw, as MakeEmptyGrid in
     // fixtures.h does for the same reason.
-    if (!grid.SetDim(21u, 21u, 21u) || !grid.SetSpacing(0.5f) ||
-        !grid.SetMid(5.0f, 5.0f, 5.0f) || grid.GetValues() == nullptr) {
+    if (!grid.SetDim(21u, 21u, 21u) || !grid.SetSpacing(0.5f) || !grid.SetMid(5.0f, 5.0f, 5.0f) ||
+        grid.GetValues() == nullptr) {
         throw std::invalid_argument("MakeCelllessGrid: the skew carrier rejected the geometry");
     }
     float* values = grid.GetValues();
@@ -188,9 +190,10 @@ OESystem::OESkewGrid MakeCelllessGrid(float value) {
 OESystem::OESkewGrid MakeScalarIntervalGrid(float spacing) {
     OESystem::OESkewGrid grid;
     // Throws rather than asserting, for the reason given in MakeCelllessGrid above.
-    if (!grid.SetDim(2u, 2u, 2u) || !grid.SetSpacing(spacing) ||
-        !grid.SetMid(0.0f, 0.0f, 0.0f) || grid.GetValues() == nullptr) {
-        throw std::invalid_argument("MakeScalarIntervalGrid: the skew carrier rejected the geometry");
+    if (!grid.SetDim(2u, 2u, 2u) || !grid.SetSpacing(spacing) || !grid.SetMid(0.0f, 0.0f, 0.0f) ||
+        grid.GetValues() == nullptr) {
+        throw std::invalid_argument(
+            "MakeScalarIntervalGrid: the skew carrier rejected the geometry");
     }
     float* values = grid.GetValues();
     for (unsigned int i = 0; i < grid.GetSize(); ++i) {
@@ -199,7 +202,7 @@ OESystem::OESkewGrid MakeScalarIntervalGrid(float spacing) {
     return grid;
 }
 
-}  // namespace
+} // namespace
 
 TEST(DensityCalculatorSampling, SucceedsOnAGridWithNoUnitCell) {
     // The FFT counts come from the constructor's cell and the map's node
@@ -248,9 +251,8 @@ TEST(DensityCalculatorSampling, UsesTheConstructorCellNotTheGridCell) {
     // so the only difference between the two inputs is HasUnitCell().
     OESystem::OESkewGrid without_cell = MakeCelllessGrid(1.0f);
     OESystem::OESkewGrid with_wrong_cell = MakeCelllessGrid(1.0f);
-    ASSERT_TRUE(with_wrong_cell.SetUnitCell(10.5f, 10.5f, 10.5f,
-                                            90.0f, 90.0f, 90.0f,
-                                            21u, 21u, 21u));
+    ASSERT_TRUE(
+        with_wrong_cell.SetUnitCell(10.5f, 10.5f, 10.5f, 90.0f, 90.0f, 90.0f, 21u, 21u, 21u));
     ASSERT_FALSE(without_cell.HasUnitCell());
     ASSERT_TRUE(with_wrong_cell.HasUnitCell());
 
@@ -328,11 +330,11 @@ constexpr unsigned int ANISOTROPIC_NY = 16u;
 constexpr unsigned int ANISOTROPIC_NZ = 12u;
 
 OESystem::OESkewGrid MakeAnisotropicObsGrid() {
-    return MakeAnisotropicGaussianGrid(0.0, 0.0, 0.0, 1.0, ANISOTROPIC_EDGE,
-                                       ANISOTROPIC_NX, ANISOTROPIC_NY, ANISOTROPIC_NZ);
+    return MakeAnisotropicGaussianGrid(0.0, 0.0, 0.0, 1.0, ANISOTROPIC_EDGE, ANISOTROPIC_NX,
+                                       ANISOTROPIC_NY, ANISOTROPIC_NZ);
 }
 
-}  // namespace
+} // namespace
 
 TEST(DensityCalculatorAnisotropicSampling, KeepsTheMapsPerAxisNodeIntervals) {
     // The result is written into a copy of the observed grid, so a regression that
@@ -405,7 +407,8 @@ TEST(DensityCalculatorAnisotropicSampling, NamesTheOneAxisWhoseCellEdgeTheMapDoe
     }
 }
 
-TEST(DensityCalculatorCharacterizationTest, CalculateGivesTheSameFcWhetherOrNotRadiiWereAssignedFirst) {
+TEST(DensityCalculatorCharacterizationTest,
+     CalculateGivesTheSameFcWhetherOrNotRadiiWereAssignedFirst) {
     // The bulk-solvent mask reads each atom's radius and falls back to 1.7 A
     // when it is unset. A molecule fresh from a file carries no radii, and every
     // scorer assigns Bondi radii to the molecule in place, so unless Calculate

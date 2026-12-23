@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "vallis/bio/density/scattering_factors.h"
 
+#include <array>
 #include <cmath>
 #include <set>
 
@@ -53,16 +54,16 @@ TEST(ScatteringFactorsTest, NonexistentElement) {
 }
 
 TEST(ScatteringFactorsTest, EvaluateAtZero) {
-    auto* coeffs = get_scattering_factors(6, 0);  // Carbon
+    auto* coeffs = get_scattering_factors(6, 0); // Carbon
     ASSERT_NE(coeffs, nullptr);
 
     // At s^2 = 0, f0 = c + sum(a_i) = total number of electrons approximately
     double f0 = coeffs->Evaluate(0.0);
-    EXPECT_NEAR(f0, 6.0, 0.2);  // Carbon has 6 electrons
+    EXPECT_NEAR(f0, 6.0, 0.2); // Carbon has 6 electrons
 }
 
 TEST(ScatteringFactorsTest, EvaluateDecaysWithS) {
-    auto* coeffs = get_scattering_factors(6, 0);  // Carbon
+    auto* coeffs = get_scattering_factors(6, 0); // Carbon
     ASSERT_NE(coeffs, nullptr);
 
     double f_low = coeffs->Evaluate(0.01);
@@ -89,7 +90,7 @@ TEST(ScatteringFactorsTest, FullTableHas209Entries) {
 
 TEST(ScatteringFactorsTest, AllCommonElementsExist) {
     // Elements commonly found in macromolecular structures
-    unsigned int elements[] = {1, 6, 7, 8, 15, 16, 11, 12, 17, 19, 20, 26, 30};
+    const std::array<unsigned int, 13> elements = {1, 6, 7, 8, 15, 16, 11, 12, 17, 19, 20, 26, 30};
     for (unsigned int z : elements) {
         auto* coeffs = get_scattering_factors(z, 0);
         EXPECT_NE(coeffs, nullptr) << "Missing neutral atom Z=" << z;
@@ -110,8 +111,8 @@ TEST(ScatteringFactorsTest, AllElementsZ1to98HaveNeutral) {
 
     // Verify we cover Z=1 through at least Z=98
     EXPECT_GE(z_values.size(), 98u);
-    EXPECT_NE(z_values.find(1), z_values.end());   // H
-    EXPECT_NE(z_values.find(98), z_values.end());   // Cf
+    EXPECT_NE(z_values.find(1), z_values.end());  // H
+    EXPECT_NE(z_values.find(98), z_values.end()); // Cf
 }
 
 TEST(ScatteringFactorsTest, HydrogenAnionExists) {
@@ -146,22 +147,21 @@ TEST(ScatteringFactorsTest, ElectronCountAtZero) {
         double tolerance;
     };
 
-    TestCase cases[] = {
-        {1, 1.0, 0.2},     // H
-        {6, 6.0, 0.3},     // C
-        {7, 7.0, 0.3},     // N
-        {8, 8.0, 0.3},     // O
-        {16, 16.0, 0.5},   // S
-        {26, 26.0, 1.0},   // Fe
-        {30, 30.0, 1.0},   // Zn
-    };
+    const std::array<TestCase, 7> cases = {{
+        {1, 1.0, 0.2},   // H
+        {6, 6.0, 0.3},   // C
+        {7, 7.0, 0.3},   // N
+        {8, 8.0, 0.3},   // O
+        {16, 16.0, 0.5}, // S
+        {26, 26.0, 1.0}, // Fe
+        {30, 30.0, 1.0}, // Zn
+    }};
 
     for (const auto& tc : cases) {
         auto* coeffs = get_scattering_factors(tc.z, 0);
         ASSERT_NE(coeffs, nullptr) << "Z=" << tc.z;
         double f0 = coeffs->Evaluate(0.0);
-        EXPECT_NEAR(f0, tc.expected_electrons, tc.tolerance)
-            << "Z=" << tc.z << " f0=" << f0;
+        EXPECT_NEAR(f0, tc.expected_electrons, tc.tolerance) << "Z=" << tc.z << " f0=" << f0;
     }
 }
 
@@ -170,8 +170,7 @@ TEST(ScatteringFactorsTest, EvaluateAlwaysPositiveAtLowS) {
     auto* table = get_scattering_factor_table(count);
     for (size_t i = 0; i < count; ++i) {
         double f0 = table[i].coeffs.Evaluate(0.01);
-        EXPECT_GT(f0, 0.0)
-            << "Z=" << static_cast<int>(table[i].atomic_number)
-            << " charge=" << static_cast<int>(table[i].formal_charge);
+        EXPECT_GT(f0, 0.0) << "Z=" << static_cast<int>(table[i].atomic_number)
+                           << " charge=" << static_cast<int>(table[i].formal_charge);
     }
 }

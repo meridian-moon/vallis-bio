@@ -45,9 +45,8 @@ constexpr double PAD_INTERVAL_COUNT_TOL = 1e-6;
  *         same_grid_geometry raises here where OEGridSameGeometry returned
  *         false for a grid it could not compare.
  */
-OESystem::OESkewGrid* diff_to_calc(
-    const OESystem::OESkewGrid& obs_grid,
-    const OESystem::OESkewGrid& diff_grid);
+OESystem::OESkewGrid* diff_to_calc(const OESystem::OESkewGrid& obs_grid,
+                                   const OESystem::OESkewGrid& diff_grid);
 
 /**
  * @brief Translate molecule into the unit cell and optionally pad the grid.
@@ -119,12 +118,10 @@ OESystem::OESkewGrid* diff_to_calc(
  *         some axis than a grid dimension can hold, or if the padded grid's
  *         cell edge on some axis is larger than a float can hold.
  */
-OESystem::OESkewGrid* wrap_and_pad_grid(
-    const OESystem::OESkewGrid& grid,
-    OEChem::OEMolBase& mol,
-    double cell_a, double cell_b, double cell_c,
-    double padding = 3.0);
+OESystem::OESkewGrid* wrap_and_pad_grid(const OESystem::OESkewGrid& grid, OEChem::OEMolBase& mol,
+                                        double cell_a, double cell_b, double cell_c,
+                                        double padding = 3.0);
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density
 
-#endif  // VALLIS_DENSITY_MAP_OPS_H
+#endif // VALLIS_DENSITY_MAP_OPS_H

@@ -25,9 +25,9 @@ namespace vallis::bio::density {
  * f0(s) = c + sum_i{ a[i] * exp(-b[i] * s^2) }  for i = 0..3
  */
 struct CromerMannCoeffs {
-    std::array<double, 4> a;  ///< Gaussian amplitude coefficients
-    std::array<double, 4> b;  ///< Gaussian width coefficients
-    double c;                  ///< Constant term
+    std::array<double, 4> a; ///< Gaussian amplitude coefficients
+    std::array<double, 4> b; ///< Gaussian width coefficients
+    double c;                ///< Constant term
 
     /**
      * @brief Evaluate the scattering factor at a given s^2.
@@ -42,9 +42,9 @@ struct CromerMannCoeffs {
  * @brief Entry in the scattering factor lookup table.
  */
 struct ScatteringFactorEntry {
-    uint8_t atomic_number;    ///< Atomic number (1-98)
-    int8_t formal_charge;     ///< Formal charge (-1 to +6)
-    CromerMannCoeffs coeffs;  ///< Cromer-Mann coefficients
+    uint8_t atomic_number;   ///< Atomic number (1-98)
+    int8_t formal_charge;    ///< Formal charge (-1 to +6)
+    CromerMannCoeffs coeffs; ///< Cromer-Mann coefficients
 };
 
 /**
@@ -56,8 +56,7 @@ struct ScatteringFactorEntry {
  * @param formal_charge Formal charge (default: 0).
  * @return Pointer to coefficients, or nullptr if not found.
  */
-const CromerMannCoeffs* get_scattering_factors(
-    unsigned int atomic_number, int formal_charge = 0);
+const CromerMannCoeffs* get_scattering_factors(unsigned int atomic_number, int formal_charge = 0);
 
 /**
  * @brief Get the full scattering factor table.
@@ -67,6 +66,6 @@ const CromerMannCoeffs* get_scattering_factors(
  */
 const ScatteringFactorEntry* get_scattering_factor_table(size_t& count);
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density
 
-#endif  // VALLIS_DENSITY_SCATTERING_FACTORS_H
+#endif // VALLIS_DENSITY_SCATTERING_FACTORS_H

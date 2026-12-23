@@ -5,6 +5,7 @@
 /// score -- reconcile it against the documented exceptions in the spec before
 /// regenerating pin_values.h.
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 
@@ -26,9 +27,7 @@ constexpr double SPACING = 0.5;
 constexpr double RESOLUTION = 2.0;
 constexpr double PIN_RELATIVE_TOLERANCE = 1e-12;
 
-OESystem::OESkewGrid ObsGrid() {
-    return MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
-}
+OESystem::OESkewGrid ObsGrid() { return MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING); }
 
 OESystem::OESkewGrid CalcGrid() {
     return MakeGaussianGrid(0.25, -0.1, 0.15, 1.1, HALF_WIDTH, SPACING);
@@ -37,10 +36,10 @@ OESystem::OESkewGrid CalcGrid() {
 /// Two carbons: one on the observed grid's maximum, one 3.0 A out along x.
 OEChem::OEGraphMol MakeTwoCarbonMol() {
     OEChem::OEGraphMol mol;
-    const double coords[2][3] = {{0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}};
+    const std::array<std::array<double, 3>, 2> coords = {{{0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}}};
     for (const auto& xyz : coords) {
         OEChem::OEAtomBase* atom = mol.NewAtom(6);
-        mol.SetCoords(atom, xyz);
+        mol.SetCoords(atom, xyz.data());
         OEChem::OEResidue residue;
         residue.SetName("LIG");
         residue.SetResidueNumber(1);
@@ -60,7 +59,7 @@ void ExpectPinned(double actual, double pinned) {
     EXPECT_NEAR(actual, pinned, PIN_RELATIVE_TOLERANCE * scale);
 }
 
-}  // namespace
+} // namespace
 
 TEST(MetricCharacterizationTest, RsccCarbonBinned) {
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
@@ -127,7 +126,8 @@ TEST(MetricCharacterizationTest, RsrCarbonBinned) {
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
     const OESystem::OESkewGrid obs = ObsGrid();
     const OESystem::OESkewGrid calc = CalcGrid();
-    ExpectPinned(rsr(mol, obs, RESOLUTION, nullptr, &calc, options).overall, pins::RSR_CARBON_BINNED);
+    ExpectPinned(rsr(mol, obs, RESOLUTION, nullptr, &calc, options).overall,
+                 pins::RSR_CARBON_BINNED);
 }
 
 TEST(MetricCharacterizationTest, RsrCarbonAdaptive) {
@@ -205,8 +205,7 @@ TEST(MetricCharacterizationTest, CoverageCarbonSigma24) {
     CoverageOptions options;
     options.SetSigma(24.0);
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
-    ExpectPinned(coverage(mol, ObsGrid(), nullptr, options).overall,
-                 pins::COVERAGE_CARBON_SIGMA24);
+    ExpectPinned(coverage(mol, ObsGrid(), nullptr, options).overall, pins::COVERAGE_CARBON_SIGMA24);
 }
 
 TEST(MetricCharacterizationTest, CoverageTwoAtomSplit) {
@@ -216,6 +215,5 @@ TEST(MetricCharacterizationTest, CoverageTwoAtomSplit) {
     CoverageOptions options;
     options.SetSigma(4.0);
     OEChem::OEGraphMol mol = MakeTwoCarbonMol();
-    ExpectPinned(coverage(mol, ObsGrid(), nullptr, options).overall,
-                 pins::COVERAGE_TWO_ATOM_SPLIT);
+    ExpectPinned(coverage(mol, ObsGrid(), nullptr, options).overall, pins::COVERAGE_TWO_ATOM_SPLIT);
 }

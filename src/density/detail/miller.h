@@ -16,7 +16,7 @@ namespace vallis::bio::density::detail {
 /// One Miller index and the `sin^2(theta)/lambda^2` that placed it in the shell.
 struct MillerIndex {
     int h, k, l;
-    double stol2;  ///< sin^2(theta)/lambda^2 = s^2/4
+    double stol2; ///< sin^2(theta)/lambda^2 = s^2/4
 };
 
 /// Enumerate the Miller indices of an orthorhombic cell that lie inside the resolution
@@ -36,9 +36,8 @@ struct MillerIndex {
 /// @return In-shell indices, excluding (0, 0, 0). Order is h-major, then k, then l.
 /// @throws vallis::chem::grid::GridError if the enclosing box exceeds
 ///         MAX_MILLER_BOX_POINTS.
-std::vector<MillerIndex> generate_miller_indices(double a, double b, double c,
-                                                 double resolution);
+std::vector<MillerIndex> generate_miller_indices(double a, double b, double c, double resolution);
 
-}  // namespace vallis::bio::density::detail
+} // namespace vallis::bio::density::detail
 
-#endif  // VALLIS_DENSITY_DETAIL_MILLER_H
+#endif // VALLIS_DENSITY_DETAIL_MILLER_H

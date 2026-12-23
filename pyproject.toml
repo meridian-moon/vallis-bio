@@ -8,7 +8,7 @@ version = "0.3.0"
 description = "Protein structure health checks on the OpenEye Toolkits"
 readme = "README.md"
 license = "MIT AND MPL-2.0"
-license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt", "LICENSES/MPL-2.0.txt"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt", "LICENSES/MPL-2.0.txt", "LICENSES/pocketfft-BSD-3-Clause.txt"]
 requires-python = ">=3.11"
 authors = [
     { name = "Scott Johnson", email = "scott@meridianmoon.llc" },

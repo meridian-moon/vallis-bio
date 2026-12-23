@@ -2,7 +2,7 @@
 //
 // Regenerate only when a numeric change has been reviewed and accepted:
 //   cmake --build build/debug --target vallis_bio_density_pin_generator
-//   ./build/debug/tests/cpp/density/vallis_bio_density_pin_generator > tests/cpp/density/pin_values.h
+//   build/debug/tests/cpp/density/vallis_bio_density_pin_generator >tests/cpp/density/pin_values.h
 #ifndef VALLIS_DENSITY_TESTS_PIN_VALUES_H
 #define VALLIS_DENSITY_TESTS_PIN_VALUES_H
 
@@ -38,37 +38,12 @@ constexpr double FC_ORTHORHOMBIC_ASYM_SUM_SQ = 103884.34889120319;
 constexpr double FC_ORTHORHOMBIC_ASYM_MIN = 0.20206983387470245;
 constexpr double FC_ORTHORHOMBIC_ASYM_MAX = 2.6758720874786377;
 constexpr double FC_ORTHORHOMBIC_ASYM_INDEX_MOMENT = 2334956.3627410433;
-constexpr double GRIDOPS_SCALE_SUM = 0;
-constexpr double GRIDOPS_SCALE_SUM_SQ = 27613608.75;
-constexpr double GRIDOPS_SCALE_MIN = -333;
-constexpr double GRIDOPS_SCALE_MAX = 333;
-constexpr double GRIDOPS_SCALE_INDEX_MOMENT = 29856195;
-constexpr double GRIDOPS_ADD_SUM = 7290;
-constexpr double GRIDOPS_ADD_SUM_SQ = 12345615;
-constexpr double GRIDOPS_ADD_MIN = -212;
-constexpr double GRIDOPS_ADD_MAX = 232;
-constexpr double GRIDOPS_ADD_INDEX_MOMENT = 19904130;
-constexpr double GRIDOPS_SUBTRACT_SUM = -7290;
-constexpr double GRIDOPS_SUBTRACT_SUM_SQ = 12345615;
-constexpr double GRIDOPS_SUBTRACT_MIN = -232;
-constexpr double GRIDOPS_SUBTRACT_MAX = 212;
-constexpr double GRIDOPS_SUBTRACT_INDEX_MOMENT = 19904130;
-constexpr double GRIDOPS_MIN_SUM = -24755;
-constexpr double GRIDOPS_MIN_SUM_SQ = 6914492.5;
-constexpr double GRIDOPS_MIN_MIN = -222;
-constexpr double GRIDOPS_MIN_MAX = 50;
-constexpr double GRIDOPS_MIN_INDEX_MOMENT = 13220280;
-constexpr double GRIDOPS_MAX_SUM = 24755;
-constexpr double GRIDOPS_MAX_SUM_SQ = 6914492.5;
-constexpr double GRIDOPS_MAX_MIN = -50;
-constexpr double GRIDOPS_MAX_MAX = 222;
-constexpr double GRIDOPS_MAX_INDEX_MOMENT = 13220280;
 constexpr double GRIDOPS_DIFF_TO_CALC_SUM = -4374;
 constexpr double GRIDOPS_DIFF_TO_CALC_SUM_SQ = 12298959;
 constexpr double GRIDOPS_DIFF_TO_CALC_MIN = -228;
 constexpr double GRIDOPS_DIFF_TO_CALC_MAX = 216;
 constexpr double GRIDOPS_DIFF_TO_CALC_INDEX_MOMENT = 19904130;
 
-}  // namespace vallis::bio::density::test::pins
+} // namespace vallis::bio::density::test::pins
 
-#endif  // VALLIS_DENSITY_TESTS_PIN_VALUES_H
+#endif // VALLIS_DENSITY_TESTS_PIN_VALUES_H

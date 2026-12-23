@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <array>
 #include <limits>
 #include <string>
 #include <vector>
@@ -19,7 +20,7 @@ namespace {
 constexpr double HALF_WIDTH = 4.0;
 constexpr double SPACING = 0.5;
 constexpr double RESOLUTION = 2.0;
-}  // namespace
+} // namespace
 
 TEST(MetricAnalyticTest, RsccOfMapWithItselfIsOne) {
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
@@ -75,7 +76,8 @@ TEST(MetricAnalyticTest, RsrIsSymmetricInItsTwoMaps) {
     const double forward = rsr(mol_ab, a, RESOLUTION, nullptr, &b).overall;
     const double reverse = rsr(mol_ba, b, RESOLUTION, nullptr, &a).overall;
 
-    // The two Gaussians differ across the sampled support, so a positive residual follows from RSR's definition.
+    // The two Gaussians differ across the sampled support, so a positive residual follows from
+    // RSR's definition.
     EXPECT_GT(forward, 0.0);
     EXPECT_NEAR(forward, reverse, 1e-9);
 }
@@ -171,13 +173,15 @@ TEST(MetricAnalyticTest, QScoreAdaptiveFailsOnlyTheAtomWithNoRadius) {
     // OEAssignBondiVdWRadii leaves an atomic number of zero at radius 0.0.
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
     OEChem::OEAtomBase* second = mol.NewAtom(6u);
-    const double second_coords[3] = {1.0, 0.0, 0.0};
-    mol.SetCoords(second, second_coords);
-    OEChem::OEAtomSetResidue(second, OEChem::OEAtomGetResidue(mol.GetAtom(OEChem::OEHasAtomIdx(0))));
+    const std::array<double, 3> second_coords = {1.0, 0.0, 0.0};
+    mol.SetCoords(second, second_coords.data());
+    OEChem::OEAtomSetResidue(second,
+                             OEChem::OEAtomGetResidue(mol.GetAtom(OEChem::OEHasAtomIdx(0))));
     OEChem::OEAtomBase* radiusless = mol.NewAtom(0u);
-    const double radiusless_coords[3] = {-1.0, 0.0, 0.0};
-    mol.SetCoords(radiusless, radiusless_coords);
-    OEChem::OEAtomSetResidue(radiusless, OEChem::OEAtomGetResidue(mol.GetAtom(OEChem::OEHasAtomIdx(0))));
+    const std::array<double, 3> radiusless_coords = {-1.0, 0.0, 0.0};
+    mol.SetCoords(radiusless, radiusless_coords.data());
+    OEChem::OEAtomSetResidue(radiusless,
+                             OEChem::OEAtomGetResidue(mol.GetAtom(OEChem::OEHasAtomIdx(0))));
 
     DensityScoreResult result;
     ASSERT_NO_THROW(result = qscore(mol, grid, RESOLUTION, nullptr, options));
@@ -196,7 +200,10 @@ TEST(MetricAnalyticTest, QScoreRejectsAnAdaptiveStepNoAtomCanSweep) {
     // caller error however the sweep check happens to be reached, and must be as loud as
     // the step floor above. Both geometries here returned a silent overall = nan once the
     // sweep check moved into the per-atom loop.
-    struct Case { double resolution; double spacing; };
+    struct Case {
+        double resolution;
+        double spacing;
+    };
     for (const Case& c : {Case{30.0, 4.0}, Case{25.0, 3.5}}) {
         QScoreOptions options;
         options.SetRadialSampling(RadialSampling::ADAPTIVE);
@@ -222,14 +229,16 @@ TEST(MetricAnalyticTest, QScoreAdaptiveStepComesFromTheFinestSampledAxis) {
     // from a finely sampled axis.
     constexpr double COARSE_RESOLUTION = 30.0;
     constexpr double EDGE = 12.0;
-    struct Case { unsigned int nx, ny, nz; double x_spacing, y_spacing, z_spacing; };
-    for (const Case& c : {Case{3u, 12u, 12u, 4.0, 1.0, 1.0},
-                          Case{12u, 3u, 12u, 1.0, 4.0, 1.0},
+    struct Case {
+        unsigned int nx, ny, nz;
+        double x_spacing, y_spacing, z_spacing;
+    };
+    for (const Case& c : {Case{3u, 12u, 12u, 4.0, 1.0, 1.0}, Case{12u, 3u, 12u, 1.0, 4.0, 1.0},
                           Case{12u, 12u, 3u, 1.0, 1.0, 4.0}}) {
         QScoreOptions options;
         options.SetRadialSampling(RadialSampling::ADAPTIVE);
-        OESystem::OESkewGrid grid = MakeAnisotropicGaussianGrid(
-            0.0, 0.0, 0.0, options.GetSigma(), EDGE, c.nx, c.ny, c.nz);
+        OESystem::OESkewGrid grid =
+            MakeAnisotropicGaussianGrid(0.0, 0.0, 0.0, options.GetSigma(), EDGE, c.nx, c.ny, c.nz);
 
         const GridParams gp = get_grid_params(grid);
         ASSERT_DOUBLE_EQ(gp.x_spacing, c.x_spacing);
@@ -239,11 +248,10 @@ TEST(MetricAnalyticTest, QScoreAdaptiveStepComesFromTheFinestSampledAxis) {
         OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
         DensityScoreResult result;
         ASSERT_NO_THROW(result = qscore(mol, grid, COARSE_RESOLUTION, nullptr, options))
-            << "coarse axis at " << c.x_spacing << " / " << c.y_spacing << " / "
-            << c.z_spacing << " A";
-        EXPECT_FALSE(std::isnan(result.overall))
-            << "coarse axis at " << c.x_spacing << " / " << c.y_spacing << " / "
-            << c.z_spacing << " A";
+            << "coarse axis at " << c.x_spacing << " / " << c.y_spacing << " / " << c.z_spacing
+            << " A";
+        EXPECT_FALSE(std::isnan(result.overall)) << "coarse axis at " << c.x_spacing << " / "
+                                                 << c.y_spacing << " / " << c.z_spacing << " A";
     }
 }
 
@@ -282,8 +290,8 @@ TEST(MetricAnalyticTest, QScoreAdaptiveFailsOnlyTheAtomTooSmallForTheStep) {
     OEChem::OEAtomBase* scorable = mol.GetAtom(OEChem::OEHasAtomIdx(0));
     scorable->SetRadius(1.7);
     OEChem::OEAtomBase* too_small = mol.NewAtom(6u);
-    const double too_small_coords[3] = {3.5, 0.0, 0.0};
-    mol.SetCoords(too_small, too_small_coords);
+    const std::array<double, 3> too_small_coords = {3.5, 0.0, 0.0};
+    mol.SetCoords(too_small, too_small_coords.data());
     too_small->SetRadius(0.1);
     OEChem::OEAtomSetResidue(too_small, OEChem::OEAtomGetResidue(scorable));
 

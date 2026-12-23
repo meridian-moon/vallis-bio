@@ -12,6 +12,7 @@
 #include <oegrid.h>
 #include <pocketfft_hdronly.h>
 
+#include <array>
 #include <cmath>
 #include <complex>
 #include <cstddef>
@@ -36,9 +37,10 @@ static constexpr double DEG_TO_RAD = 3.14159265358979323846 / 180.0;
 /// answer; reject them until general lattice support lands.
 static void RequireOrthorhombic(const grid::UnitCell& cell) {
     constexpr double COSINE_TOLERANCE = 1e-9;
-    const double cosines[3] = {std::cos(cell.alpha * DEG_TO_RAD), std::cos(cell.beta * DEG_TO_RAD),
-                               std::cos(cell.gamma * DEG_TO_RAD)};
-    const char* names[3] = {"alpha", "beta", "gamma"};
+    const std::array<double, 3> cosines = {std::cos(cell.alpha * DEG_TO_RAD),
+                                           std::cos(cell.beta * DEG_TO_RAD),
+                                           std::cos(cell.gamma * DEG_TO_RAD)};
+    const std::array<const char*, 3> names = {"alpha", "beta", "gamma"};
     for (int i = 0; i < 3; ++i) {
         if (std::fabs(cosines[i]) >= COSINE_TOLERANCE) {
             std::ostringstream message;
@@ -79,15 +81,15 @@ DensityCalculator& DensityCalculator::operator=(DensityCalculator&&) noexcept = 
 struct AtomData {
     double frac_x, frac_y, frac_z;
     double bfactor;
-    int type_index;  // index into unique scattering factor types
+    int type_index; // index into unique scattering factor types
 };
 
 using detail::MillerIndex;
 
 // ---- Miller index generation ----
 
-std::vector<MillerIndex> detail::generate_miller_indices(
-    const double a, const double b, const double c, const double resolution) {
+std::vector<MillerIndex> detail::generate_miller_indices(const double a, const double b,
+                                                         const double c, const double resolution) {
     const double s_max = 1.0 / resolution;
     const double s_max2 = s_max * s_max;
     const double h_extent = std::ceil(a * s_max);
@@ -105,8 +107,8 @@ std::vector<MillerIndex> detail::generate_miller_indices(
         (2.0 * h_extent + 1.0) * (2.0 * k_extent + 1.0) * (2.0 * l_extent + 1.0);
     if (box_points > MAX_MILLER_BOX_POINTS) {
         std::ostringstream message;
-        message << "Resolution " << resolution << " A over cell edges a = " << a << " A, b = "
-                << b << " A, c = " << c << " A needs a Miller-index box of " << box_points
+        message << "Resolution " << resolution << " A over cell edges a = " << a << " A, b = " << b
+                << " A, c = " << c << " A needs a Miller-index box of " << box_points
                 << " points, over the " << MAX_MILLER_BOX_POINTS
                 << " limit (MAX_MILLER_BOX_POINTS); raise the resolution or use a smaller cell";
         throw grid::GridError(message.str());
@@ -134,9 +136,7 @@ std::vector<MillerIndex> detail::generate_miller_indices(
                 // are well inside the 2^53 range where double represents every integer,
                 // and the int product was converted to this same double before dividing.
                 const double hd = h, kd = k, ld = l;
-                const double s2 = (hd * hd) / (a * a) +
-                                   (kd * kd) / (b * b) +
-                                   (ld * ld) / (c * c);
+                const double s2 = (hd * hd) / (a * a) + (kd * kd) / (b * b) + (ld * ld) / (c * c);
                 if (s2 <= s_max2) {
                     indices.push_back({h, k, l, s2 / 4.0});
                 }
@@ -149,12 +149,10 @@ std::vector<MillerIndex> detail::generate_miller_indices(
 // ---- Build solvent mask ----
 
 static std::vector<double> BuildSolventMask(
-    OEChem::OEMolBase& mol,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
-    const double a, const double b, const double c,
-    const int nx, const int ny, const int nz,
+    OEChem::OEMolBase& mol, const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
+    const double a, const double b, const double c, const int nx, const int ny, const int nz,
     const std::vector<grid::SymOp>& symops) {
-    std::vector<double> sol_mask(nx * ny * nz, 1.0);
+    std::vector<double> sol_mask(static_cast<size_t>(nx) * ny * nz, 1.0);
 
     // Fractional grid coordinates
     std::vector<double> fi(nx), fj(ny), fk(nz);
@@ -162,12 +160,12 @@ static std::vector<double> BuildSolventMask(
     for (int j = 0; j < ny; ++j) fj[j] = static_cast<double>(j) / ny;
     for (int k = 0; k < nz; ++k) fk[k] = static_cast<double>(k) / nz;
 
-    float coords[3];
+    std::array<float, 3> coords{};
     for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(); atom; ++atom) {
         if (atom->GetAtomicNum() == 1) continue;
         if (mask && !(*mask)(*atom)) continue;
 
-        mol.GetCoords(&(*atom), coords);
+        mol.GetCoords(&(*atom), coords.data());
         const double xf = coords[0] / a;
         const double yf = coords[1] / b;
         const double zf = coords[2] / c;
@@ -216,11 +214,10 @@ static std::vector<double> BuildSolventMask(
 
 // ---- Trilinear interpolation from UC grid to output grid ----
 
-static void InterpolateUCToGrid(
-    const double* rho_3d, const int nx, const int ny, const int nz,
-    const double a, const double b, const double c,
-    const OESystem::OESkewGrid& out_template,
-    OESystem::OESkewGrid& out_grid) {
+static void InterpolateUCToGrid(const double* rho_3d, const int nx, const int ny, const int nz,
+                                const double a, const double b, const double c,
+                                const OESystem::OESkewGrid& out_template,
+                                OESystem::OESkewGrid& out_grid) {
     const grid::GridParams gp = grid::get_grid_params(out_template);
     float* out_values = out_grid.GetValues();
 
@@ -256,18 +253,16 @@ static void InterpolateUCToGrid(
                     return ii * ny * nz + jj * nz + kk;
                 };
 
-                const double val =
-                    rho_3d[idx(i0, j0, k0)] * (1 - di) * (1 - dj) * (1 - dk) +
-                    rho_3d[idx(i1, j0, k0)] * di * (1 - dj) * (1 - dk) +
-                    rho_3d[idx(i0, j1, k0)] * (1 - di) * dj * (1 - dk) +
-                    rho_3d[idx(i0, j0, k1)] * (1 - di) * (1 - dj) * dk +
-                    rho_3d[idx(i1, j1, k0)] * di * dj * (1 - dk) +
-                    rho_3d[idx(i1, j0, k1)] * di * (1 - dj) * dk +
-                    rho_3d[idx(i0, j1, k1)] * (1 - di) * dj * dk +
-                    rho_3d[idx(i1, j1, k1)] * di * dj * dk;
+                const double val = rho_3d[idx(i0, j0, k0)] * (1 - di) * (1 - dj) * (1 - dk) +
+                                   rho_3d[idx(i1, j0, k0)] * di * (1 - dj) * (1 - dk) +
+                                   rho_3d[idx(i0, j1, k0)] * (1 - di) * dj * (1 - dk) +
+                                   rho_3d[idx(i0, j0, k1)] * (1 - di) * (1 - dj) * dk +
+                                   rho_3d[idx(i1, j1, k0)] * di * dj * (1 - dk) +
+                                   rho_3d[idx(i1, j0, k1)] * di * (1 - dj) * dk +
+                                   rho_3d[idx(i0, j1, k1)] * (1 - di) * dj * dk +
+                                   rho_3d[idx(i1, j1, k1)] * di * dj * dk;
 
-                const unsigned int elem = iz * gp.x_dim * gp.y_dim +
-                                    iy * gp.x_dim + ix;
+                const unsigned int elem = iz * gp.x_dim * gp.y_dim + iy * gp.x_dim + ix;
                 out_values[elem] = static_cast<float>(val);
             }
         }
@@ -293,8 +288,7 @@ ComplexVolume MakeVolume(size_t grid_size, const char* what) {
         return ComplexVolume(grid_size);
     } catch (const std::bad_alloc&) {
         std::ostringstream msg;
-        msg << "allocation failed for " << what << " (" << grid_size
-            << " complex elements)";
+        msg << "allocation failed for " << what << " (" << grid_size << " complex elements)";
         throw grid::GridError(msg.str());
     }
 }
@@ -303,9 +297,7 @@ ComplexVolume MakeVolume(size_t grid_size, const char* what) {
 /// documented on MAX_FFT_GRID_POINTS counts only the volumes live at once, so
 /// releasing each as soon as it is consumed is load-bearing rather than tidy.
 /// clear() would keep the allocation; only the swap gives it back.
-void ReleaseVolume(ComplexVolume& volume) {
-    ComplexVolume().swap(volume);
-}
+void ReleaseVolume(ComplexVolume& volume) { ComplexVolume().swap(volume); }
 
 /// Run an out-of-place 3D complex-to-complex transform over a whole volume.
 ///
@@ -331,19 +323,14 @@ void Transform3d(int nx, int ny, int nz, const ComplexVolume& in, ComplexVolume&
     pocketfft::c2c(shape, stride, stride, axes, forward, in.data(), out.data(), 1.0);
 }
 
-}  // namespace
+} // namespace
 
 // ==== Main Calculate method ====
 
 OESystem::OESkewGrid* DensityCalculator::Calculate(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& obs_grid,
-    double resolution,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
-    double k_sol,
-    double b_sol,
-    bool include_h,
-    unsigned int n_scale_shells) const {
+    OEChem::OEMolBase& mol, const OESystem::OESkewGrid& obs_grid, double resolution,
+    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask, double k_sol, double b_sol,
+    bool include_h, unsigned int n_scale_shells) const {
     require_usable_resolution(resolution);
     if (n_scale_shells < 1 || n_scale_shells > MAX_SCALE_SHELLS) {
         std::ostringstream message;
@@ -371,9 +358,9 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     // ----------------------------------------------------------------
     // Step 1: Prepare structure - extract atom data
     // ----------------------------------------------------------------
-    float coords_buf[3];
+    std::array<float, 3> coords_buf{};
     std::vector<AtomData> atoms_data;
-    std::vector<std::pair<unsigned int, int>> unique_keys;  // (Z, charge)
+    std::vector<std::pair<unsigned int, int>> unique_keys; // (Z, charge)
 
     auto find_or_add_type = [&](unsigned int z, int charge) -> int {
         auto key = std::make_pair(z, charge);
@@ -402,11 +389,10 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
             eff_charge = 0;
         }
 
-        mol.GetCoords(&(*atom), coords_buf);
+        mol.GetCoords(&(*atom), coords_buf.data());
 
         // Convert to fractional using unit cell
-        const auto frac = cell.CartesianToFractional(
-            coords_buf[0], coords_buf[1], coords_buf[2]);
+        const auto frac = cell.CartesianToFractional(coords_buf[0], coords_buf[1], coords_buf[2]);
 
         const OEChem::OEResidue res = OEChem::OEAtomGetResidue(&(*atom));
         double bfac = res.GetBFactor();
@@ -433,8 +419,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     // f_s_table[refl_idx * n_types + type_idx]
     std::vector<double> f_s_table(n_refl * n_types);
     for (size_t ti = 0; ti < n_types; ++ti) {
-        const auto* cm = get_scattering_factors(
-            unique_keys[ti].first, unique_keys[ti].second);
+        const auto* cm = get_scattering_factors(unique_keys[ti].first, unique_keys[ti].second);
         for (size_t ri = 0; ri < n_refl; ++ri) {
             f_s_table[ri * n_types + ti] = cm->Evaluate(miller[ri].stol2);
         }
@@ -445,7 +430,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     // ----------------------------------------------------------------
     const size_t n_atoms_asu = atoms_data.size();
     size_t n_ops = symops.size();
-    if (n_ops == 0) n_ops = 1;  // identity
+    if (n_ops == 0) n_ops = 1; // identity
 
     const size_t n_expanded = n_atoms_asu * n_ops;
     std::vector<double> frac_x(n_expanded), frac_y(n_expanded), frac_z(n_expanded);
@@ -481,7 +466,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     std::vector<double> Fc_imag(n_refl, 0.0);
 
 #ifdef VALLIS_BIO_USE_OPENMP
-    #pragma omp parallel for schedule(dynamic, 64)
+#pragma omp parallel for schedule(dynamic, 64)
 #endif
     for (std::ptrdiff_t i = 0; i < static_cast<std::ptrdiff_t>(n_refl); ++i) {
         const int h = miller[i].h;
@@ -494,8 +479,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
             const double f_s = f_s_table[static_cast<size_t>(i) * n_types + type_indices[j]];
             const double dw = std::exp(-bfacs[j] * s2);
             const double f_dw = f_s * dw;
-            const double phase = -TWO_PI * (
-                h * frac_x[j] + k * frac_y[j] + l * frac_z[j]);
+            const double phase = -TWO_PI * (h * frac_x[j] + k * frac_y[j] + l * frac_z[j]);
             re += f_dw * std::cos(phase);
             im += f_dw * std::sin(phase);
         }
@@ -520,10 +504,10 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     constexpr double SAMPLING_AGREEMENT_TOLERANCE = 1e-3;
 
     const grid::GridParams obs_gp = grid::get_grid_params(obs_grid);
-    const double edges[3] = {a, b, c};
-    const double intervals[3] = {obs_gp.x_spacing, obs_gp.y_spacing, obs_gp.z_spacing};
-    const char* const EDGE_NAMES[3] = {"a", "b", "c"};
-    int counts[3];
+    const std::array<double, 3> edges = {a, b, c};
+    const std::array<double, 3> intervals = {obs_gp.x_spacing, obs_gp.y_spacing, obs_gp.z_spacing};
+    const std::array<const char*, 3> EDGE_NAMES = {"a", "b", "c"};
+    std::array<int, 3> counts{};
     for (int i = 0; i < 3; ++i) {
         // Bound the sample count before narrowing it. The cell edge is validated only as
         // finite and positive and the node interval only as finite and positive, so
@@ -534,24 +518,23 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
         if (!std::isfinite(samples) || samples > MAX_FFT_GRID_POINTS) {
             std::ostringstream message;
             message << "Cell edge " << EDGE_NAMES[i] << " = " << edges[i]
-                    << " A at the map's node interval of " << intervals[i] << " A needs "
-                    << samples << " FFT samples along that axis, over the "
-                    << MAX_FFT_GRID_POINTS
+                    << " A at the map's node interval of " << intervals[i] << " A needs " << samples
+                    << " FFT samples along that axis, over the " << MAX_FFT_GRID_POINTS
                     << " limit (MAX_FFT_GRID_POINTS); use a map with coarser sampling or a "
                        "smaller cell";
             throw grid::GridError(message.str());
         }
         counts[i] = static_cast<int>(samples);
-        if (counts[i] < 1) continue;  // reported by the existing check below
+        if (counts[i] < 1) continue; // reported by the existing check below
         const double implied = edges[i] / counts[i];
         const double disagreement = std::abs(implied - intervals[i]) / intervals[i];
         if (disagreement > SAMPLING_AGREEMENT_TOLERANCE) {
             std::ostringstream message;
             message << "Cell edge " << EDGE_NAMES[i] << " = " << edges[i]
-                    << " A does not divide into the map's node interval of "
-                    << intervals[i] << " A: " << counts[i] << " samples imply "
-                    << implied << " A, a relative disagreement of " << disagreement
-                    << " (limit " << SAMPLING_AGREEMENT_TOLERANCE
+                    << " A does not divide into the map's node interval of " << intervals[i]
+                    << " A: " << counts[i] << " samples imply " << implied
+                    << " A, a relative disagreement of " << disagreement << " (limit "
+                    << SAMPLING_AGREEMENT_TOLERANCE
                     << "). The map and the cell describe different samplings";
             throw grid::GridError(message.str());
         }
@@ -570,8 +553,8 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
         const int failing = (nx < 1) ? 0 : (ny < 1) ? 1 : 2;
         std::ostringstream message;
         message << "Node interval " << intervals[failing] << " A is too coarse for cell edge "
-                << EDGE_NAMES[failing] << " = " << edges[failing]
-                << " A: the FFT grid would be " << counts[failing]
+                << EDGE_NAMES[failing] << " = " << edges[failing] << " A: the FFT grid would be "
+                << counts[failing]
                 << " points along that axis. Use a spacing below half the shortest cell edge";
         throw grid::GridError(message.str());
     }
@@ -586,10 +569,10 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     if (total_samples > MAX_FFT_GRID_POINTS) {
         std::ostringstream message;
         message << "Cell edges a = " << a << " A, b = " << b << " A and c = " << c
-                << " A at the map's node intervals of " << intervals[0] << " A, "
-                << intervals[1] << " A and " << intervals[2] << " A need an FFT grid of "
-                << nx << " x " << ny << " x " << nz << " = " << total_samples
-                << " points, over the " << MAX_FFT_GRID_POINTS
+                << " A at the map's node intervals of " << intervals[0] << " A, " << intervals[1]
+                << " A and " << intervals[2] << " A need an FFT grid of " << nx << " x " << ny
+                << " x " << nz << " = " << total_samples << " points, over the "
+                << MAX_FFT_GRID_POINTS
                 << " limit (MAX_FFT_GRID_POINTS); use a map with coarser sampling or a "
                    "smaller cell";
         throw grid::GridError(message.str());
@@ -612,8 +595,9 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     // Step 7: Flat bulk solvent correction (optional)
     // ----------------------------------------------------------------
     if (k_sol != 0.0) {
-        auto sol_mask = BuildSolventMask(mol, mask, a, b, c, nx, ny, nz,
-            symops.empty() ? std::vector<grid::SymOp>{grid::SymOp()} : symops);
+        auto sol_mask =
+            BuildSolventMask(mol, mask, a, b, c, nx, ny, nz,
+                             symops.empty() ? std::vector<grid::SymOp>{grid::SymOp()} : symops);
 
         // FFT the solvent mask
         ComplexVolume mask_fft = MakeVolume(grid_size, "the solvent mask FFT");
@@ -632,9 +616,8 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
                 const double ki = (j <= ny / 2) ? j : j - ny;
                 for (int k = 0; k < nz; ++k) {
                     const double li = (k <= nz / 2) ? k : k - nz;
-                    const double s2 = (hi / a) * (hi / a) +
-                                      (ki / b) * (ki / b) +
-                                      (li / c) * (li / c);
+                    const double s2 =
+                        (hi / a) * (hi / a) + (ki / b) * (ki / b) + (li / c) * (li / c);
                     const double correction = k_sol * std::exp(-b_sol * s2 / 4.0);
                     const size_t flat = i * ny * nz + j * nz + k;
                     Fc_3d[flat] += correction * mask_fft[flat];
@@ -654,8 +637,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     std::vector<double> rho_3d(grid_size);
     const double scale_factor = static_cast<double>(nx * ny * nz) / V;
     for (size_t i = 0; i < grid_size; ++i) {
-        rho_3d[i] = rho_complex[i].real() * scale_factor /
-                     static_cast<double>(grid_size);
+        rho_3d[i] = rho_complex[i].real() * scale_factor / static_cast<double>(grid_size);
     }
 
     // ----------------------------------------------------------------
@@ -664,8 +646,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     if (n_scale_shells > 1) {
         // FFT the calculated density
         ComplexVolume rho_in = MakeVolume(grid_size, "the calculated density input");
-        ComplexVolume F_calc =
-            MakeVolume(grid_size, "the calculated structure factor FFT");
+        ComplexVolume F_calc = MakeVolume(grid_size, "the calculated structure factor FFT");
         for (size_t i = 0; i < grid_size; ++i) {
             rho_in[i] = rho_3d[i];
         }
@@ -674,21 +655,17 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
 
         // Sample observed density onto UC grid and FFT
         ComplexVolume obs_in = MakeVolume(grid_size, "the observed density input");
-        ComplexVolume Fobs_3d =
-            MakeVolume(grid_size, "the observed structure factor FFT");
+        ComplexVolume Fobs_3d = MakeVolume(grid_size, "the observed structure factor FFT");
 
         const float* obs_values = obs_grid.GetValues();
         for (int i = 0; i < nx; ++i) {
             const double x = obs_gp.x_origin + (static_cast<double>(i) / nx) * a;
             for (int j = 0; j < ny; ++j) {
-                const double y = obs_gp.y_origin +
-                                 (static_cast<double>(j) / ny) * b;
+                const double y = obs_gp.y_origin + (static_cast<double>(j) / ny) * b;
                 for (int k = 0; k < nz; ++k) {
-                    const double z = obs_gp.z_origin +
-                                     (static_cast<double>(k) / nz) * c;
+                    const double z = obs_gp.z_origin + (static_cast<double>(k) / nz) * c;
                     const size_t flat = i * ny * nz + j * nz + k;
-                    obs_in[flat] =
-                        grid::interpolate_density_at(obs_gp, obs_values, x, y, z, 0.0);
+                    obs_in[flat] = grid::interpolate_density_at(obs_gp, obs_values, x, y, z, 0.0);
                 }
             }
         }
@@ -716,9 +693,8 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
                     const double ki = (j <= ny / 2) ? j : j - ny;
                     for (int k = 0; k < nz; ++k) {
                         const double li = (k <= nz / 2) ? k : k - nz;
-                        const double s2 = (hi / a) * (hi / a) +
-                                          (ki / b) * (ki / b) +
-                                          (li / c) * (li / c);
+                        const double s2 =
+                            (hi / a) * (hi / a) + (ki / b) * (ki / b) + (li / c) * (li / c);
 
                         bool in_shell;
                         if (shell == 0) {
@@ -732,12 +708,12 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
                             // Spelled out rather than std::abs, which is
                             // hypot: the pinned shell values were measured on
                             // this arithmetic.
-                            const double fc_amp = std::sqrt(
-                                F_calc[flat].real() * F_calc[flat].real() +
-                                F_calc[flat].imag() * F_calc[flat].imag());
-                            const double fobs_amp = std::sqrt(
-                                Fobs_3d[flat].real() * Fobs_3d[flat].real() +
-                                Fobs_3d[flat].imag() * Fobs_3d[flat].imag());
+                            const double fc_amp =
+                                std::sqrt(F_calc[flat].real() * F_calc[flat].real() +
+                                          F_calc[flat].imag() * F_calc[flat].imag());
+                            const double fobs_amp =
+                                std::sqrt(Fobs_3d[flat].real() * Fobs_3d[flat].real() +
+                                          Fobs_3d[flat].imag() * Fobs_3d[flat].imag());
                             sum_fobs_fc += fobs_amp * fc_amp;
                             sum_fc2 += fc_amp * fc_amp;
                         }
@@ -753,9 +729,8 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
                         const double ki = (j <= ny / 2) ? j : j - ny;
                         for (int k = 0; k < nz; ++k) {
                             const double li = (k <= nz / 2) ? k : k - nz;
-                            const double s2 = (hi / a) * (hi / a) +
-                                              (ki / b) * (ki / b) +
-                                              (li / c) * (li / c);
+                            const double s2 =
+                                (hi / a) * (hi / a) + (ki / b) * (ki / b) + (li / c) * (li / c);
                             bool in_shell;
                             if (shell == 0) {
                                 in_shell = (s2 > 0) && (s2 <= s2_hi);
@@ -790,13 +765,12 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     // Step 10: Trilinear interpolation onto output grid
     // ----------------------------------------------------------------
     auto* calc_grid = new OESystem::OESkewGrid(obs_grid);
-    InterpolateUCToGrid(rho_3d.data(), nx, ny, nz, a, b, c,
-                        obs_grid, *calc_grid);
+    InterpolateUCToGrid(rho_3d.data(), nx, ny, nz, a, b, c, obs_grid, *calc_grid);
 
     // ----------------------------------------------------------------
     // Step 11: Global linear scaling
     // ----------------------------------------------------------------
-    float scale_coords[3];
+    std::array<float, 3> scale_coords{};
     double sum_obs_calc = 0.0, sum_calc2 = 0.0;
 
     const grid::GridParams calc_gp = grid::get_grid_params(*calc_grid);
@@ -807,12 +781,14 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
         if (atom->GetAtomicNum() == 1) continue;
         if (mask && !(*mask)(*atom)) continue;
 
-        mol.GetCoords(&(*atom), scale_coords);
+        mol.GetCoords(&(*atom), scale_coords.data());
         const float fx = scale_coords[0], fy = scale_coords[1], fz = scale_coords[2];
 
         if (grid::grid_contains(obs_gp, fx, fy, fz)) {
-            const double obs_val = grid::interpolate_density_at(obs_gp, obs_values, fx, fy, fz, 0.0);
-            const double calc_val = grid::interpolate_density_at(calc_gp, calc_values, fx, fy, fz, 0.0);
+            const double obs_val =
+                grid::interpolate_density_at(obs_gp, obs_values, fx, fy, fz, 0.0);
+            const double calc_val =
+                grid::interpolate_density_at(calc_gp, calc_values, fx, fy, fz, 0.0);
             sum_obs_calc += obs_val * calc_val;
             sum_calc2 += calc_val * calc_val;
         }
@@ -830,4 +806,4 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     return calc_grid;
 }
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density

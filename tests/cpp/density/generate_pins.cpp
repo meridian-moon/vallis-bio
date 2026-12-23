@@ -5,6 +5,7 @@
 /// correct when a drift has been reviewed and accepted as one of the documented
 /// exceptions in the Phase 1 spec.
 #include <algorithm>
+#include <array>
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -17,7 +18,6 @@
 #include "vallis/bio/density/map_ops.h"
 #include "vallis/bio/density/metric.h"
 #include "vallis/bio/density/options.h"
-#include "vallis/chem/grid/grid_ops.h"
 #include "vallis/chem/grid/symop.h"
 #include "vallis/chem/grid/unit_cell.h"
 
@@ -37,9 +37,7 @@ void Emit(std::ostream& os, const std::string& name, double value) {
     os << "constexpr double " << name << " = " << std::setprecision(17) << value << ";\n";
 }
 
-OESystem::OESkewGrid ObsGrid() {
-    return MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
-}
+OESystem::OESkewGrid ObsGrid() { return MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING); }
 
 OESystem::OESkewGrid CalcGrid() {
     return MakeGaussianGrid(0.25, -0.1, 0.15, 1.1, HALF_WIDTH, SPACING);
@@ -48,10 +46,10 @@ OESystem::OESkewGrid CalcGrid() {
 /// Two carbons: one on the observed grid's maximum, one 3.0 A out along x.
 OEChem::OEGraphMol MakeTwoCarbonMol() {
     OEChem::OEGraphMol mol;
-    const double coords[2][3] = {{0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}};
+    const std::array<std::array<double, 3>, 2> coords = {{{0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}}};
     for (const auto& xyz : coords) {
         OEChem::OEAtomBase* atom = mol.NewAtom(6);
-        mol.SetCoords(atom, xyz);
+        mol.SetCoords(atom, xyz.data());
         OEChem::OEResidue residue;
         residue.SetName("LIG");
         residue.SetResidueNumber(1);
@@ -174,7 +172,8 @@ void EmitMetricPins(std::ostream& os) {
 /// index, so including it only inflates the tolerance without adding signal.
 /// It catches deterministic axis-order and stride permutations (e.g., a
 /// transposed grid with the same value multiset).
-void EmitGridSummary(std::ostream& os, const std::string& prefix, const OESystem::OESkewGrid& grid) {
+void EmitGridSummary(std::ostream& os, const std::string& prefix,
+                     const OESystem::OESkewGrid& grid) {
     const unsigned int size = grid.GetSize();
     const float* values = grid.GetValues();
 
@@ -237,45 +236,6 @@ void EmitFcPins(std::ostream& os) {
 }
 
 void EmitGridOpsPins(std::ostream& os) {
-    // scale_map
-    {
-        OESystem::OESkewGrid grid = MakeRampGrid(2.0, 0.5);
-        scale_map(grid, 1.5);
-        EmitGridSummary(os, "GRIDOPS_SCALE", grid);
-    }
-
-    // combine_maps: ADD
-    {
-        const OESystem::OESkewGrid lhs = MakeRampGrid(2.0, 0.5);
-        const OESystem::OESkewGrid rhs = MakeUniformGrid(10.0f, 2.0, 0.5);
-        std::unique_ptr<OESystem::OESkewGrid> result(combine_maps(lhs, rhs, MapOp::ADD));
-        EmitGridSummary(os, "GRIDOPS_ADD", *result);
-    }
-
-    // combine_maps: SUBTRACT
-    {
-        const OESystem::OESkewGrid lhs = MakeRampGrid(2.0, 0.5);
-        const OESystem::OESkewGrid rhs = MakeUniformGrid(10.0f, 2.0, 0.5);
-        std::unique_ptr<OESystem::OESkewGrid> result(combine_maps(lhs, rhs, MapOp::SUBTRACT));
-        EmitGridSummary(os, "GRIDOPS_SUBTRACT", *result);
-    }
-
-    // combine_maps: MIN
-    {
-        const OESystem::OESkewGrid lhs = MakeRampGrid(2.0, 0.5);
-        const OESystem::OESkewGrid rhs = MakeUniformGrid(50.0f, 2.0, 0.5);
-        std::unique_ptr<OESystem::OESkewGrid> result(combine_maps(lhs, rhs, MapOp::MIN));
-        EmitGridSummary(os, "GRIDOPS_MIN", *result);
-    }
-
-    // combine_maps: MAX
-    {
-        const OESystem::OESkewGrid lhs = MakeRampGrid(2.0, 0.5);
-        const OESystem::OESkewGrid rhs = MakeUniformGrid(-50.0f, 2.0, 0.5);
-        std::unique_ptr<OESystem::OESkewGrid> result(combine_maps(lhs, rhs, MapOp::MAX));
-        EmitGridSummary(os, "GRIDOPS_MAX", *result);
-    }
-
     // diff_to_calc
     {
         const OESystem::OESkewGrid obs = MakeRampGrid(2.0, 0.5);
@@ -285,7 +245,7 @@ void EmitGridOpsPins(std::ostream& os) {
     }
 }
 
-}  // namespace
+} // namespace
 
 int main() {
     // All-or-nothing generation: build the complete header in memory, then write
@@ -299,16 +259,16 @@ int main() {
         buffer << "//\n";
         buffer << "// Regenerate only when a numeric change has been reviewed and accepted:\n";
         buffer << "//   cmake --build build/debug --target vallis_bio_density_pin_generator\n";
-        buffer << "//   ./build/debug/tests/cpp/density/vallis_bio_density_pin_generator > "
-                  "tests/cpp/density/pin_values.h\n";
+        buffer << "//   build/debug/tests/cpp/density/vallis_bio_density_pin_generator "
+                  ">tests/cpp/density/pin_values.h\n";
         buffer << "#ifndef VALLIS_DENSITY_TESTS_PIN_VALUES_H\n";
         buffer << "#define VALLIS_DENSITY_TESTS_PIN_VALUES_H\n\n";
         buffer << "namespace vallis::bio::density::test::pins {\n\n";
         EmitMetricPins(buffer);
         EmitFcPins(buffer);
         EmitGridOpsPins(buffer);
-        buffer << "\n}  // namespace vallis::bio::density::test::pins\n\n";
-        buffer << "#endif  // VALLIS_DENSITY_TESTS_PIN_VALUES_H\n";
+        buffer << "\n} // namespace vallis::bio::density::test::pins\n\n";
+        buffer << "#endif // VALLIS_DENSITY_TESTS_PIN_VALUES_H\n";
 
         std::cout << buffer.str();
         return 0;

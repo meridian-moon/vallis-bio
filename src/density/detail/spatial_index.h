@@ -16,7 +16,7 @@
 namespace OEChem {
 class OEMolBase;
 class OEAtomBase;
-}
+} // namespace OEChem
 
 namespace vallis::bio::density::detail {
 
@@ -59,8 +59,8 @@ public:
      * @param radius Maximum distance in Angstroms.
      * @return Vector of atom indices within the radius.
      */
-    [[nodiscard]] std::vector<unsigned int> FindWithinRadius(
-        double x, double y, double z, double radius) const;
+    [[nodiscard]] std::vector<unsigned int> FindWithinRadius(double x, double y, double z,
+                                                             double radius) const;
 
     /**
      * @brief Find all atoms within radius of another atom.
@@ -69,8 +69,8 @@ public:
      * @param radius Maximum distance in Angstroms.
      * @return Vector of atom indices within the radius.
      */
-    [[nodiscard]] std::vector<unsigned int> FindWithinRadius(
-        const OEChem::OEAtomBase& atom, double radius) const;
+    [[nodiscard]] std::vector<unsigned int> FindWithinRadius(const OEChem::OEAtomBase& atom,
+                                                             double radius) const;
 
     /**
      * @brief Get the number of indexed atoms.
@@ -83,6 +83,6 @@ private:
     std::unique_ptr<Impl> pimpl_;
 };
 
-}  // namespace vallis::bio::density::detail
+} // namespace vallis::bio::density::detail
 
-#endif  // VALLIS_DENSITY_DETAIL_SPATIAL_INDEX_H
+#endif // VALLIS_DENSITY_DETAIL_SPATIAL_INDEX_H

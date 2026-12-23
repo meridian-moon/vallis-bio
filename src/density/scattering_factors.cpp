@@ -20,6 +20,13 @@ double CromerMannCoeffs::Evaluate(const double s_squared) const {
 //
 // Parameterization: f0(s) = c + sum_i{ a_i * exp(-b_i * s^2) }
 // where s = sin(theta)/lambda.
+//
+// Formatting is off so that every entry stays on one line, as in maptitude;
+// clang-format would split the longer entries over three.
+// clang-format off
+// The element count comes from the initializer, which std::array cannot deduce
+// in C++17 without restating it.
+// NOLINTNEXTLINE(modernize-avoid-c-arrays)
 static const ScatteringFactorEntry SCATTERING_TABLE[] = {
     // Z=1 (H), charge=-1
     {1, -1, {{0.897661, 0.565616, 0.415815, 0.116973}, {53.1368, 15.187, 186.576, 3.56709}, 0.002389}},
@@ -537,15 +544,15 @@ static const ScatteringFactorEntry SCATTERING_TABLE[] = {
     // Z=98 (Cf), charge=0
     {98, 0, {{36.9185, 25.1995, 18.3317, 4.24391}, {0.437533, 3.00775, 12.4044, 83.7881}, 13.2674}},
 };
+// clang-format on
 
 static constexpr size_t SCATTERING_TABLE_SIZE = std::size(SCATTERING_TABLE);
 
-const CromerMannCoeffs* get_scattering_factors(
-    const unsigned int atomic_number, const int formal_charge) {
+const CromerMannCoeffs* get_scattering_factors(const unsigned int atomic_number,
+                                               const int formal_charge) {
     // First try exact match
     for (const auto& entry : SCATTERING_TABLE) {
-        if (entry.atomic_number == atomic_number &&
-            entry.formal_charge == formal_charge) {
+        if (entry.atomic_number == atomic_number && entry.formal_charge == formal_charge) {
             return &entry.coeffs;
         }
     }
@@ -553,8 +560,7 @@ const CromerMannCoeffs* get_scattering_factors(
     // Fall back to neutral atom
     if (formal_charge != 0) {
         for (const auto& entry : SCATTERING_TABLE) {
-            if (entry.atomic_number == atomic_number &&
-                entry.formal_charge == 0) {
+            if (entry.atomic_number == atomic_number && entry.formal_charge == 0) {
                 return &entry.coeffs;
             }
         }
@@ -568,4 +574,4 @@ const ScatteringFactorEntry* get_scattering_factor_table(size_t& count) {
     return SCATTERING_TABLE;
 }
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density

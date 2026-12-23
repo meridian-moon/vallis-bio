@@ -29,10 +29,10 @@ namespace vallis::bio::density {
  * @endcode
  */
 struct Residue {
-    std::string name;           ///< Residue name (e.g., "ALA", "GLY")
-    int number = 0;             ///< PDB residue number
-    std::string chain;          ///< Chain identifier (e.g., "A", "B")
-    std::string insert_code;    ///< PDB insertion code (usually " ")
+    std::string name;        ///< Residue name (e.g., "ALA", "GLY")
+    int number = 0;          ///< PDB residue number
+    std::string chain;       ///< Chain identifier (e.g., "A", "B")
+    std::string insert_code; ///< PDB insertion code (usually " ")
 
     /// @brief Default constructor.
     Residue() = default;
@@ -45,8 +45,7 @@ struct Residue {
      * @param chain Chain identifier.
      * @param insert_code Insertion code (default: " ").
      */
-    Residue(std::string name, int number, std::string chain,
-            std::string insert_code = " ");
+    Residue(std::string name, int number, std::string chain, std::string insert_code = " ");
 
     /**
      * @brief Create a Residue from an OpenEye atom's residue information.
@@ -67,7 +66,7 @@ struct Residue {
     bool operator<(const Residue& other) const;
 };
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density
 
 // Hash specialization for use in unordered containers
 namespace std {
@@ -75,6 +74,6 @@ template <>
 struct hash<vallis::bio::density::Residue> {
     size_t operator()(const vallis::bio::density::Residue& r) const;
 };
-}  // namespace std
+} // namespace std
 
-#endif  // VALLIS_DENSITY_RESIDUE_H
+#endif // VALLIS_DENSITY_RESIDUE_H

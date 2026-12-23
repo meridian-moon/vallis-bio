@@ -10,6 +10,7 @@
 #include <oegrid.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <numeric>
@@ -22,10 +23,10 @@
 namespace vallis::bio::density {
 
 // Import detail helpers into this TU
-using detail::MapStats;
-using detail::pearson_correlation;
 using detail::ediam_sigmoid;
 using detail::fibonacci_sphere_points;
+using detail::MapStats;
+using detail::pearson_correlation;
 using detail::SpatialIndex;
 
 // ---- Radial sweep validation ----
@@ -62,7 +63,8 @@ static std::string DescribeUnusableRadius(const char* label, bool adaptive, doub
     if (!std::isfinite(max_r) || max_r <= 0.0) {
         message << label << " radial sweep needs a positive maximum radius (got " << max_r << ")";
         if (adaptive) {
-            message << "; the adaptive radius is twice the atom's own, so this atom has none assigned";
+            message
+                << "; the adaptive radius is twice the atom's own, so this atom has none assigned";
         }
         return message.str();
     }
@@ -130,11 +132,11 @@ static std::string DescribeUnusableSweep(RadialSampling mode, double step, doubl
                                          unsigned int num_points) {
     const bool adaptive = (mode == RadialSampling::ADAPTIVE);
     const char* label = adaptive ? "Adaptive" : "Fixed";
-    const std::string step_problem = DescribeUnusableStep(label, step);
+    std::string step_problem = DescribeUnusableStep(label, step);
     if (!step_problem.empty()) {
         return step_problem;
     }
-    const std::string radius_problem = DescribeUnusableRadius(label, adaptive, max_r);
+    std::string radius_problem = DescribeUnusableRadius(label, adaptive, max_r);
     if (!radius_problem.empty()) {
         return radius_problem;
     }
@@ -163,10 +165,13 @@ static MapStats compute_map_stats(const OESystem::OESkewGrid& grid) {
     return detail::compute_map_stats(values);
 }
 
-static void get_map_normalization(const OESystem::OESkewGrid& grid,
-                                  double& A, double& B) {
+static void get_map_normalization(const OESystem::OESkewGrid& grid, double& A, double& B) {
     const unsigned int size = grid.GetSize();
-    if (size == 0) { A = 1.0; B = 0.0; return; }
+    if (size == 0) {
+        A = 1.0;
+        B = 0.0;
+        return;
+    }
     const float* raw = grid.GetValues();
     std::vector<double> values(size);
     for (unsigned int i = 0; i < size; ++i) {
@@ -177,10 +182,8 @@ static void get_map_normalization(const OESystem::OESkewGrid& grid,
 
 // ---- Helper: collect atoms grouped by residue ----
 
-static std::map<Residue, std::vector<const OEChem::OEAtomBase*>>
-CollectAtomsByResidue(
-    OEChem::OEMolBase& mol,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask) {
+static std::map<Residue, std::vector<const OEChem::OEAtomBase*>> CollectAtomsByResidue(
+    OEChem::OEMolBase& mol, const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask) {
     std::map<Residue, std::vector<const OEChem::OEAtomBase*>> result;
 
     for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(); atom; ++atom) {
@@ -196,11 +199,10 @@ CollectAtomsByResidue(
 
 // ---- Helper: get atom coordinates ----
 
-static void GetAtomCoords(const OEChem::OEMolBase& mol,
-                          const OEChem::OEAtomBase& atom,
-                          double& x, double& y, double& z) {
-    float coords[3];
-    mol.GetCoords(&atom, coords);
+static void GetAtomCoords(const OEChem::OEMolBase& mol, const OEChem::OEAtomBase& atom, double& x,
+                          double& y, double& z) {
+    std::array<float, 3> coords{};
+    mol.GetCoords(&atom, coords.data());
     x = coords[0];
     y = coords[1];
     z = coords[2];
@@ -216,8 +218,9 @@ static double scoring_radius(const OEChem::OEAtomBase& atom, const double resolu
 // ---- Helper: assign Bondi VDW radii if missing ----
 
 void detail::assign_missing_radii(OEChem::OEMolBase& mol) {
-    for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(OEChem::OEIsHeavy()); atom; ++atom) {
-        if (atom->GetRadius() > 0.0) return;  // radii already assigned
+    for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(OEChem::OEIsHeavy()); atom;
+         ++atom) {
+        if (atom->GetRadius() > 0.0) return; // radii already assigned
     }
     OEChem::OEAssignBondiVdWRadii(mol);
 }
@@ -296,13 +299,10 @@ static double rsr_atom_radius(const RsrOptions& options, const OEChem::OEAtomBas
 
 // ==== Density scoring functions ====
 
-DensityScoreResult rscc(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& grid,
-    const double resolution,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
-    const OESystem::OESkewGrid* calc_grid,
-    const RsccOptions& options) {
+DensityScoreResult rscc(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid,
+                        const double resolution,
+                        const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
+                        const OESystem::OESkewGrid* calc_grid, const RsccOptions& options) {
     require_usable_resolution(resolution);
     if (options.GetAtomRadiusMethod() == AtomRadius::ADAPTIVE) {
         RejectAdaptiveRsccRadius();
@@ -335,8 +335,7 @@ DensityScoreResult rscc(
             GetAtomCoords(mol, *atom, x, y, z);
 
             if (!grid::grid_contains(gp, x, y, z)) {
-                result.by_atom[atom->GetIdx()] =
-                    std::numeric_limits<double>::quiet_NaN();
+                result.by_atom[atom->GetIdx()] = std::numeric_limits<double>::quiet_NaN();
                 continue;
             }
 
@@ -344,8 +343,7 @@ DensityScoreResult rscc(
 
             auto pts = grid::get_atom_grid_points(grid, x, y, z, radius);
             if (pts.empty()) {
-                result.by_atom[atom->GetIdx()] =
-                    std::numeric_limits<double>::quiet_NaN();
+                result.by_atom[atom->GetIdx()] = std::numeric_limits<double>::quiet_NaN();
                 continue;
             }
 
@@ -359,23 +357,19 @@ DensityScoreResult rscc(
             }
 
             // Per-atom RSCC
-            result.by_atom[atom->GetIdx()] =
-                pearson_correlation(obs_vals, calc_vals);
+            result.by_atom[atom->GetIdx()] = pearson_correlation(obs_vals, calc_vals);
 
             res_obs.insert(res_obs.end(), obs_vals.begin(), obs_vals.end());
-            res_calc.insert(res_calc.end(),
-                calc_vals.begin(), calc_vals.end());
+            res_calc.insert(res_calc.end(), calc_vals.begin(), calc_vals.end());
         }
 
         // Per-residue RSCC over union of grid points
         if (!res_obs.empty()) {
             result.by_residue[res] = pearson_correlation(res_obs, res_calc);
             all_obs.insert(all_obs.end(), res_obs.begin(), res_obs.end());
-            all_calc.insert(all_calc.end(),
-                res_calc.begin(), res_calc.end());
+            all_calc.insert(all_calc.end(), res_calc.begin(), res_calc.end());
         } else {
-            result.by_residue[res] =
-                std::numeric_limits<double>::quiet_NaN();
+            result.by_residue[res] = std::numeric_limits<double>::quiet_NaN();
         }
     }
 
@@ -389,13 +383,9 @@ DensityScoreResult rscc(
     return result;
 }
 
-DensityScoreResult rsr(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& grid,
-    double resolution,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
-    const OESystem::OESkewGrid* calc_grid,
-    const RsrOptions& options) {
+DensityScoreResult rsr(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid, double resolution,
+                       const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
+                       const OESystem::OESkewGrid* calc_grid, const RsrOptions& options) {
     require_usable_resolution(resolution);
     detail::assign_missing_radii(mol);
 
@@ -423,8 +413,7 @@ DensityScoreResult rsr(
             GetAtomCoords(mol, *atom, x, y, z);
 
             if (!grid::grid_contains(gp, x, y, z)) {
-                result.by_atom[atom->GetIdx()] =
-                    std::numeric_limits<double>::quiet_NaN();
+                result.by_atom[atom->GetIdx()] = std::numeric_limits<double>::quiet_NaN();
                 continue;
             }
 
@@ -432,8 +421,7 @@ DensityScoreResult rsr(
 
             auto pts = grid::get_atom_grid_points(grid, x, y, z, radius);
             if (pts.empty()) {
-                result.by_atom[atom->GetIdx()] =
-                    std::numeric_limits<double>::quiet_NaN();
+                result.by_atom[atom->GetIdx()] = std::numeric_limits<double>::quiet_NaN();
                 continue;
             }
 
@@ -453,12 +441,10 @@ DensityScoreResult rsr(
                 den += std::abs(obs_vals[i] + calc_vals[i]);
             }
             result.by_atom[atom->GetIdx()] =
-                (den > 0.0) ? (num / den)
-                            : std::numeric_limits<double>::quiet_NaN();
+                (den > 0.0) ? (num / den) : std::numeric_limits<double>::quiet_NaN();
 
             res_obs.insert(res_obs.end(), obs_vals.begin(), obs_vals.end());
-            res_calc.insert(res_calc.end(),
-                calc_vals.begin(), calc_vals.end());
+            res_calc.insert(res_calc.end(), calc_vals.begin(), calc_vals.end());
         }
 
         // Per-residue RSR over union of grid points
@@ -469,14 +455,11 @@ DensityScoreResult rsr(
                 den += std::abs(res_obs[i] + res_calc[i]);
             }
             result.by_residue[res] =
-                (den > 0.0) ? (num / den)
-                            : std::numeric_limits<double>::quiet_NaN();
+                (den > 0.0) ? (num / den) : std::numeric_limits<double>::quiet_NaN();
             all_obs.insert(all_obs.end(), res_obs.begin(), res_obs.end());
-            all_calc.insert(all_calc.end(),
-                res_calc.begin(), res_calc.end());
+            all_calc.insert(all_calc.end(), res_calc.begin(), res_calc.end());
         } else {
-            result.by_residue[res] =
-                std::numeric_limits<double>::quiet_NaN();
+            result.by_residue[res] = std::numeric_limits<double>::quiet_NaN();
         }
     }
 
@@ -487,9 +470,7 @@ DensityScoreResult rsr(
             num += std::abs(all_obs[i] - all_calc[i]);
             den += std::abs(all_obs[i] + all_calc[i]);
         }
-        result.overall =
-            (den > 0.0) ? (num / den)
-                        : std::numeric_limits<double>::quiet_NaN();
+        result.overall = (den > 0.0) ? (num / den) : std::numeric_limits<double>::quiet_NaN();
     } else {
         result.overall = std::numeric_limits<double>::quiet_NaN();
     }
@@ -545,18 +526,17 @@ static void RequireSomeAtomCanSweep(
         }
     }
     if (!first_failure.empty()) {
-        throw grid::GridError(first_failure +
-                        "; no atom in this molecule can be swept at this step, which comes from "
-                        "the resolution and the grid spacing rather than from any atom");
+        throw grid::GridError(
+            first_failure +
+            "; no atom in this molecule can be swept at this step, which comes from "
+            "the resolution and the grid spacing rather than from any atom");
     }
 }
 
-DensityScoreResult qscore(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& grid,
-    double resolution,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
-    const QScoreOptions& options) {
+DensityScoreResult qscore(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid,
+                          double resolution,
+                          const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
+                          const QScoreOptions& options) {
     require_usable_resolution(resolution);
     detail::assign_missing_radii(mol);
 
@@ -611,8 +591,8 @@ DensityScoreResult qscore(
         double R = options.GetRadialStep();
         while (R < options.GetMaxRadius() + 0.01) {
             int rkey = static_cast<int>(std::round(R * 1e6));
-            unit_spheres[rkey] = fibonacci_sphere_points(
-                0.0, 0.0, 0.0, R, static_cast<int>(options.GetNumPoints()));
+            unit_spheres[rkey] =
+                fibonacci_sphere_points(0.0, 0.0, 0.0, R, static_cast<int>(options.GetNumPoints()));
             R += options.GetRadialStep();
         }
     }
@@ -624,11 +604,9 @@ DensityScoreResult qscore(
         while (R < options.GetMaxRadius() + 0.01) {
             int rkey = static_cast<int>(std::round(R * 1e6));
             if (options.GetNormalizeMap()) {
-                ref_by_shell[rkey] =
-                    A * std::exp(-0.5 * (R / sigma) * (R / sigma)) + B;
+                ref_by_shell[rkey] = A * std::exp(-0.5 * (R / sigma) * (R / sigma)) + B;
             } else {
-                ref_by_shell[rkey] =
-                    std::exp(-(R * R) / (2.0 * sigma * sigma));
+                ref_by_shell[rkey] = std::exp(-(R * R) / (2.0 * sigma * sigma));
             }
             R += options.GetRadialStep();
         }
@@ -647,8 +625,7 @@ DensityScoreResult qscore(
             GetAtomCoords(mol, *atom, x, y, z);
 
             if (!grid::grid_contains(gp, x, y, z)) {
-                result.by_atom[atom->GetIdx()] =
-                    std::numeric_limits<double>::quiet_NaN();
+                result.by_atom[atom->GetIdx()] = std::numeric_limits<double>::quiet_NaN();
                 continue;
             }
 
@@ -673,9 +650,9 @@ DensityScoreResult qscore(
                 // way an out-of-grid atom is handled above; throwing here would discard the
                 // scores of every other atom in the molecule.
                 if (!DescribeUnusableSweep(RadialSampling::ADAPTIVE, step, max_r,
-                                           options.GetNumPoints()).empty()) {
-                    result.by_atom[atom->GetIdx()] =
-                        std::numeric_limits<double>::quiet_NaN();
+                                           options.GetNumPoints())
+                         .empty()) {
+                    result.by_atom[atom->GetIdx()] = std::numeric_limits<double>::quiet_NaN();
                     continue;
                 }
             }
@@ -705,12 +682,11 @@ DensityScoreResult qscore(
                     // Use pre-computed offsets translated to atom center
                     shell_pts.reserve(it->second.size());
                     for (const auto& off : it->second) {
-                        shell_pts.push_back(
-                            {x + off[0], y + off[1], z + off[2]});
+                        shell_pts.push_back({x + off[0], y + off[1], z + off[2]});
                     }
                 } else {
-                    shell_pts = fibonacci_sphere_points(
-                        x, y, z, R, static_cast<int>(options.GetNumPoints()));
+                    shell_pts = fibonacci_sphere_points(x, y, z, R,
+                                                        static_cast<int>(options.GetNumPoints()));
                 }
 
                 // Point isolation: remove points closer to neighbor atoms
@@ -720,8 +696,8 @@ DensityScoreResult qscore(
 
                     std::vector<std::array<double, 3>> filtered;
                     for (const auto& pt : shell_pts) {
-                        auto neighbors = spatial_idx->FindWithinRadius(
-                            pt[0], pt[1], pt[2], threshold);
+                        auto neighbors =
+                            spatial_idx->FindWithinRadius(pt[0], pt[1], pt[2], threshold);
                         bool has_other = false;
                         for (unsigned int ni : neighbors) {
                             if (ni != target_idx) {
@@ -737,13 +713,13 @@ DensityScoreResult qscore(
                     // Retry with more points if too few survived
                     if (filtered.size() < static_cast<size_t>(options.GetNumPoints())) {
                         for (int attempt = 1; attempt < 50; ++attempt) {
-                            const int n_gen = static_cast<int>(options.GetNumPoints()) + attempt * 2;
-                            auto retry_pts = fibonacci_sphere_points(
-                                x, y, z, R, n_gen);
+                            const int n_gen =
+                                static_cast<int>(options.GetNumPoints()) + attempt * 2;
+                            auto retry_pts = fibonacci_sphere_points(x, y, z, R, n_gen);
                             filtered.clear();
                             for (const auto& pt : retry_pts) {
-                                auto nbrs = spatial_idx->FindWithinRadius(
-                                    pt[0], pt[1], pt[2], threshold);
+                                auto nbrs =
+                                    spatial_idx->FindWithinRadius(pt[0], pt[1], pt[2], threshold);
                                 bool other = false;
                                 for (unsigned int ni : nbrs) {
                                     if (ni != target_idx) {
@@ -755,7 +731,8 @@ DensityScoreResult qscore(
                                     filtered.push_back(pt);
                                 }
                             }
-                            if (filtered.size() >= static_cast<size_t>(options.GetNumPoints())) break;
+                            if (filtered.size() >= static_cast<size_t>(options.GetNumPoints()))
+                                break;
                         }
                     }
                     shell_pts = std::move(filtered);
@@ -767,11 +744,9 @@ DensityScoreResult qscore(
                     if (rit != ref_by_shell.end()) {
                         ref_at_R = rit->second;
                     } else if (options.GetNormalizeMap()) {
-                        ref_at_R = A * std::exp(
-                            -0.5 * (R / sigma) * (R / sigma)) + B;
+                        ref_at_R = A * std::exp(-0.5 * (R / sigma) * (R / sigma)) + B;
                     } else {
-                        ref_at_R = std::exp(
-                            -(R * R) / (2.0 * sigma * sigma));
+                        ref_at_R = std::exp(-(R * R) / (2.0 * sigma * sigma));
                     }
 
                     for (const auto& pt : shell_pts) {
@@ -789,9 +764,9 @@ DensityScoreResult qscore(
             std::vector<double> map_vals;
             std::vector<double> map_refs;
             for (size_t i = 0; i < sample_x.size(); ++i) {
-                const double val = grid::interpolate_density_at(
-                    gp, values, sample_x[i], sample_y[i], sample_z[i],
-                    std::numeric_limits<double>::quiet_NaN());
+                const double val =
+                    grid::interpolate_density_at(gp, values, sample_x[i], sample_y[i], sample_z[i],
+                                                 std::numeric_limits<double>::quiet_NaN());
                 if (!std::isnan(val)) {
                     map_vals.push_back(val);
                     map_refs.push_back(ref_vals[i]);
@@ -814,19 +789,18 @@ DensityScoreResult qscore(
 
         // Per-residue: mean of atom Q-scores
         if (!res_q.empty()) {
-            result.by_residue[res] = std::accumulate(
-                res_q.begin(), res_q.end(), 0.0) / static_cast<double>(res_q.size());
+            result.by_residue[res] = std::accumulate(res_q.begin(), res_q.end(), 0.0) /
+                                     static_cast<double>(res_q.size());
             all_q.insert(all_q.end(), res_q.begin(), res_q.end());
         } else {
-            result.by_residue[res] =
-                std::numeric_limits<double>::quiet_NaN();
+            result.by_residue[res] = std::numeric_limits<double>::quiet_NaN();
         }
     }
 
     // Overall: mean of all atom Q-scores
     if (!all_q.empty()) {
-        result.overall = std::accumulate(
-            all_q.begin(), all_q.end(), 0.0) / static_cast<double>(all_q.size());
+        result.overall =
+            std::accumulate(all_q.begin(), all_q.end(), 0.0) / static_cast<double>(all_q.size());
     } else {
         result.overall = std::numeric_limits<double>::quiet_NaN();
     }
@@ -834,11 +808,9 @@ DensityScoreResult qscore(
     return result;
 }
 
-DensityScoreResult ediam(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& grid,
-    const double resolution,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask) {
+DensityScoreResult ediam(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid,
+                         const double resolution,
+                         const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask) {
     require_usable_resolution(resolution);
     detail::assign_missing_radii(mol);
 
@@ -863,24 +835,22 @@ DensityScoreResult ediam(
             GetAtomCoords(mol, *atom, x, y, z);
 
             if (!grid::grid_contains(gp, x, y, z)) {
-                result.by_atom[atom->GetIdx()] =
-                    std::numeric_limits<double>::quiet_NaN();
+                result.by_atom[atom->GetIdx()] = std::numeric_limits<double>::quiet_NaN();
                 continue;
             }
 
             // Sample at atom center
             std::vector<double> sigmoid_vals;
-            const double rho = grid::interpolate_density_at(gp, values, x, y, z,
-                                                  std::numeric_limits<double>::quiet_NaN());
+            const double rho = grid::interpolate_density_at(
+                gp, values, x, y, z, std::numeric_limits<double>::quiet_NaN());
             if (!std::isnan(rho) && rho_expected > 0.0) {
                 sigmoid_vals.push_back(ediam_sigmoid(rho / rho_expected));
             }
 
             // Sample at bond midpoints to heavy neighbors
-            for (OESystem::OEIter<OEChem::OEBondBase> bond = atom->GetBonds();
-                 bond; ++bond) {
+            for (OESystem::OEIter<OEChem::OEBondBase> bond = atom->GetBonds(); bond; ++bond) {
                 const OEChem::OEAtomBase* nbr = bond->GetNbr(atom);
-                if (nbr->GetAtomicNum() == 1) continue;  // skip H
+                if (nbr->GetAtomicNum() == 1) continue; // skip H
 
                 double nx, ny, nz;
                 GetAtomCoords(mol, *nbr, nx, ny, nz);
@@ -888,18 +858,17 @@ DensityScoreResult ediam(
                 const double my = (y + ny) / 2.0;
                 const double mz = (z + nz) / 2.0;
 
-                const double mid_rho = grid::interpolate_density_at(gp, values, mx, my, mz,
-                    std::numeric_limits<double>::quiet_NaN());
+                const double mid_rho = grid::interpolate_density_at(
+                    gp, values, mx, my, mz, std::numeric_limits<double>::quiet_NaN());
                 if (!std::isnan(mid_rho) && rho_expected > 0.0) {
-                    sigmoid_vals.push_back(
-                        ediam_sigmoid(mid_rho / rho_expected));
+                    sigmoid_vals.push_back(ediam_sigmoid(mid_rho / rho_expected));
                 }
             }
 
             double score;
             if (!sigmoid_vals.empty()) {
-                score = std::accumulate(sigmoid_vals.begin(),
-                    sigmoid_vals.end(), 0.0) / static_cast<double>(sigmoid_vals.size());
+                score = std::accumulate(sigmoid_vals.begin(), sigmoid_vals.end(), 0.0) /
+                        static_cast<double>(sigmoid_vals.size());
             } else {
                 score = std::numeric_limits<double>::quiet_NaN();
             }
@@ -911,19 +880,17 @@ DensityScoreResult ediam(
         }
 
         if (!res_scores.empty()) {
-            result.by_residue[res] = std::accumulate(res_scores.begin(),
-                res_scores.end(), 0.0) / static_cast<double>(res_scores.size());
-            all_scores.insert(all_scores.end(),
-                res_scores.begin(), res_scores.end());
+            result.by_residue[res] = std::accumulate(res_scores.begin(), res_scores.end(), 0.0) /
+                                     static_cast<double>(res_scores.size());
+            all_scores.insert(all_scores.end(), res_scores.begin(), res_scores.end());
         } else {
-            result.by_residue[res] =
-                std::numeric_limits<double>::quiet_NaN();
+            result.by_residue[res] = std::numeric_limits<double>::quiet_NaN();
         }
     }
 
     if (!all_scores.empty()) {
-        result.overall = std::accumulate(all_scores.begin(),
-            all_scores.end(), 0.0) / static_cast<double>(all_scores.size());
+        result.overall = std::accumulate(all_scores.begin(), all_scores.end(), 0.0) /
+                         static_cast<double>(all_scores.size());
     } else {
         result.overall = std::numeric_limits<double>::quiet_NaN();
     }
@@ -931,11 +898,9 @@ DensityScoreResult ediam(
     return result;
 }
 
-DensityScoreResult coverage(
-    OEChem::OEMolBase& mol,
-    const OESystem::OESkewGrid& grid,
-    const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
-    const CoverageOptions& options) {
+DensityScoreResult coverage(OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid,
+                            const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
+                            const CoverageOptions& options) {
     detail::assign_missing_radii(mol);
     auto residue_atoms = CollectAtomsByResidue(mol, mask);
     if (residue_atoms.empty()) {
@@ -960,15 +925,13 @@ DensityScoreResult coverage(
             GetAtomCoords(mol, *atom, x, y, z);
 
             if (!grid::grid_contains(gp, x, y, z)) {
-                result.by_atom[atom->GetIdx()] =
-                    std::numeric_limits<double>::quiet_NaN();
+                result.by_atom[atom->GetIdx()] = std::numeric_limits<double>::quiet_NaN();
                 continue;
             }
 
             const double rho = grid::interpolate_density_at(gp, values, x, y, z);
             if (std::isnan(rho)) {
-                result.by_atom[atom->GetIdx()] =
-                    std::numeric_limits<double>::quiet_NaN();
+                result.by_atom[atom->GetIdx()] = std::numeric_limits<double>::quiet_NaN();
                 continue;
             }
 
@@ -978,20 +941,18 @@ DensityScoreResult coverage(
         }
 
         if (!res_scores.empty()) {
-            const double res_mean = std::accumulate(res_scores.begin(),
-                res_scores.end(), 0.0) / static_cast<double>(res_scores.size());
+            const double res_mean = std::accumulate(res_scores.begin(), res_scores.end(), 0.0) /
+                                    static_cast<double>(res_scores.size());
             result.by_residue[res] = res_mean;
-            all_scores.insert(all_scores.end(),
-                res_scores.begin(), res_scores.end());
+            all_scores.insert(all_scores.end(), res_scores.begin(), res_scores.end());
         } else {
-            result.by_residue[res] =
-                std::numeric_limits<double>::quiet_NaN();
+            result.by_residue[res] = std::numeric_limits<double>::quiet_NaN();
         }
     }
 
     if (!all_scores.empty()) {
-        result.overall = std::accumulate(all_scores.begin(),
-            all_scores.end(), 0.0) / static_cast<double>(all_scores.size());
+        result.overall = std::accumulate(all_scores.begin(), all_scores.end(), 0.0) /
+                         static_cast<double>(all_scores.size());
     } else {
         result.overall = std::numeric_limits<double>::quiet_NaN();
     }
@@ -999,4 +960,4 @@ DensityScoreResult coverage(
     return result;
 }
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density

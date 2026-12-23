@@ -34,8 +34,7 @@ namespace grid = vallis::chem::grid;
  */
 class StructureError : public std::runtime_error {
 public:
-    explicit StructureError(const std::string& message)
-        : std::runtime_error(message) {}
+    explicit StructureError(const std::string& message) : std::runtime_error(message) {}
 };
 
 /// Reject a resolution that is not a finite positive value.
@@ -55,6 +54,6 @@ inline void require_usable_resolution(double resolution) {
     }
 }
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density
 
-#endif  // VALLIS_DENSITY_ERROR_H
+#endif // VALLIS_DENSITY_ERROR_H

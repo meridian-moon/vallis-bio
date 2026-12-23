@@ -20,10 +20,10 @@ namespace vallis::bio::density {
  * @brief Atom radius computation method for density scoring.
  */
 enum class AtomRadius {
-    FIXED,     ///< Same radius for all atoms
-    SCALED,    ///< atom->GetRadius() * scaling factor
-    BINNED,    ///< Resolution-dependent bin (Phenix/CCTBX)
-    ADAPTIVE   ///< B-factor and resolution dependent (Tickle 2012)
+    FIXED,   ///< Same radius for all atoms
+    SCALED,  ///< atom->GetRadius() * scaling factor
+    BINNED,  ///< Resolution-dependent bin (Phenix/CCTBX)
+    ADAPTIVE ///< B-factor and resolution dependent (Tickle 2012)
 };
 
 namespace detail {
@@ -53,7 +53,7 @@ inline void RequireDeclaredAtomRadius(const char* what, AtomRadius method) {
             << ")";
     throw std::invalid_argument(message.str());
 }
-}  // namespace detail
+} // namespace detail
 
 /**
  * @brief Configuration for RSCC density scoring.
@@ -172,19 +172,19 @@ inline void RequirePositiveFinite(const char* what, double value) {
 inline void RequireAtMost(const char* what, double value, double limit) {
     if (value > limit) {
         std::ostringstream message;
-        message << "QScoreOptions::" << what << " requires a value of at most " << limit
-                << " (got " << value << ")";
+        message << "QScoreOptions::" << what << " requires a value of at most " << limit << " (got "
+                << value << ")";
         throw std::invalid_argument(message.str());
     }
 }
-}  // namespace detail
+} // namespace detail
 
 /**
  * @brief Radial sampling strategy for Q-score computation.
  */
 enum class RadialSampling {
-    FIXED,     ///< Fixed radial step and max radius
-    ADAPTIVE   ///< Grid-spacing and atom-radius dependent
+    FIXED,   ///< Fixed radial step and max radius
+    ADAPTIVE ///< Grid-spacing and atom-radius dependent
 };
 
 namespace detail {
@@ -210,7 +210,7 @@ inline void RequireDeclaredRadialSampling(RadialSampling method) {
             << static_cast<int>(method) << ")";
     throw std::invalid_argument(message.str());
 }
-}  // namespace detail
+} // namespace detail
 
 /**
  * @brief Configuration for Q-score density scoring (Pintilie et al., 2020).
@@ -256,14 +256,14 @@ public:
         if (num_points == 0) {
             // num_points is unsigned, so zero is the only reachable bad value; name
             // it anyway, per the "errors carry their values" rule in spec 5.3.
-            throw std::invalid_argument("QScoreOptions::SetNumPoints requires at least one point, got " +
-                                        std::to_string(num_points));
+            throw std::invalid_argument(
+                "QScoreOptions::SetNumPoints requires at least one point, got " +
+                std::to_string(num_points));
         }
         if (num_points > MAX_NUM_POINTS) {
-            throw std::invalid_argument("QScoreOptions::SetNumPoints requires at most " +
-                                        std::to_string(MAX_NUM_POINTS) +
-                                        " points (MAX_NUM_POINTS), got " +
-                                        std::to_string(num_points));
+            throw std::invalid_argument(
+                "QScoreOptions::SetNumPoints requires at most " + std::to_string(MAX_NUM_POINTS) +
+                " points (MAX_NUM_POINTS), got " + std::to_string(num_points));
         }
         num_points_ = num_points;
     }
@@ -282,13 +282,13 @@ public:
     RadialSampling GetRadialSampling() const { return radial_sampling_; }
 
 private:
-    double sigma_ = 0.6;                              ///< Gaussian width in Angstroms
-    double d_rad_ = 0.5;                              ///< Radial step size in Angstroms
-    double to_rad_ = 2.0;                             ///< Maximum sampling radius in Angstroms
-    unsigned int num_points_ = 8;                     ///< Points per radial shell
-    bool normalize_map_ = true;                       ///< Normalize map before scoring
-    bool isolate_points_ = true;                      ///< Exclude shell points near neighbor atoms
-    RadialSampling radial_sampling_ = RadialSampling::FIXED;  ///< Radial sampling strategy
+    double sigma_ = 0.6;          ///< Gaussian width in Angstroms
+    double d_rad_ = 0.5;          ///< Radial step size in Angstroms
+    double to_rad_ = 2.0;         ///< Maximum sampling radius in Angstroms
+    unsigned int num_points_ = 8; ///< Points per radial shell
+    bool normalize_map_ = true;   ///< Normalize map before scoring
+    bool isolate_points_ = true;  ///< Exclude shell points near neighbor atoms
+    RadialSampling radial_sampling_ = RadialSampling::FIXED; ///< Radial sampling strategy
 };
 
 /**
@@ -325,6 +325,6 @@ private:
     double sigma_ = 1.0;
 };
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density
 
-#endif  // VALLIS_DENSITY_OPTIONS_H
+#endif // VALLIS_DENSITY_OPTIONS_H

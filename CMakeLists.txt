@@ -52,6 +52,26 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(nlohmann_json)
 
+# nanoflann is header-only and used only by the density module's internal
+# kd-tree (src/density/detail/spatial_index.h), so libvallis_bio links it
+# PRIVATE.
+FetchContent_Declare(
+    nanoflann
+    GIT_REPOSITORY https://github.com/jlblancoc/nanoflann.git
+    GIT_TAG v1.5.5
+    GIT_SHALLOW TRUE
+)
+
+# nanoflann's examples and unit tests are not this project's to build or run.
+# Its tests also register with this project's ctest, and their build step names
+# no configuration, so under a multi-config generator a Release ctest run
+# reports nanoflann's unit_tests_run as Not Run. nanoflann declares CMake 3.5,
+# under which option() ignores a plain variable unless CMP0077 defaults to NEW.
+set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+set(NANOFLANN_BUILD_EXAMPLES OFF)
+set(NANOFLANN_BUILD_TESTS OFF)
+FetchContent_MakeAvailable(nanoflann)
+
 if(VALLIS_BIO_BUILD_PYTHON)
     find_package(Python3 COMPONENTS Interpreter Development REQUIRED)
     # vallis-bio's modules %import vallis-chem's interfaces, so both
@@ -138,6 +158,10 @@ endif()
 
 find_package(OpenEye REQUIRED)
 
+# OpenMP parallelizes the density module's structure-factor accumulation. It is
+# optional: without it DensityCalculator runs the same loops serially.
+find_package(OpenMP)
+
 # Library
 #
 # The protein suites (suites.cpp) nest every check, so the library always
@@ -173,6 +197,13 @@ set(VALLIS_BIO_SOURCES
     src/annotation/feature_mapping.cpp
     src/annotation/uniprot_annotator.cpp
     src/annotation/uniprot_entry.cpp
+    src/density/density_calculator.cpp
+    src/density/map_ops.cpp
+    src/density/metric.cpp
+    src/density/residue.cpp
+    src/density/result.cpp
+    src/density/scattering_factors.cpp
+    src/density/spatial_index.cpp
 )
 
 add_library(vallis_bio SHARED ${VALLIS_BIO_SOURCES})
@@ -207,12 +238,28 @@ set_target_properties(vallis_bio PROPERTIES
 # The checks' private helpers (data/, geometry/, hbond/,
 # assessments/geometry_outliers.h) are included relative to
 # src/health, as they were in oehealth's src/. The annotation
-# module's private headers are included relative to src/annotation.
+# module's private headers are included relative to src/annotation, and the
+# density module's (detail/...) relative to src/density.
 target_include_directories(vallis_bio
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/health
         ${CMAKE_CURRENT_SOURCE_DIR}/src/annotation
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/density
 )
+
+# PocketFFT is a vendored single header (third_party/pocketfft, BSD-3-Clause)
+# rather than a fetched or system dependency: it has no releases to pin and the
+# wheel builds run with FetchContent disconnected. It is PRIVATE because no
+# public header names it.
+#
+# Multithreading is off because DensityCalculator only ever asks for one
+# thread. The threaded build would add a process-wide thread pool, a
+# pthread_atfork handler and a hardware_concurrency() call at load time --
+# exactly the kind of global FFT state that made the previous FFTW dependency
+# collide with the copy OpenEye statically embeds in liboegrid.
+target_include_directories(vallis_bio
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/pocketfft)
+target_compile_definitions(vallis_bio PRIVATE POCKETFFT_NO_MULTITHREADING)
 
 target_include_directories(vallis_bio
     PUBLIC
@@ -221,17 +268,26 @@ target_include_directories(vallis_bio
 )
 
 # VallisChem::vallis_chem carries no OpenEye link dependency, and the protein
-# sources include oechem.h and oebio.h themselves.
+# sources include oechem.h and oebio.h themselves. The density sources use
+# OESkewGrid, hence OEGrid.
 target_link_libraries(vallis_bio
     PUBLIC
         VallisChem::vallis_chem
         OpenEye::OEChem
         OpenEye::OEBio
+        OpenEye::OEGrid
     PRIVATE
-        # Included only by .cpp files. The BUILD_INTERFACE wrapper keeps the
-        # header-only json target out of the installed export set.
+        # Included only by .cpp files. The BUILD_INTERFACE wrappers keep the
+        # header-only json and nanoflann targets out of the installed export
+        # set.
         $<BUILD_INTERFACE:nlohmann_json::nlohmann_json>
+        $<BUILD_INTERFACE:nanoflann::nanoflann>
 )
+
+if(OpenMP_CXX_FOUND)
+    target_link_libraries(vallis_bio PRIVATE OpenMP::OpenMP_CXX)
+    target_compile_definitions(vallis_bio PRIVATE VALLIS_BIO_USE_OPENMP)
+endif()
 
 # OpenEye pulls in windows.h, whose wingdi.h defines an ERROR macro that breaks
 # Severity::ERROR and Status::ERROR where the checks name them after OpenEye's

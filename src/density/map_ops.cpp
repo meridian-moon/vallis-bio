@@ -8,6 +8,7 @@
 #include <oegrid.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iomanip>
 #include <limits>
@@ -28,12 +29,12 @@ void RequireSetter(const bool ok, const char* setter, Args... args) {
     if (ok) return;
     std::ostringstream message;
     message << "OESkewGrid::" << setter << " rejected (";
-    // A zero-length array is ill-formed, so the empty pack must not reach the
-    // declaration at all. No caller passes one today; the guard keeps the next
-    // one from being a compile error in a template that only instantiates on the
+    // No caller passes an empty pack today. The guard keeps one from compiling a
+    // loop over zero elements (an always-false unsigned comparison some
+    // compilers warn about) in a template that only instantiates on the
     // failure path.
     if constexpr (sizeof...(args) > 0) {
-        const double values[] = {static_cast<double>(args)...};
+        const std::array<double, sizeof...(args)> values = {static_cast<double>(args)...};
         for (size_t i = 0; i < sizeof...(args); ++i) {
             if (i) message << ", ";
             message << values[i];
@@ -60,8 +61,7 @@ constexpr double MAX_PAD_INTERVALS =
 /// by that same interval, so a coarse interval overflows the edge at a count far
 /// inside MAX_PAD_INTERVALS, and a fine one overflows the count at an edge far
 /// inside this.
-constexpr double MAX_PAD_CELL_EDGE =
-    static_cast<double>(std::numeric_limits<float>::max());
+constexpr double MAX_PAD_CELL_EDGE = static_cast<double>(std::numeric_limits<float>::max());
 
 /// Largest magnitude wrap_and_pad_grid may convert to a float atom coordinate.
 ///
@@ -74,29 +74,27 @@ constexpr double MAX_PAD_CELL_EDGE =
 /// does not -- it caps what SetMid converts, over a region measured for midpoints
 /// rather than for atom positions -- so folding them together would extend that
 /// argument to a quantity it was never made about.
-constexpr double MAX_SHIFTED_COORD =
-    static_cast<double>(std::numeric_limits<float>::max());
+constexpr double MAX_SHIFTED_COORD = static_cast<double>(std::numeric_limits<float>::max());
 
-}  // namespace
+} // namespace
 
 /// Render a grid's geometry for an error message: dimensions, centre, spacing.
 static std::string DescribeGeometry(const OESystem::OESkewGrid& grid) {
     const grid::GridParams gp = grid::get_grid_params(grid);
     std::ostringstream out;
     out << std::setprecision(std::numeric_limits<float>::max_digits10);
-    out << gp.x_dim << "x" << gp.y_dim << "x" << gp.z_dim
-        << " centred at (" << grid.GetXMid() << ", " << grid.GetYMid() << ", "
-        << grid.GetZMid() << ") spacing (" << gp.x_spacing << ", "
+    out << gp.x_dim << "x" << gp.y_dim << "x" << gp.z_dim << " centred at (" << grid.GetXMid()
+        << ", " << grid.GetYMid() << ", " << grid.GetZMid() << ") spacing (" << gp.x_spacing << ", "
         << gp.y_spacing << ", " << gp.z_spacing << ")";
     return out.str();
 }
 
-OESystem::OESkewGrid* diff_to_calc(
-    const OESystem::OESkewGrid& obs_grid,
-    const OESystem::OESkewGrid& diff_grid) {
+OESystem::OESkewGrid* diff_to_calc(const OESystem::OESkewGrid& obs_grid,
+                                   const OESystem::OESkewGrid& diff_grid) {
     if (!grid::same_grid_geometry(obs_grid, diff_grid)) {
-        throw grid::GridError("Observed and difference grids must have identical geometry: observed is " +
-                        DescribeGeometry(obs_grid) + ", difference is " + DescribeGeometry(diff_grid));
+        throw grid::GridError(
+            "Observed and difference grids must have identical geometry: observed is " +
+            DescribeGeometry(obs_grid) + ", difference is " + DescribeGeometry(diff_grid));
     }
 
     auto* result = new OESystem::OESkewGrid(obs_grid);
@@ -113,23 +111,21 @@ OESystem::OESkewGrid* diff_to_calc(
     return result;
 }
 
-OESystem::OESkewGrid* wrap_and_pad_grid(
-    const OESystem::OESkewGrid& grid,
-    OEChem::OEMolBase& mol,
-    const double cell_a, const double cell_b, const double cell_c,
-    const double padding) {
+OESystem::OESkewGrid* wrap_and_pad_grid(const OESystem::OESkewGrid& grid, OEChem::OEMolBase& mol,
+                                        const double cell_a, const double cell_b,
+                                        const double cell_c, const double padding) {
     // The centroid shift below divides by each cell edge, which is infinite for a
     // zero divisor and meaningless for a non-finite one, so the molecule is
     // translated to nowhere and every voxel of the padded grid comes back NaN with
     // no error. This runs before the commensurability check because that check
     // would report a zero edge as a mismatch rather than as the nonsense it is.
-    const double edges[3] = {cell_a, cell_b, cell_c};
-    const char* edge_names[3] = {"cell_a", "cell_b", "cell_c"};
+    const std::array<double, 3> edges = {cell_a, cell_b, cell_c};
+    const std::array<const char*, 3> edge_names = {"cell_a", "cell_b", "cell_c"};
     for (int i = 0; i < 3; ++i) {
         if (!std::isfinite(edges[i]) || edges[i] <= 0.0) {
             std::ostringstream message;
-            message << "wrap_and_pad_grid requires a finite positive " << edge_names[i]
-                    << " (got " << edges[i] << ")";
+            message << "wrap_and_pad_grid requires a finite positive " << edge_names[i] << " (got "
+                    << edges[i] << ")";
             throw grid::CellError(message.str());
         }
     }
@@ -145,8 +141,8 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
     // inside, which is the opposite of what a margin means.
     if (!std::isfinite(padding) || padding < 0.0) {
         std::ostringstream message;
-        message << "wrap_and_pad_grid requires a finite non-negative padding (got "
-                << padding << ")";
+        message << "wrap_and_pad_grid requires a finite non-negative padding (got " << padding
+                << ")";
         throw grid::GridError(message.str());
     }
 
@@ -162,9 +158,10 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
     // Compute heavy-atom centroid
     double cx = 0.0, cy = 0.0, cz = 0.0;
     int n = 0;
-    float coords[3];
-    for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(OEChem::OEIsHeavy()); atom; ++atom) {
-        mol.GetCoords(&(*atom), coords);
+    std::array<float, 3> coords{};
+    for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(OEChem::OEIsHeavy()); atom;
+         ++atom) {
+        mol.GetCoords(&(*atom), coords.data());
         cx += coords[0];
         cy += coords[1];
         cz += coords[2];
@@ -174,8 +171,9 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
         // nullptr from this function means "no padding was needed". An empty heavy
         // atom set is a different condition entirely and must not share that
         // signal -- the Python wrapper maps nullptr to "return the grid unchanged".
-        throw StructureError("wrap_and_pad_grid requires at least one heavy atom; the molecule has " +
-                             std::to_string(mol.NumAtoms()) + " atom(s), none of them heavy");
+        throw StructureError(
+            "wrap_and_pad_grid requires at least one heavy atom; the molecule has " +
+            std::to_string(mol.NumAtoms()) + " atom(s), none of them heavy");
     }
     cx /= n;
     cy /= n;
@@ -190,7 +188,7 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
     const double shift_y = std::round((grid_ymid - cy) / cell_b) * cell_b;
     const double shift_z = std::round((grid_zmid - cz) / cell_c) * cell_c;
 
-    static const char* const AXIS[3] = {"x", "y", "z"};
+    static const std::array<const char*, 3> AXIS = {"x", "y", "z"};
 
     if (std::abs(shift_x) > 0.01 || std::abs(shift_y) > 0.01 || std::abs(shift_z) > 0.01) {
         // The sum is a double and the write loop below narrows it to a float,
@@ -207,9 +205,9 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
         // the molecule still as the caller left it. This walks the same atoms the
         // write loop walks, not the heavy-atom set the centroid came from,
         // because it is the write loop's atoms whose coordinates are narrowed.
-        const double shifts[3] = {shift_x, shift_y, shift_z};
+        const std::array<double, 3> shifts = {shift_x, shift_y, shift_z};
         for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(); atom; ++atom) {
-            mol.GetCoords(&(*atom), coords);
+            mol.GetCoords(&(*atom), coords.data());
             for (int i = 0; i < 3; ++i) {
                 const double shifted = static_cast<double>(coords[i]) + shifts[i];
                 // Negated so a NaN falls on the reject side rather than through it.
@@ -227,13 +225,11 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
         }
 
         for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(); atom; ++atom) {
-            mol.GetCoords(&(*atom), coords);
-            float shifted[3] = {
-                static_cast<float>(coords[0] + shift_x),
-                static_cast<float>(coords[1] + shift_y),
-                static_cast<float>(coords[2] + shift_z)
-            };
-            mol.SetCoords(&(*atom), shifted);
+            mol.GetCoords(&(*atom), coords.data());
+            std::array<float, 3> shifted = {static_cast<float>(coords[0] + shift_x),
+                                            static_cast<float>(coords[1] + shift_y),
+                                            static_cast<float>(coords[2] + shift_z)};
+            mol.SetCoords(&(*atom), shifted.data());
         }
     }
 
@@ -245,8 +241,9 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
     double max_y = std::numeric_limits<double>::lowest();
     double max_z = std::numeric_limits<double>::lowest();
 
-    for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(OEChem::OEIsHeavy()); atom; ++atom) {
-        mol.GetCoords(&(*atom), coords);
+    for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(OEChem::OEIsHeavy()); atom;
+         ++atom) {
+        mol.GetCoords(&(*atom), coords.data());
         min_x = std::min(min_x, static_cast<double>(coords[0]));
         min_y = std::min(min_y, static_cast<double>(coords[1]));
         min_z = std::min(min_z, static_cast<double>(coords[2]));
@@ -270,13 +267,9 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
     const double grid_ymax = gp.y_origin + (gp.y_dim - 1) * gp.y_spacing;
     const double grid_zmax = gp.z_origin + (gp.z_dim - 1) * gp.z_spacing;
 
-    const bool needs_pad =
-        (min_x - padding < grid_xmin) ||
-        (max_x + padding > grid_xmax) ||
-        (min_y - padding < grid_ymin) ||
-        (max_y + padding > grid_ymax) ||
-        (min_z - padding < grid_zmin) ||
-        (max_z + padding > grid_zmax);
+    const bool needs_pad = (min_x - padding < grid_xmin) || (max_x + padding > grid_xmax) ||
+                           (min_y - padding < grid_ymin) || (max_y + padding > grid_ymax) ||
+                           (min_z - padding < grid_zmin) || (max_z + padding > grid_zmax);
 
     if (!needs_pad) return nullptr;
 
@@ -290,14 +283,12 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
     // returns dims 10^3 with the same 4.75 midpoint, node 0 at 0.25 and a span of
     // [0.25, 9.25], which leaves a quarter of an Angstrom of the requested extent
     // outside the grid on each face. Note the node origin is NOT minmax[0].
-    const double minmax[6] = {
-        min_x - padding, min_y - padding, min_z - padding,
-        max_x + padding, max_y + padding, max_z + padding
-    };
-    const double src_spacing[3] = {gp.x_spacing, gp.y_spacing, gp.z_spacing};
-    unsigned int pad_dim[3];
-    double pad_mid[3];
-    double pad_cell_edge[3];
+    const std::array<double, 6> minmax = {min_x - padding, min_y - padding, min_z - padding,
+                                          max_x + padding, max_y + padding, max_z + padding};
+    const std::array<double, 3> src_spacing = {gp.x_spacing, gp.y_spacing, gp.z_spacing};
+    std::array<unsigned int, 3> pad_dim{};
+    std::array<double, 3> pad_mid{};
+    std::array<double, 3> pad_cell_edge{};
     for (int i = 0; i < 3; ++i) {
         const double extent = minmax[i + 3] - minmax[i];
         // src_spacing is measured off float node coordinates, so an extent that is
@@ -328,10 +319,10 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
             message << "wrap_and_pad_grid sized axis " << AXIS[i] << " at " << count
                     << " node intervals, which no grid dimension can hold (the limit is "
                     << MAX_PAD_INTERVALS << "): the heavy atoms span "
-                    << (minmax[i + 3] - minmax[i] - 2.0 * padding)
-                    << " A there, a padding of " << padding << " A widens that to "
-                    << extent << " A, and the grid samples the axis at a "
-                    << src_spacing[i] << " A node interval";
+                    << (minmax[i + 3] - minmax[i] - 2.0 * padding) << " A there, a padding of "
+                    << padding << " A widens that to " << extent
+                    << " A, and the grid samples the axis at a " << src_spacing[i]
+                    << " A node interval";
             throw grid::GridError(message.str());
         }
 
@@ -345,9 +336,8 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
             std::ostringstream message;
             message << "wrap_and_pad_grid sized axis " << AXIS[i] << " at " << pad_dim[i]
                     << " node: the heavy atoms span " << (minmax[i + 3] - minmax[i] - 2.0 * padding)
-                    << " A there and a padding of " << padding
-                    << " A does not widen that past the " << src_spacing[i]
-                    << " A node interval the grid is sampled at";
+                    << " A there and a padding of " << padding << " A does not widen that past the "
+                    << src_spacing[i] << " A node interval the grid is sampled at";
             throw grid::GridError(message.str());
         }
 
@@ -379,28 +369,25 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
             message << "wrap_and_pad_grid sized axis " << AXIS[i] << " at a cell edge of "
                     << pad_cell_edge[i] << " A, which no float can hold (the limit is "
                     << MAX_PAD_CELL_EDGE << "): the heavy atoms span "
-                    << (minmax[i + 3] - minmax[i] - 2.0 * padding)
-                    << " A there, a padding of " << padding << " A widens that to "
-                    << extent << " A, and the grid samples the axis at a "
-                    << src_spacing[i] << " A node interval";
+                    << (minmax[i + 3] - minmax[i] - 2.0 * padding) << " A there, a padding of "
+                    << padding << " A widens that to " << extent
+                    << " A, and the grid samples the axis at a " << src_spacing[i]
+                    << " A node interval";
             throw grid::GridError(message.str());
         }
     }
 
     // Every setter below can throw, and so can get_grid_params and the periodic
     // sampling that follow, all of them after the allocation.
-    std::unique_ptr<OESystem::OESkewGrid> padded(new OESystem::OESkewGrid());
-    RequireSetter(padded->SetDim(pad_dim[0], pad_dim[1], pad_dim[2]),
-                  "SetDim", pad_dim[0], pad_dim[1], pad_dim[2]);
-    RequireSetter(padded->SetUnitCell(
-                      static_cast<float>(pad_cell_edge[0]),
-                      static_cast<float>(pad_cell_edge[1]),
-                      static_cast<float>(pad_cell_edge[2]),
-                      90.0f, 90.0f, 90.0f,
-                      pad_dim[0], pad_dim[1], pad_dim[2]),
+    auto padded = std::make_unique<OESystem::OESkewGrid>();
+    RequireSetter(padded->SetDim(pad_dim[0], pad_dim[1], pad_dim[2]), "SetDim", pad_dim[0],
+                  pad_dim[1], pad_dim[2]);
+    RequireSetter(padded->SetUnitCell(static_cast<float>(pad_cell_edge[0]),
+                                      static_cast<float>(pad_cell_edge[1]),
+                                      static_cast<float>(pad_cell_edge[2]), 90.0f, 90.0f, 90.0f,
+                                      pad_dim[0], pad_dim[1], pad_dim[2]),
                   "SetUnitCell", pad_cell_edge[0], pad_cell_edge[1], pad_cell_edge[2]);
-    RequireSetter(padded->SetMid(static_cast<float>(pad_mid[0]),
-                                 static_cast<float>(pad_mid[1]),
+    RequireSetter(padded->SetMid(static_cast<float>(pad_mid[0]), static_cast<float>(pad_mid[1]),
                                  static_cast<float>(pad_mid[2])),
                   "SetMid", pad_mid[0], pad_mid[1], pad_mid[2]);
 
@@ -428,4 +415,4 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
     return padded.release();
 }
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density

@@ -27,9 +27,9 @@ namespace vallis::bio::density {
  * @endcode
  */
 struct DensityScoreResult {
-    double overall = 0.0;                    ///< Overall score for the structure
-    std::map<Residue, double> by_residue;    ///< Per-residue scores
-    std::map<unsigned int, double> by_atom;  ///< Per-atom scores (keyed by atom index)
+    double overall = 0.0;                   ///< Overall score for the structure
+    std::map<Residue, double> by_residue;   ///< Per-residue scores
+    std::map<unsigned int, double> by_atom; ///< Per-atom scores (keyed by atom index)
 
     /**
      * @brief Format as string for display.
@@ -38,6 +38,6 @@ struct DensityScoreResult {
     [[nodiscard]] std::string ToString() const;
 };
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density
 
-#endif  // VALLIS_DENSITY_RESULT_H
+#endif // VALLIS_DENSITY_RESULT_H

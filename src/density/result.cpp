@@ -8,10 +8,9 @@ std::string DensityScoreResult::ToString() const {
     std::ostringstream oss;
     oss << std::fixed;
     oss.precision(3);
-    oss << "DensityScoreResult(overall=" << overall
-        << ", residues=" << by_residue.size()
+    oss << "DensityScoreResult(overall=" << overall << ", residues=" << by_residue.size()
         << ", atoms=" << by_atom.size() << ")";
     return oss.str();
 }
 
-}  // namespace vallis::bio::density
+} // namespace vallis::bio::density

@@ -21,10 +21,8 @@ using namespace vallis::chem::grid;
 using namespace vallis::bio::density::test;
 
 namespace {
-std::string TestMapPath() {
-    return std::string(VALLIS_DENSITY_TEST_DATA_DIR) + "/test_map.ccp4";
-}
-}  // namespace
+std::string TestMapPath() { return std::string(VALLIS_DENSITY_TEST_DATA_DIR) + "/test_map.ccp4"; }
+} // namespace
 
 TEST(GridIoTest, ReadsCommittedCcp4Map) {
     OESystem::OESkewGrid grid;
