@@ -5,6 +5,8 @@
 #include <numeric>
 #include <set>
 
+#include <oechem.h>
+
 using namespace vallis::bio::density::detail;
 
 // =====================================================================
@@ -312,4 +314,20 @@ TEST(MapNormalizationTest, KnownValues) {
     EXPECT_GT(A, 0.0);
     EXPECT_GT(B, 0.0);
     EXPECT_NEAR(A + B, 9.0, 0.01); // max_d clamped to 9
+}
+
+TEST(ScoringHelpersTest, AssignMissingRadiiFillsOnlyTheAtomsWithoutOne) {
+    // A caller who sets some radii, a ligand's for example, means those values. The
+    // atoms left at zero still need their element's radius.
+    OEChem::OEGraphMol mol;
+    OEChem::OEAtomBase* supplied = mol.NewAtom(6u);
+    supplied->SetRadius(2.0);
+    OEChem::OEAtomBase* missing = mol.NewAtom(16u);
+    OEChem::OEAtomBase* missing_hydrogen = mol.NewAtom(1u);
+
+    assign_missing_radii(mol);
+
+    EXPECT_DOUBLE_EQ(supplied->GetRadius(), 2.0);
+    EXPECT_DOUBLE_EQ(missing->GetRadius(), OEChem::OEGetBondiVdWRadius(16u));
+    EXPECT_DOUBLE_EQ(missing_hydrogen->GetRadius(), OEChem::OEGetBondiVdWRadius(1u));
 }

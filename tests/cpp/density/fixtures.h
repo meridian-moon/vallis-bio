@@ -36,6 +36,27 @@ static inline OEChem::OEGraphMol MakeAtomMol(unsigned int atomic_num, double x, 
     return mol;
 }
 
+/// Build a carbon at x - 2 whose radius the caller supplied (2.0 A) and a sulfur at
+/// (x, y, z) with the given radius, both in one residue; 0.0 leaves the sulfur unset.
+///
+/// Sulfur is the probe because its Bondi radius, 1.8 A, differs from every value the
+/// code falls back to for an unset radius: 1.5 A in the scorers, 1.7 A in the solvent
+/// mask.
+static inline OEChem::OEGraphMol MakePartlyRadiusedMol(double x, double y, double z,
+                                                       double sulfur_radius) {
+    OEChem::OEGraphMol mol = MakeAtomMol(6u, x - 2.0, y, z);
+    OEChem::OEAtomBase* carbon = mol.GetAtom(OEChem::OEHasAtomIdx(0));
+    carbon->SetRadius(2.0);
+
+    OEChem::OEAtomBase* sulfur = mol.NewAtom(16u);
+    const std::array<double, 3> coords = {x, y, z};
+    mol.SetCoords(sulfur, coords.data());
+    sulfur->SetRadius(sulfur_radius);
+    OEChem::OEAtomSetResidue(sulfur, OEChem::OEAtomGetResidue(carbon));
+
+    return mol;
+}
+
 /// Build a cubic grid of `lround(2 * half_width / spacing) + 1` nodes per axis,
 /// the first at `-half_width` and the last at `-half_width + (n - 1) * spacing`.
 ///

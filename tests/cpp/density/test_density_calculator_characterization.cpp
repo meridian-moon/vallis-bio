@@ -445,3 +445,26 @@ TEST(DensityCalculatorCharacterizationTest,
     }
     EXPECT_EQ(differing, 0u) << "of " << before->GetSize() << " nodes";
 }
+
+TEST(DensityCalculatorCharacterizationTest, CalculateUsesBondiForAnAtomLeftUnset) {
+    // With another atom's radius already set, an unset one must still not reach the
+    // solvent mask's 1.7 A fallback.
+    UnitCell cell(20.0, 25.0, 30.0, 90.0, 90.0, 90.0);
+    DensityCalculator calc(cell, SymOp::ParseAll("x,y,z"));
+    OESystem::OESkewGrid obs = MakeGaussianGrid(5.0, 5.0, 5.0, 1.0, 6.0, 0.5);
+
+    OEChem::OEGraphMol partly = MakePartlyRadiusedMol(5.0, 5.0, 5.0, 0.0);
+    OEChem::OEGraphMol fully =
+        MakePartlyRadiusedMol(5.0, 5.0, 5.0, OEChem::OEGetBondiVdWRadius(16u));
+    std::unique_ptr<OESystem::OESkewGrid> actual(calc.Calculate(partly, obs, 2.0));
+    std::unique_ptr<OESystem::OESkewGrid> expected(calc.Calculate(fully, obs, 2.0));
+    ASSERT_NE(actual, nullptr);
+    ASSERT_NE(expected, nullptr);
+
+    ASSERT_EQ(actual->GetSize(), expected->GetSize());
+    unsigned int differing = 0u;
+    for (unsigned int i = 0; i < actual->GetSize(); ++i) {
+        if (actual->GetValues()[i] != expected->GetValues()[i]) ++differing;
+    }
+    EXPECT_EQ(differing, 0u) << "of " << actual->GetSize() << " nodes";
+}

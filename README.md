@@ -589,6 +589,12 @@ for density failures and `vallis.chem.grid.Error` for grid failures. C++ code
 that used `Maptitude::` now uses `vallis::chem::grid::` or
 `vallis::bio::density::`.
 
+Scores match maptitude 0.6.5 with one exception. When only some of a molecule's
+heavy atoms have a radius, vallis-bio gives the others their element's Bondi
+radius; maptitude left them unset. For those atoms maptitude used a generic
+radius in scaled `rscc` and `rsr` and in the solvent mask of `fc_density`, and
+returned no score from adaptive `qscore`.
+
 ### Build dependencies
 
 PocketFFT (BSD-3-Clause), vendored in `third_party/pocketfft` without

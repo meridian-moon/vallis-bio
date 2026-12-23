@@ -218,11 +218,11 @@ static double scoring_radius(const OEChem::OEAtomBase& atom, const double resolu
 // ---- Helper: assign Bondi VDW radii if missing ----
 
 void detail::assign_missing_radii(OEChem::OEMolBase& mol) {
-    for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(OEChem::OEIsHeavy()); atom;
-         ++atom) {
-        if (atom->GetRadius() > 0.0) return; // radii already assigned
+    for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(); atom; ++atom) {
+        if (atom->GetRadius() <= 0.0) {
+            atom->SetRadius(OEChem::OEGetBondiVdWRadius(atom->GetAtomicNum()));
+        }
     }
-    OEChem::OEAssignBondiVdWRadii(mol);
 }
 
 /// Reject `AtomRadius::ADAPTIVE` for RSCC.

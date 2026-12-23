@@ -156,13 +156,14 @@ inline std::vector<std::array<double, 3>> fibonacci_sphere_points(double cx, dou
     return pts;
 }
 
-/// Assign Bondi van der Waals radii to a molecule whose heavy atoms carry none.
+/// Assign its element's Bondi van der Waals radius to each atom that carries none.
 ///
 /// A molecule fresh from a file has a radius of 0 on every atom. Every scoring
 /// function and the density calculator read the radius, so each of them
 /// prepares the molecule through this one function, in place, and a molecule
-/// gives the same numbers whichever of them sees it first. If any heavy atom
-/// already carries a radius the molecule is left as it is.
+/// gives the same numbers whichever of them sees it first. A radius the caller
+/// supplied is kept. An atom of atomic number zero has no Bondi radius and stays
+/// at 0.
 void assign_missing_radii(OEChem::OEMolBase& mol);
 
 } // namespace vallis::bio::density::detail

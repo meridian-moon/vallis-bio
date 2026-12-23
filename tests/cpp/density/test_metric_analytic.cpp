@@ -97,6 +97,40 @@ TEST(MetricAnalyticTest, RsrRejectsShiftedCalcGrid) {
     EXPECT_THROW(rsr(mol, grid, RESOLUTION, nullptr, &shifted), vallis::chem::grid::GridError);
 }
 
+TEST(MetricAnalyticTest, RsccScaledRadiusUsesBondiForAnAtomLeftUnset) {
+    // Setting one atom's radius must not leave the others on the 1.5 A fallback.
+    RsccOptions options;
+    options.SetAtomRadiusMethod(AtomRadius::SCALED);
+    OESystem::OESkewGrid obs = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
+    OESystem::OESkewGrid calc = MakeGaussianGrid(0.3, 0.0, 0.0, 1.2, HALF_WIDTH, SPACING);
+
+    OEChem::OEGraphMol partly = MakePartlyRadiusedMol(0.0, 0.0, 0.0, 0.0);
+    OEChem::OEGraphMol fully =
+        MakePartlyRadiusedMol(0.0, 0.0, 0.0, OEChem::OEGetBondiVdWRadius(16u));
+    const DensityScoreResult actual = rscc(partly, obs, RESOLUTION, nullptr, &calc, options);
+    const DensityScoreResult expected = rscc(fully, obs, RESOLUTION, nullptr, &calc, options);
+
+    EXPECT_DOUBLE_EQ(actual.by_atom.at(0u), expected.by_atom.at(0u));
+    EXPECT_DOUBLE_EQ(actual.by_atom.at(1u), expected.by_atom.at(1u));
+}
+
+TEST(MetricAnalyticTest, RsrScaledRadiusUsesBondiForAnAtomLeftUnset) {
+    // Setting one atom's radius must not leave the others on the 1.5 A fallback.
+    RsrOptions options;
+    options.SetAtomRadiusMethod(AtomRadius::SCALED);
+    OESystem::OESkewGrid obs = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
+    OESystem::OESkewGrid calc = MakeGaussianGrid(0.3, 0.0, 0.0, 1.2, HALF_WIDTH, SPACING);
+
+    OEChem::OEGraphMol partly = MakePartlyRadiusedMol(0.0, 0.0, 0.0, 0.0);
+    OEChem::OEGraphMol fully =
+        MakePartlyRadiusedMol(0.0, 0.0, 0.0, OEChem::OEGetBondiVdWRadius(16u));
+    const DensityScoreResult actual = rsr(partly, obs, RESOLUTION, nullptr, &calc, options);
+    const DensityScoreResult expected = rsr(fully, obs, RESOLUTION, nullptr, &calc, options);
+
+    EXPECT_DOUBLE_EQ(actual.by_atom.at(0u), expected.by_atom.at(0u));
+    EXPECT_DOUBLE_EQ(actual.by_atom.at(1u), expected.by_atom.at(1u));
+}
+
 TEST(MetricAnalyticTest, RsrIsSymmetricInItsTwoMaps) {
     OESystem::OESkewGrid a = MakeGaussianGrid(0.0, 0.0, 0.0, 1.0, HALF_WIDTH, SPACING);
     OESystem::OESkewGrid b = MakeGaussianGrid(0.5, 0.0, 0.0, 1.2, HALF_WIDTH, SPACING);
@@ -307,10 +341,10 @@ TEST(MetricAnalyticTest, QScoreAdaptiveFailsOnlyTheAtomTooSmallForTheStep) {
     // cannot is a fact about that atom's radius and has to scope to it -- otherwise the
     // rejection above swings too far and discards a scorable molecule.
     //
-    // Radii are assigned explicitly: PrepareStructure leaves a molecule alone once any
-    // heavy atom carries one, so the Bondi table never runs and the two radii here are
-    // the test's own. At step 2 / 7 = 0.286 A the 0.1 A atom's sweep spans 0.2 A and
-    // produces no shell, while the 1.7 A atom's spans 3.4 A and sweeps normally.
+    // Radii are assigned explicitly: scoring keeps a radius the caller supplied, so the
+    // two radii here are the test's own. At step 2 / 7 = 0.286 A the 0.1 A atom's sweep
+    // spans 0.2 A and produces no shell, while the 1.7 A atom's spans 3.4 A and sweeps
+    // normally.
     QScoreOptions options;
     options.SetRadialSampling(RadialSampling::ADAPTIVE);
     OESystem::OESkewGrid grid =
