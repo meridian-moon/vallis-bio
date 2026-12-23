@@ -574,12 +574,12 @@ Modules move as follows.
 | `ScatteringFactors.h` | `vallis/bio/density/scattering_factors.h` (`vallis::bio::density`, `vallis.bio.density`) |
 | `DensityCalculator.h`: `DensityCalculator`, `fc_density` | `vallis/bio/density/density_calculator.h` |
 | `DensityCalculator.h`: `detail::MillerIndex`, `detail::GenerateMillerIndices` | `src/density/detail/miller.h` (internal; the function becomes `detail::generate_miller_indices`) |
-| `diff_to_calc`, `wrap_and_pad_grid`, `PAD_INTERVAL_COUNT_TOL` (C++ only) | `vallis/bio/density/map_ops.h` |
+| `diff_to_calc`, `wrap_and_pad_grid`; `PAD_INTERVAL_COUNT_TOL` (C++ only) | `vallis/bio/density/map_ops.h` |
 | `Metric.h`: `rscc`, `rsr`, `qscore`, `ediam`, `coverage` | `vallis/bio/density/metric.h` |
 | `RsccOptions.h`, `RsrOptions.h`, `QScoreOptions.h`, `CoverageOptions.h` | `vallis/bio/density/options.h` |
 | `DensityScoreResult.h` | `vallis/bio/density/result.h` |
 | `Residue.h` | `vallis/bio/density/residue.h` |
-| `Error.h`: `StructureError`, `require_usable_resolution` (C++ only) | `vallis/bio/density/error.h` |
+| `Error.h`: `StructureError`; `require_usable_resolution` (C++ only) | `vallis/bio/density/error.h` |
 | `SpatialIndex.h` | `src/density/detail/spatial_index.h` (internal) |
 | `detail/ScoringHelpers.h` | `src/density/detail/scoring_helpers.h` (internal) |
 | `maptitude.h` umbrella and version macros | dropped; `vallis/chem/grid.h` and `vallis/bio/density.h` are the umbrellas |
