@@ -70,6 +70,10 @@ FetchContent_Declare(
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 set(NANOFLANN_BUILD_EXAMPLES OFF)
 set(NANOFLANN_BUILD_TESTS OFF)
+# Under its CMake 3.5 policies, nanoflann's export(PACKAGE) would otherwise add
+# this build tree to the user's package registry (~/.cmake/packages) on every
+# configure.
+set(CMAKE_EXPORT_NO_PACKAGE_REGISTRY ON)
 FetchContent_MakeAvailable(nanoflann)
 
 if(VALLIS_BIO_BUILD_PYTHON)
