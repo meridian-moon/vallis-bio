@@ -219,7 +219,8 @@ static double scoring_radius(const OEChem::OEAtomBase& atom, const double resolu
 
 void detail::assign_missing_radii(OEChem::OEMolBase& mol) {
     for (OESystem::OEIter<OEChem::OEAtomBase> atom = mol.GetAtoms(); atom; ++atom) {
-        if (atom->GetRadius() <= 0.0) {
+        // Negated so that a NaN radius counts as missing.
+        if (!(atom->GetRadius() > 0.0)) {
             atom->SetRadius(OEChem::OEGetBondiVdWRadius(atom->GetAtomicNum()));
         }
     }

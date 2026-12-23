@@ -335,6 +335,23 @@ TEST(MetricAnalyticTest, QScoreStillAcceptsAnAdaptiveSweepAtWorkingSpacing) {
     EXPECT_GT(result.overall, 0.9);
 }
 
+TEST(MetricAnalyticTest, QScoreAdaptiveScoresAnAtomLeftUnset) {
+    // An atom whose radius stays at 0 gets nan from the adaptive sweep.
+    QScoreOptions options;
+    options.SetRadialSampling(RadialSampling::ADAPTIVE);
+    OESystem::OESkewGrid grid =
+        MakeGaussianGrid(0.0, 0.0, 0.0, options.GetSigma(), HALF_WIDTH, SPACING);
+
+    OEChem::OEGraphMol partly = MakePartlyRadiusedMol(0.0, 0.0, 0.0, 0.0);
+    OEChem::OEGraphMol fully =
+        MakePartlyRadiusedMol(0.0, 0.0, 0.0, OEChem::OEGetBondiVdWRadius(16u));
+    const DensityScoreResult actual = qscore(partly, grid, RESOLUTION, nullptr, options);
+    const DensityScoreResult expected = qscore(fully, grid, RESOLUTION, nullptr, options);
+
+    ASSERT_FALSE(std::isnan(expected.by_atom.at(1u)));
+    EXPECT_DOUBLE_EQ(actual.by_atom.at(1u), expected.by_atom.at(1u));
+}
+
 TEST(MetricAnalyticTest, QScoreAdaptiveFailsOnlyTheAtomTooSmallForTheStep) {
     // The shell-count conditions read the step and the maximum radius jointly, so they
     // are call-level only when no atom can satisfy them. When one atom can, a second that

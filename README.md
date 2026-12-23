@@ -589,11 +589,19 @@ for density failures and `vallis.chem.grid.Error` for grid failures. C++ code
 that used `Maptitude::` now uses `vallis::chem::grid::` or
 `vallis::bio::density::`.
 
-Scores match maptitude 0.6.5 with one exception. When only some of a molecule's
-heavy atoms have a radius, vallis-bio gives the others their element's Bondi
-radius; maptitude left them unset. For those atoms maptitude used a generic
-radius in scaled `rscc` and `rsr` and in the solvent mask of `fc_density`, and
-returned no score from adaptive `qscore`.
+Results match maptitude 0.6.5 except in these cases:
+
+- When only some of a molecule's non-hydrogen atoms have a radius, vallis-bio
+  keeps those radii and gives the other atoms their element's Bondi radius;
+  maptitude left the others unset. For those atoms maptitude used a generic
+  radius in scaled `rscc` and `rsr` and in the solvent mask of `fc_density`, and
+  returned no score from adaptive `qscore`.
+- `rscc` and `rsr` raise `GridError` when `calc_grid` does not have the same
+  geometry as the observed grid. maptitude compared unrelated voxels, or read
+  past the end of a smaller grid.
+- `interpolate_density_batch` and `interpolate_density_periodic_batch` raise
+  `GridError` when the length of `points` is not three times `num_points`.
+  maptitude did not check, and could crash.
 
 ### Build dependencies
 

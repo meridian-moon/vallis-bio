@@ -2,6 +2,7 @@
 #include "detail/scoring_helpers.h"
 
 #include <cmath>
+#include <limits>
 #include <numeric>
 #include <set>
 
@@ -330,4 +331,17 @@ TEST(ScoringHelpersTest, AssignMissingRadiiFillsOnlyTheAtomsWithoutOne) {
     EXPECT_DOUBLE_EQ(supplied->GetRadius(), 2.0);
     EXPECT_DOUBLE_EQ(missing->GetRadius(), OEChem::OEGetBondiVdWRadius(16u));
     EXPECT_DOUBLE_EQ(missing_hydrogen->GetRadius(), OEChem::OEGetBondiVdWRadius(1u));
+}
+
+TEST(ScoringHelpersTest, AssignMissingRadiiReplacesAnUnusableRadius) {
+    OEChem::OEGraphMol mol;
+    OEChem::OEAtomBase* not_a_number = mol.NewAtom(16u);
+    not_a_number->SetRadius(std::numeric_limits<double>::quiet_NaN());
+    OEChem::OEAtomBase* negative = mol.NewAtom(6u);
+    negative->SetRadius(-1.0);
+
+    assign_missing_radii(mol);
+
+    EXPECT_DOUBLE_EQ(not_a_number->GetRadius(), OEChem::OEGetBondiVdWRadius(16u));
+    EXPECT_DOUBLE_EQ(negative->GetRadius(), OEChem::OEGetBondiVdWRadius(6u));
 }
