@@ -572,7 +572,7 @@ Modules move as follows.
 | `SymOp.h` | `vallis/chem/grid/symop.h` |
 | `Error.h`: `GridError`, `CellError`, `SymOpError` | `vallis/chem/grid/error.h` |
 | `ScatteringFactors.h` | `vallis/bio/density/scattering_factors.h` (`vallis::bio::density`, `vallis.bio.density`) |
-| `DensityCalculator.h`: `DensityCalculator`, `fc_density` | `vallis/bio/density/density_calculator.h` |
+| `DensityCalculator.h`: `DensityCalculator` (Python's `fc_density` wraps it) | `vallis/bio/density/density_calculator.h` |
 | `DensityCalculator.h`: `detail::MillerIndex`, `detail::GenerateMillerIndices` | `src/density/detail/miller.h` (internal; the function becomes `detail::generate_miller_indices`) |
 | `diff_to_calc`, `wrap_and_pad_grid`; `PAD_INTERVAL_COUNT_TOL` (C++ only) | `vallis/bio/density/map_ops.h` |
 | `Metric.h`: `rscc`, `rsr`, `qscore`, `ediam`, `coverage` | `vallis/bio/density/metric.h` |
