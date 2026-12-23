@@ -79,6 +79,32 @@ def test_registered_before_extension_loads():
     assert call_line("_add_chem_dll_directory") < call_line("_prepare")
 
 
+def test_every_extension_is_prepared():
+    """Each SWIG module's extension is on the list ``_prepare`` relocates.
+
+    An extension missing from the list skips the OpenEye alias-cache relocation,
+    so it fails to import once the installed toolkit's library names drift from
+    the build's, while the listed extensions keep working. The modules are read
+    from ``swig/`` rather than from built files, so an extension that has not
+    been built yet is still checked.
+    """
+    tree = ast.parse(Path(vallis.bio.__file__).read_text(encoding="utf-8"))
+    calls = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and getattr(node.value.func, "id", None) == "_prepare"
+    ]
+    assert len(calls) == 1, f"expected one top-level _prepare() call in {vallis.bio.__file__}"
+    prepared = ast.literal_eval(calls[0].args[2])
+
+    swig_dir = Path(__file__).resolve().parents[2] / "swig"
+    expected = sorted(f"_{path.stem}_ext" for path in swig_dir.glob("*.i"))
+
+    assert sorted(prepared) == expected
+
+
 def test_golden_skips_without_checkout(tmp_path):
     """Without a vallis-chem checkout the golden tests skip and name the missing directory."""
     result = subprocess.run(

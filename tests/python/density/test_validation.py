@@ -1,9 +1,9 @@
 """
-Validation tests for maptitude scoring metrics against reference data.
+Validation tests for vallis.bio.density scoring metrics against reference data.
 
 Tests RSCC/RSR against published wwPDB validation pipeline values (Smart et al.,
 Acta Cryst D, 2018) and Q-Score against mapq reference values (Pintilie et al.,
-2020).  All tests use the maptitude C++ bindings, verifying that the C++
+2020).  All tests use the vallis.bio.density C++ bindings, verifying that the C++
 implementations produce results consistent with the reference data.
 """
 
@@ -13,13 +13,13 @@ import pathlib
 import numpy as np
 import pytest
 
-_ASSET_DIR = pathlib.Path(__file__).parent.parent / "assets" / "mapq"
+_ASSET_DIR = pathlib.Path(__file__).parent.parent.parent / "data" / "density"
 
 
 def _has_openeye():
     """Check if OpenEye toolkits are available."""
     try:
-        from openeye import oechem, oegrid
+        from openeye import oechem, oegrid  # noqa: F401
         return True
     except ImportError:
         return False
@@ -166,7 +166,7 @@ def _ligand_mask(res_name: str, chain_id: str, res_num: int):
 # =====================================================================
 
 class TestQScoreMapqComparison:
-    """Compare maptitude Q-score against reference values from mapq.
+    """Compare vallis.bio.density Q-score against reference values from mapq.
 
     Uses the 7CEC structure (12 residues, 100 heavy atoms, chain A) and the
     EMD-30342 density map at 3.9 A resolution.  Reference Q-scores were
@@ -178,7 +178,9 @@ class TestQScoreMapqComparison:
     @classmethod
     def setup_class(cls):
         from openeye import oechem
-        from maptitude import qscore, read_map
+
+        from vallis.bio.density import qscore
+        from vallis.chem.grid import read_map
 
         cls.mol = oechem.OEGraphMol()
         ifs = oechem.oemolistream(str(_ASSET_DIR / "390_7cec_A100.cif"))
@@ -194,7 +196,8 @@ class TestQScoreMapqComparison:
 
     def test_grid_covers_structure(self):
         from openeye import oechem
-        from maptitude import get_grid_params, grid_contains
+
+        from vallis.chem.grid import get_grid_params, grid_contains
 
         gp = get_grid_params(self.grid)
         coords = oechem.OEFloatArray(3)
@@ -291,7 +294,9 @@ class TestIntegration:
     @classmethod
     def setup_class(cls):
         from openeye import oechem
-        from maptitude import qscore, ediam, coverage, read_map
+
+        from vallis.bio.density import coverage, ediam, qscore
+        from vallis.chem.grid import read_map
 
         cls.mol = oechem.OEGraphMol()
         ifs = oechem.oemolistream(str(_ASSET_DIR / "390_7cec_A100.cif"))
@@ -350,11 +355,10 @@ class TestRSCCRSRBenchmark:
 
     @classmethod
     def setup_class(cls):
-        from openeye import oechem, oegrid
-        from maptitude import (
-            rscc, rsr, fc_density, UnitCell, parse_symops, wrap_and_pad_grid,
-            get_unit_cell, read_map,
-        )
+        from openeye import oechem
+
+        from vallis.bio.density import fc_density, rscc, rsr, wrap_and_pad_grid
+        from vallis.chem.grid import UnitCell, get_unit_cell, parse_symops, read_map
 
         cls.mols = {}
         cls.grids = {}
@@ -425,7 +429,8 @@ class TestRSCCRSRBenchmark:
     def test_grid_covers_all_atoms(self):
         """All heavy atoms should be inside the grid for each structure."""
         from openeye import oechem
-        from maptitude import get_grid_params, grid_contains
+
+        from vallis.chem.grid import get_grid_params, grid_contains
 
         coords = oechem.OEFloatArray(3)
         for pdb in ["1d26", "3q9g", "340d"]:

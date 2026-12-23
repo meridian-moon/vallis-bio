@@ -347,6 +347,7 @@ if(VALLIS_BIO_BUILD_PYTHON)
         PATTERN "__pycache__" EXCLUDE
         PATTERN "_health.py" EXCLUDE
         PATTERN "_annotation.py" EXCLUDE
+        PATTERN "_density.py" EXCLUDE
         PATTERN "_build_info.py" EXCLUDE
         PATTERN "*.py"
         PATTERN "py.typed"

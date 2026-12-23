@@ -128,6 +128,7 @@ include = [
 extend-exclude = [
     "python/vallis/bio/_health.py",
     "python/vallis/bio/_annotation.py",
+    "python/vallis/bio/_density.py",
     "python/vallis/bio/_build_info.py",
     "scripts/build_python.py",
 ]
@@ -148,6 +149,7 @@ files = ["python/vallis", "scripts", "tests"]
 exclude = [
     '^python/vallis/bio/_health\.py$',
     '^python/vallis/bio/_annotation\.py$',
+    '^python/vallis/bio/_density\.py$',
     '^python/vallis/bio/_build_info\.py$',
     '^scripts/build_python\.py$',
 ]
@@ -159,6 +161,7 @@ warn_redundant_casts = true
 module = [
     "vallis.bio._health",
     "vallis.bio._annotation",
+    "vallis.bio._density",
     "vallis.bio._build_info",
     "openeye",
     "openeye.*",

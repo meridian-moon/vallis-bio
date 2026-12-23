@@ -18,7 +18,7 @@ if(SKBUILD)
 endif()
 
 # health.i and annotation.i %import vallis-chem's files of the same names,
-# which %include vallis-chem's headers.
+# and density.i its grid.i; those %include vallis-chem's headers.
 # cmake-openeye passes only SWIG_FLAGS to SWIG (target include directories
 # reach the C++ compiler, not SWIG), so both SDK directories are named here.
 # VallisChemConfig.cmake gives the same directories as
@@ -92,6 +92,25 @@ set_target_properties(_annotation_python PROPERTIES
     INSTALL_RPATH "${VALLIS_BIO_PACKAGE_RPATH}"
 )
 
+# density.i %imports vallis-chem's grid.i, a file of another name, so the
+# directory search -I- turns off for the two above cannot misdirect it.
+openeye_add_swig_module(
+    NAME _density
+    SWIG_FILE density.i
+    LINK_LIBS vallis_bio VallisChem::vallis_chem
+    PYTHON_OUTPUT_DIR ${VALLIS_BIO_PYTHON_OUTPUT_DIR}
+    STABLE_ABI ${VALLIS_BIO_USE_STABLE_ABI}
+    SWIG_FLAGS "-doxygen" "-interface" "_density_ext"
+        "-I${VallisChem_SWIG_DIR}" "-I${_VALLIS_CHEM_INCLUDE_DIR}"
+        "-I${CMAKE_SOURCE_DIR}/include"
+    EXPECTED_LIB_VARS ${VALLIS_BIO_EXPECTED_LIB_VARS}
+    COMPILE_DEFS $<$<PLATFORM_ID:Windows>:NOGDI>
+)
+set_target_properties(_density_python PROPERTIES
+    OUTPUT_NAME _density_ext
+    INSTALL_RPATH "${VALLIS_BIO_PACKAGE_RPATH}"
+)
+
 # Every extension target copies libvallis_bio into the output directory after
 # it links, and the editable step below then adds an RPATH to that copy.
 # install_name_tool fails on an RPATH the file already has, so two targets
@@ -99,6 +118,7 @@ set_target_properties(_annotation_python PROPERTIES
 # Building the extensions one after another keeps each copy-then-add pair
 # together.
 add_dependencies(_annotation_python _health_python)
+add_dependencies(_density_python _annotation_python)
 
 # Editable development: vallis.chem is not beside vallis/bio/ but in the
 # vallis-chem checkout, so the copies Python loads also search the absolute
@@ -122,7 +142,7 @@ if(NOT SKBUILD)
     endif()
     # Each target's step covers its extension and the libvallis_bio copy it
     # has just made.
-    foreach(_target IN ITEMS _health_python _annotation_python)
+    foreach(_target IN ITEMS _health_python _annotation_python _density_python)
         foreach(_copy IN ITEMS
                 "${VALLIS_BIO_PYTHON_OUTPUT_DIR}/$<TARGET_FILE_NAME:${_target}>"
                 "${VALLIS_BIO_PYTHON_OUTPUT_DIR}/$<TARGET_FILE_NAME:vallis_bio>")
@@ -153,7 +173,7 @@ endif()
 
 # Wheel contents. The proxy is installed from the build tree under its final
 # name; the editable copies in python/vallis/bio are not used.
-install(TARGETS _health_python _annotation_python
+install(TARGETS _health_python _annotation_python _density_python
     LIBRARY DESTINATION vallis/bio COMPONENT python
     RUNTIME DESTINATION vallis/bio COMPONENT python
 )
@@ -165,6 +185,11 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/__health.py"
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/__annotation.py"
     DESTINATION vallis/bio
     RENAME "_annotation.py"
+    COMPONENT python
+)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/__density.py"
+    DESTINATION vallis/bio
+    RENAME "_density.py"
     COMPONENT python
 )
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_build_info.py"

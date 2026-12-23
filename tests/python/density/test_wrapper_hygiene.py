@@ -8,8 +8,10 @@ types rather than whatever a bare subscript or a SWIG overload happens to emit.
 
 from __future__ import annotations
 
-import maptitude
 import pytest
+
+from vallis.bio import density
+from vallis.chem import grid as chem_grid
 
 oechem = pytest.importorskip("openeye.oechem")
 oegrid = pytest.importorskip("openeye.oegrid")
@@ -47,26 +49,26 @@ def scoring_inputs():
 
 def test_rscc_does_not_mutate_caller_options(scoring_inputs) -> None:
     mol, obs, calc = scoring_inputs
-    options = maptitude.RsccOptions()
-    before = options.GetAtomRadiusMethod()
-    maptitude.rscc(mol, obs, 2.0, calc_grid=calc, atom_radius="fixed", options=options)
-    assert options.GetAtomRadiusMethod() == before
+    options = density.RsccOptions()
+    before = options.get_atom_radius_method()
+    density.rscc(mol, obs, 2.0, calc_grid=calc, atom_radius="fixed", options=options)
+    assert options.get_atom_radius_method() == before
 
 
 def test_rsr_does_not_mutate_caller_options(scoring_inputs) -> None:
     mol, obs, calc = scoring_inputs
-    options = maptitude.RsrOptions()
-    before = options.GetAtomRadiusMethod()
-    maptitude.rsr(mol, obs, 2.0, calc_grid=calc, atom_radius="fixed", options=options)
-    assert options.GetAtomRadiusMethod() == before
+    options = density.RsrOptions()
+    before = options.get_atom_radius_method()
+    density.rsr(mol, obs, 2.0, calc_grid=calc, atom_radius="fixed", options=options)
+    assert options.get_atom_radius_method() == before
 
 
 def test_coverage_does_not_mutate_caller_options(scoring_inputs) -> None:
     mol, obs, _ = scoring_inputs
-    options = maptitude.CoverageOptions()
-    options.SetSigma(2.0)
-    maptitude.coverage(mol, obs, sigma=0.5, options=options)
-    assert options.GetSigma() == pytest.approx(2.0)
+    options = density.CoverageOptions()
+    options.set_sigma(2.0)
+    density.coverage(mol, obs, sigma=0.5, options=options)
+    assert options.get_sigma() == pytest.approx(2.0)
 
 
 def test_coverage_sigma_defaults_to_the_options_value(sigma_discriminating_inputs) -> None:
@@ -76,11 +78,11 @@ def test_coverage_sigma_defaults_to_the_options_value(sigma_discriminating_input
     swallowed). That is covered by test_coverage_accepts_an_explicit_sigma_of_one.
     """
     mol, obs = sigma_discriminating_inputs
-    options = maptitude.CoverageOptions()
-    options.SetSigma(3.0)
-    with_options = maptitude.coverage(mol, obs, options=options)
+    options = density.CoverageOptions()
+    options.set_sigma(3.0)
+    with_options = density.coverage(mol, obs, options=options)
 
-    explicit = maptitude.coverage(mol, obs, sigma=3.0)
+    explicit = density.coverage(mol, obs, sigma=3.0)
     assert with_options.overall == pytest.approx(explicit.overall)
 
 
@@ -110,8 +112,8 @@ def sigma_discriminating_inputs():
 def test_the_sigma_fixture_actually_discriminates(sigma_discriminating_inputs) -> None:
     """Guard the guard: if this fails, the sentinel test below proves nothing."""
     mol, obs = sigma_discriminating_inputs
-    at_one = maptitude.coverage(mol, obs, sigma=1.0)
-    at_three = maptitude.coverage(mol, obs, sigma=3.0)
+    at_one = density.coverage(mol, obs, sigma=1.0)
+    at_three = density.coverage(mol, obs, sigma=3.0)
     assert at_one.overall == pytest.approx(1.0)
     assert at_three.overall == pytest.approx(0.0)
 
@@ -119,12 +121,12 @@ def test_the_sigma_fixture_actually_discriminates(sigma_discriminating_inputs) -
 def test_coverage_accepts_an_explicit_sigma_of_one(sigma_discriminating_inputs) -> None:
     """sigma=1.0 was previously indistinguishable from omitting it."""
     mol, obs = sigma_discriminating_inputs
-    options = maptitude.CoverageOptions()
-    options.SetSigma(3.0)
+    options = density.CoverageOptions()
+    options.set_sigma(3.0)
     # An explicit 1.0 must override the options value, not be swallowed.
     # Old wrapper: `if sigma != 1.0` is False, so options' 3.0 wins -> 0.0.
     # Fixed wrapper: the explicit 1.0 reaches SetSigma -> 1.0.
-    explicit_one = maptitude.coverage(mol, obs, sigma=1.0, options=options)
+    explicit_one = density.coverage(mol, obs, sigma=1.0, options=options)
     assert explicit_one.overall == pytest.approx(1.0)
 
 
@@ -132,21 +134,25 @@ def test_rscc_rejects_wrong_options_class_on_override_path(scoring_inputs) -> No
     """rscc must reject RsrOptions when atom_radius is set."""
     mol, obs, calc = scoring_inputs
     with pytest.raises(TypeError, match="options must be an RsccOptions"):
-        maptitude.rscc(mol, obs, 2.0, calc_grid=calc, atom_radius="fixed", options=maptitude.RsrOptions())
+        density.rscc(
+            mol, obs, 2.0, calc_grid=calc, atom_radius="fixed", options=density.RsrOptions()
+        )
 
 
 def test_rsr_rejects_wrong_options_class_on_override_path(scoring_inputs) -> None:
     """rsr must reject RsccOptions when atom_radius is set."""
     mol, obs, calc = scoring_inputs
     with pytest.raises(TypeError, match="options must be an RsrOptions"):
-        maptitude.rsr(mol, obs, 2.0, calc_grid=calc, atom_radius="fixed", options=maptitude.RsccOptions())
+        density.rsr(
+            mol, obs, 2.0, calc_grid=calc, atom_radius="fixed", options=density.RsccOptions()
+        )
 
 
 def test_coverage_rejects_wrong_options_class_on_override_path(scoring_inputs) -> None:
     """coverage must reject QScoreOptions when sigma is set."""
     mol, obs, _ = scoring_inputs
     with pytest.raises(TypeError, match="options must be a CoverageOptions"):
-        maptitude.coverage(mol, obs, sigma=2.0, options=maptitude.QScoreOptions())
+        density.coverage(mol, obs, sigma=2.0, options=density.QScoreOptions())
 
 
 def test_non_override_path_still_rejects_wrong_options(scoring_inputs) -> None:
@@ -154,7 +160,7 @@ def test_non_override_path_still_rejects_wrong_options(scoring_inputs) -> None:
     mol, obs, calc = scoring_inputs
     # Non-override path: no atom_radius, so wrapper does not call _copy_rscc_options
     with pytest.raises(TypeError, match="Wrong number or type of arguments"):
-        maptitude.rscc(mol, obs, 2.0, calc_grid=calc, options=maptitude.RsrOptions())
+        density.rscc(mol, obs, 2.0, calc_grid=calc, options=density.RsrOptions())
 
 
 # ---------------------------------------------------------------------------
@@ -170,17 +176,17 @@ def test_rscc_rejects_the_adaptive_radius_enum(scoring_inputs) -> None:
     as the channel for option-value errors.
     """
     mol, obs, calc = scoring_inputs
-    options = maptitude.RsccOptions()
-    options.SetAtomRadiusMethod(maptitude.AtomRadius.ADAPTIVE)
+    options = density.RsccOptions()
+    options.set_atom_radius_method(density.AtomRadius.ADAPTIVE)
     with pytest.raises(RuntimeError, match="no adaptive atom-radius model"):
-        maptitude.rscc(mol, obs, 2.0, calc_grid=calc, options=options)
+        density.rscc(mol, obs, 2.0, calc_grid=calc, options=options)
 
 
 def test_rscc_rejects_the_adaptive_radius_string(scoring_inputs) -> None:
     """The string path must reject exactly what the enum path rejects."""
     mol, obs, calc = scoring_inputs
     with pytest.raises(ValueError, match="rscc does not support atom_radius='adaptive'"):
-        maptitude.rscc(mol, obs, 2.0, calc_grid=calc, atom_radius="adaptive")
+        density.rscc(mol, obs, 2.0, calc_grid=calc, atom_radius="adaptive")
 
 
 @pytest.mark.parametrize("metric", ["rscc", "rsr"])
@@ -192,7 +198,7 @@ def test_an_unknown_radius_string_raises_value_error(metric, scoring_inputs) -> 
     """
     mol, obs, calc = scoring_inputs
     with pytest.raises(ValueError) as excinfo:
-        getattr(maptitude, metric)(mol, obs, 2.0, calc_grid=calc, atom_radius="vdw")
+        getattr(density, metric)(mol, obs, 2.0, calc_grid=calc, atom_radius="vdw")
     message = str(excinfo.value)
     assert "'vdw'" in message
     for accepted in ("'binned'", "'fixed'", "'scaled'"):
@@ -203,13 +209,13 @@ def test_an_unknown_radius_string_raises_value_error(metric, scoring_inputs) -> 
 def test_rscc_still_accepts_its_three_radius_strings(name, scoring_inputs) -> None:
     """The neutrality half: rejecting 'adaptive' must not narrow the rest."""
     mol, obs, calc = scoring_inputs
-    maptitude.rscc(mol, obs, 2.0, calc_grid=calc, atom_radius=name)
+    density.rscc(mol, obs, 2.0, calc_grid=calc, atom_radius=name)
 
 
 def test_rsr_still_accepts_the_adaptive_radius_string(scoring_inputs) -> None:
     """rsr has a real adaptive branch and keeps it as its default."""
     mol, obs, calc = scoring_inputs
-    maptitude.rsr(mol, obs, 2.0, calc_grid=calc, atom_radius="adaptive")
+    density.rsr(mol, obs, 2.0, calc_grid=calc, atom_radius="adaptive")
 
 
 # ---------------------------------------------------------------------------
@@ -220,7 +226,7 @@ def test_rsr_still_accepts_the_adaptive_radius_string(scoring_inputs) -> None:
 @pytest.fixture()
 def fc_inputs(scoring_inputs):
     mol, obs, _ = scoring_inputs
-    return mol, obs, maptitude.UnitCell(20.0, 20.0, 20.0, 90.0, 90.0, 90.0)
+    return mol, obs, chem_grid.UnitCell(20.0, 20.0, 20.0, 90.0, 90.0, 90.0)
 
 
 def _grid_values(grid):
@@ -233,21 +239,21 @@ def test_fc_density_accepts_a_list_of_operator_strings(fc_inputs) -> None:
     """The documented shape. It used to reach SymOpVector and die there.
 
     The error was a raw SWIG overload dump listing four C++ vector constructors,
-    which is neither a typed maptitude exception nor a usable description of the
+    which is neither a typed density exception nor a usable description of the
     argument that was wrong.
     """
     mol, obs, cell = fc_inputs
-    from_list = maptitude.fc_density(mol, obs, 2.0, cell, symops=["x,y,z", "-x,-y,z"])
-    from_string = maptitude.fc_density(mol, obs, 2.0, cell, symops="x,y,z;-x,-y,z")
+    from_list = density.fc_density(mol, obs, 2.0, cell, symops=["x,y,z", "-x,-y,z"])
+    from_string = density.fc_density(mol, obs, 2.0, cell, symops="x,y,z;-x,-y,z")
     assert _grid_values(from_list) == _grid_values(from_string)
 
 
 def test_fc_density_still_accepts_symop_objects(fc_inputs) -> None:
     """The other documented shape, and the one the deleted branch guarded."""
     mol, obs, cell = fc_inputs
-    parsed = list(maptitude.SymOp.ParseAll("x,y,z"))
-    from_objects = maptitude.fc_density(mol, obs, 2.0, cell, symops=parsed)
-    from_string = maptitude.fc_density(mol, obs, 2.0, cell, symops="x,y,z")
+    parsed = list(chem_grid.SymOp.parse_all("x,y,z"))
+    from_objects = density.fc_density(mol, obs, 2.0, cell, symops=parsed)
+    from_string = density.fc_density(mol, obs, 2.0, cell, symops="x,y,z")
     assert _grid_values(from_objects) == _grid_values(from_string)
 
 
@@ -255,13 +261,13 @@ def test_fc_density_rejects_a_non_iterable_symops(fc_inputs) -> None:
     """An int used to be accepted: SymOpVector(42) builds 42 identity operators."""
     mol, obs, cell = fc_inputs
     with pytest.raises(TypeError, match="symops must be a string"):
-        maptitude.fc_density(mol, obs, 2.0, cell, symops=42)
+        density.fc_density(mol, obs, 2.0, cell, symops=42)
 
 
 def test_fc_density_rejects_symops_entries_of_the_wrong_type(fc_inputs) -> None:
     mol, obs, cell = fc_inputs
     with pytest.raises(TypeError, match="symops entries must be SymOp or str, not int"):
-        maptitude.fc_density(mol, obs, 2.0, cell, symops=[1, 2])
+        density.fc_density(mol, obs, 2.0, cell, symops=[1, 2])
 
 
 def test_wrap_and_pad_grid_never_returns_none(scoring_inputs) -> None:
@@ -277,8 +283,8 @@ def test_wrap_and_pad_grid_never_returns_none(scoring_inputs) -> None:
     # wrap_and_pad_grid checks each edge against its axis independently. The atom
     # is at the origin and the grid is centred there, so no padding is needed and
     # the C++ function returns nullptr.
-    gp = maptitude.get_grid_params(obs)
-    padded = maptitude.wrap_and_pad_grid(
+    gp = chem_grid.get_grid_params(obs)
+    padded = density.wrap_and_pad_grid(
         mol=mol,
         grid=obs,
         cell_a=gp.x_dim * gp.x_spacing,

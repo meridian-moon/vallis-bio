@@ -1,4 +1,4 @@
-"""Shared fixtures and configuration for maptitude Python tests."""
+"""Shared fixtures for the vallis.bio.density Python tests, from maptitude's conftest."""
 
 import pytest
 

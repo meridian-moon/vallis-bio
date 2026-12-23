@@ -25,8 +25,11 @@ COMPLETE = [
     "vallis/bio/health/__init__.py", "vallis/bio/health/cli/__init__.py",
     "vallis/bio/health/cli/__main__.py",
     "vallis/bio/annotation/__init__.py", "vallis/bio/annotation/fetch.py",
-    "vallis/bio/_health.py", "vallis/bio/_annotation.py", "vallis/bio/_build_info.py",
+    "vallis/bio/density/__init__.py",
+    "vallis/bio/_health.py", "vallis/bio/_annotation.py", "vallis/bio/_density.py",
+    "vallis/bio/_build_info.py",
     "vallis/bio/_health_ext.abi3.so", "vallis/bio/_annotation_ext.abi3.so",
+    "vallis/bio/_density_ext.abi3.so",
     "vallis/bio/libvallis_bio.dylib",
 ]  # fmt: skip
 MAC = "vallis_bio-0.1.0-cp311-abi3-macosx_11_0_arm64.whl"
@@ -60,6 +63,19 @@ def test_missing_fetch_module_is_reported(tmp_path):
     assert check.check_manifest(make(tmp_path, MAC, files)) == [
         "missing: vallis/bio/annotation/fetch.py"
     ]
+
+
+@pytest.mark.parametrize(
+    ("member", "pattern"),
+    [
+        ("vallis/bio/density/__init__.py", "vallis/bio/density/__init__.py"),
+        ("vallis/bio/_density.py", "vallis/bio/_density.py"),
+        ("vallis/bio/_density_ext.abi3.so", "vallis/bio/_density_ext.*"),
+    ],
+)
+def test_missing_density_file_is_reported(tmp_path, member, pattern):
+    files = [f for f in COMPLETE if f != member]
+    assert check.check_manifest(make(tmp_path, MAC, files)) == [f"missing: {pattern}"]
 
 
 def test_windows_complete_wheel_passes(tmp_path):
@@ -202,14 +218,14 @@ def test_linking_on_the_installed_package():
 )
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no search-path checks to skip")
 def test_editable_install_prints_a_note(capsys):
-    # The checkout is an editable install. On macOS the checks are the three
-    # imports (vallis.bio and its two extensions) and nothing else, because the
+    # The checkout is an editable install. On macOS the checks are the four
+    # imports (vallis.bio and its three extensions) and nothing else, because the
     # search-path and dependency checks are skipped; Linux adds one dependency
-    # check per binary (the two extensions and libvallis_bio), so it totals 6.
+    # check per binary (the three extensions and libvallis_bio), so it totals 8.
     assert check.main(["linking", "vallis.bio"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "note: editable install: search-path checks skipped"
-    assert lines[1:] == [f"ok: {3 if sys.platform == 'darwin' else 6} checks"]
+    assert lines[1:] == [f"ok: {4 if sys.platform == 'darwin' else 8} checks"]
 
 
 def _readelf(entries: list[str]) -> str:

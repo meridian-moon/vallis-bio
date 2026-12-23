@@ -7,8 +7,9 @@ segfault, not an exception.
 
 from __future__ import annotations
 
-import maptitude
 import pytest
+
+from vallis.bio import density
 
 oechem = pytest.importorskip("openeye.oechem")
 oegrid = pytest.importorskip("openeye.oegrid")
@@ -51,7 +52,7 @@ def test_wrong_typed_builtin_mask_raises_rather_than_crashing(mol_and_grids, bad
     """Objects with no `this` attribute. These are the easy half."""
     mol, obs, calc = mol_and_grids
     with pytest.raises(TypeError):
-        maptitude.rscc(mol, obs, 2.0, bad_mask, calc)
+        density.rscc(mol, obs, 2.0, bad_mask, calc)
 
 
 @pytest.mark.parametrize(
@@ -66,7 +67,7 @@ def test_wrong_typed_builtin_mask_raises_rather_than_crashing(mol_and_grids, bad
 def test_wrong_typed_swig_mask_raises_rather_than_crashing(mol_and_grids, factory) -> None:
     """The dangerous half: real SWIG proxies that DO have a `this` attribute.
 
-    A builtin fails safely by accident — `_maptitude_extract_swig_ptr` finds no
+    A builtin fails safely by accident — `_vallis_extract_swig_ptr` finds no
     `this` attribute and returns NULL before it can pun anything. These objects
     have one, so the extractor happily reinterpret_casts an unrelated OpenEye
     C++ object to a predicate pointer. This is the case the isinstance check in
@@ -75,19 +76,19 @@ def test_wrong_typed_swig_mask_raises_rather_than_crashing(mol_and_grids, factor
     """
     mol, obs, calc = mol_and_grids
     with pytest.raises(TypeError):
-        maptitude.rscc(mol, obs, 2.0, factory(), calc)
+        density.rscc(mol, obs, 2.0, factory(), calc)
 
 
 def test_none_mask_is_still_accepted(mol_and_grids) -> None:
     mol, obs, calc = mol_and_grids
-    result = maptitude.rscc(mol, obs, 2.0, None, calc)
+    result = density.rscc(mol, obs, 2.0, None, calc)
     assert result is not None
 
 
 def test_a_real_predicate_is_still_accepted(mol_and_grids) -> None:
     mol, obs, calc = mol_and_grids
     mask = oechem.OEIsHeavy()
-    result = maptitude.rscc(mol, obs, 2.0, mask, calc)
+    result = density.rscc(mol, obs, 2.0, mask, calc)
     assert result is not None
 
 
@@ -106,7 +107,7 @@ def test_forged_this_without_class_trickery_raises(mol_and_grids) -> None:
             self.this = donor.this
 
     with pytest.raises(TypeError):
-        maptitude.rscc(mol, obs, 2.0, ForgedThis(victim), calc)
+        density.rscc(mol, obs, 2.0, ForgedThis(victim), calc)
 
 
 @pytest.fixture()
@@ -130,13 +131,13 @@ def test_mask_is_actually_used(two_atom_mol_and_grids) -> None:
     mol, obs, calc = two_atom_mol_and_grids
 
     # mask=None should include both atoms (indices 0 and 1)
-    result_none = maptitude.rscc(mol, obs, 2.0, None, calc)
+    result_none = density.rscc(mol, obs, 2.0, None, calc)
     assert set(result_none.by_atom.keys()) == {0, 1}
 
     # mask=OEHasAtomicNum(8) should include only oxygen (index 1)
-    result_oxygen = maptitude.rscc(mol, obs, 2.0, oechem.OEHasAtomicNum(8), calc)
+    result_oxygen = density.rscc(mol, obs, 2.0, oechem.OEHasAtomicNum(8), calc)
     assert set(result_oxygen.by_atom.keys()) == {1}
 
     # mask=OEHasAtomicNum(6) should include only carbon (index 0)
-    result_carbon = maptitude.rscc(mol, obs, 2.0, oechem.OEHasAtomicNum(6), calc)
+    result_carbon = density.rscc(mol, obs, 2.0, oechem.OEHasAtomicNum(6), calc)
     assert set(result_carbon.by_atom.keys()) == {0}
