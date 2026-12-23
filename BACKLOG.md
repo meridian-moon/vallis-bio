@@ -1,5 +1,47 @@
 # Backlog
 
+# 2026-12-22: Key DensityScoreResult::by_residue by hierarchy::ResidueKey
+
+`DensityScoreResult::by_residue` is keyed by `density::Residue`, whose equality and ordering include the residue name, as in maptitude. Switch it to `hierarchy::ResidueKey` when roadmap phase 1 lands. That is a breaking change and needs a minor version. It must also say how scores at a microheterogeneous position combine: `ResidueKey` equality ignores the name, so two residue names at one position collapse into one key, and the change must pick a rule (average, maximum or the higher-occupancy conformer) and document it.
+
+Source: [docs/hyperpowers/specs/2026-12-18-maptitude-integration-design.md](docs/hyperpowers/specs/2026-12-18-maptitude-integration-design.md), maptitude integration Task 11
+
+# 2026-12-22: Replace detail::SpatialIndex's nanoflann with geometry::NeighborGrid
+
+`detail::SpatialIndex` in `src/density/detail/spatial_index.cpp` is the only user of nanoflann. Switch it to `geometry::NeighborGrid` and drop nanoflann, with its FetchContent step, its `LICENSES/nanoflann-BSD-2-Clause.txt` and its `THIRD_PARTY_NOTICES.txt` entry, and the BSD-2-Clause term in the `pyproject.toml` license expression. This also resolves the entry below on nanoflann's install rules.
+
+Source: [docs/hyperpowers/specs/2026-12-18-maptitude-integration-design.md](docs/hyperpowers/specs/2026-12-18-maptitude-integration-design.md), maptitude integration Task 11
+
+# 2026-12-22: Rename the PascalCase detail validators in density/options.h
+
+`detail::RequireDeclaredAtomRadius`, `RequirePositiveFinite`, `RequireAtMost` and `RequireDeclaredRadialSampling` in `include/vallis/bio/density/options.h` (lines 43, 162, 172 and 202) are free functions named in PascalCase, which the naming rule reserves for classes and methods. They were kept from maptitude. Rename them to lower_snake_case and update their callers.
+
+Source: maptitude integration Task 8 review
+
+# 2026-12-22: Qualify vallis::chem::grid names in density doc comments
+
+The `@throws GridError` and `@throws CellError` lines in the doc comments of `include/vallis/bio/density/map_ops.h` (around lines 43-44, 106 and 112), `density_calculator.h` and `metric.h` name `vallis::chem::grid` types unqualified. `error.h` and `src/density/detail/miller.h` qualify them. Qualify them everywhere so Doxygen links resolve.
+
+Source: maptitude integration Task 8 review
+
+# 2026-12-22: Populate nanoflann without running its CMakeLists
+
+`FetchContent_MakeAvailable(nanoflann)` in `CMakeLists.txt` runs nanoflann's own CMakeLists, which adds its `install()` rules (a C++ `cmake --install` would install `nanoflann.hpp` and `nanoflannConfig.cmake`) and an `uninstall` target to vallis-bio's default component. The wheel is unaffected, because only the `python` component is installed. Populate nanoflann with `FetchContent_Populate` (no `add_subdirectory`) and link an INTERFACE target on its include directory instead. The entry on replacing `SpatialIndex` makes this moot if nanoflann is dropped.
+
+Source: maptitude integration Task 8 review
+
+# 2026-12-22: Derive expected extensions in test_dll_directory from each .i file
+
+`test_every_extension_is_prepared` in `tests/python/test_dll_directory.py` (around lines 102-103) treats every `swig/*.i` as a module. A shared interface fragment added later would make it demand a nonexistent `_<name>_ext`. Derive the expected names from each file's `%module(package="vallis.bio") _<name>` line instead.
+
+Source: maptitude integration Task 9 review
+
+# 2026-12-22: No live test for density.i's SymOpError arm
+
+`%exception` in `swig/density.i` has a `SymOpError` arm that no test raises live, because no density code throws `SymOpError` today (symmetry text is parsed in `vallis.chem.grid`). Add a live test when a density entry point first parses symmetry operators in C++.
+
+Source: maptitude integration Task 9 review
+
 # 2026-12-17: Share the nearest distance-mode search in metal/
 
 `nearest_mode` in `src/health/assessments/metal_coordination.cpp` and `nearest_oxygen_mode` in `src/health/metal/counted_ligands.cpp` implement the same search with the same tie rule, and small helpers (`is_finite`, `minus`, `dot`, the same-residue copy) repeat across the metal/ files. A shared helper would keep the tie rules from drifting apart.

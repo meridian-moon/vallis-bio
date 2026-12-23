@@ -28,6 +28,13 @@ structure from them with vallis-chem's `annotation` types: active and binding
 sites, domains, variants and the differences between the structure's chains and
 the UniProtKB sequence.
 
+The **density** module, `vallis.bio.density` in Python and
+`vallis::bio::density` in C++, computes model electron density by Fourier
+synthesis and scores a model against an experimental map: RSCC, RSR, Q-score,
+EDIAm and coverage. It comes from maptitude 0.6.5 and builds on vallis-chem's
+`grid` module (`vallis.chem.grid`, `vallis::chem::grid`) for unit cells,
+symmetry operators, map I/O and grid sampling.
+
 vallis-bio starts at version 0.1.0 and is built from the protein half of
 oehealth 0.4.0. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -116,8 +123,8 @@ where vallis-chem's CMake package is and which version `vallis.chem` reports,
 and finds `VallisChem` there with an exact match to that version, so the SDK
 must come from the same build as the package. It fails with a message when
 `vallis.chem` cannot be imported from that interpreter or its SDK is stale.
-The build writes the extensions (`_health_ext`, `_annotation_ext`),
-their SWIG proxies and `libvallis_bio` into `python/vallis/bio/`. The editable install puts `python/`
+The build writes the extensions (`_health_ext`, `_annotation_ext`,
+`_density_ext`), their SWIG proxies and `libvallis_bio` into `python/vallis/bio/`. The editable install puts `python/`
 on the path, so build first.
 
 `editable_mode=compat` is required, for this package and for vallis-chem's,
@@ -458,6 +465,119 @@ the canonical sequence and refuses one whose alignment would need more than
 canonical entry does not list throw `std::invalid_argument` (`ValueError` in
 Python), as does text that is not a UniProtKB entry.
 
+## density
+
+`density` computes the electron density a model implies and scores how well it
+fits an experimental map. `fc_density` runs a Fourier synthesis with
+Cromer-Mann scattering factors, symmetry expansion, a bulk solvent correction
+and optional per-shell amplitude scaling. `rscc`, `rsr`, `qscore`, `ediam` and
+`coverage` each return a `DensityScoreResult` with an overall score and
+per-residue and per-atom scores. Molecules are OpenEye molecules and maps are
+`openeye.oegrid.OESkewGrid` objects. The module is maptitude 0.6.5 folded into
+vallis-bio; its numerical behavior is unchanged.
+
+```python
+from openeye import oechem
+from vallis.bio import density
+from vallis.chem import grid
+
+mol = oechem.OEGraphMol()
+oechem.OEReadMolecule(oechem.oemolistream("tests/data/density/340d.cif"), mol)
+
+# read_map places the grid on the origin the file declares; oegrid.OEReadGrid
+# ignores that record.
+obs_grid, symops = grid.read_map("tests/data/density/340d_2fofc.ccp4")
+
+# get_unit_cell reports the grid's edges; the angles are yours to supply.
+edges = grid.get_unit_cell(obs_grid)
+cell = grid.UnitCell(edges.a, edges.b, edges.c, 90.0, 90.0, 90.0)
+
+# Pad the map so it covers the model, then calculate the density to score against.
+padded = density.wrap_and_pad_grid(obs_grid, mol, edges.a, edges.b, edges.c)
+calc_grid = density.fc_density(mol, padded, 1.60, cell, symops=symops)
+
+result = density.rscc(mol, padded, 1.60, calc_grid=calc_grid)
+print(f"Overall RSCC: {result.overall:.3f}")  # 0.969
+```
+
+The same in C++:
+
+```cpp
+#include "vallis/bio/density.h"
+#include "vallis/chem/grid.h"
+
+namespace density = vallis::bio::density;
+namespace grid = vallis::chem::grid;
+
+OEChem::OEGraphMol mol;
+// ... read 340d.cif into mol
+
+const grid::MapFile map = grid::read_map("tests/data/density/340d_2fofc.ccp4");
+const grid::UnitCellParams edges = grid::get_unit_cell(*map.grid);
+const grid::UnitCell cell(edges.a, edges.b, edges.c, 90.0, 90.0, 90.0);
+
+std::unique_ptr<OESystem::OESkewGrid> padded(
+    density::wrap_and_pad_grid(*map.grid, mol, edges.a, edges.b, edges.c));
+density::DensityCalculator calc(cell, grid::SymOp::ParseAll(map.symops));
+std::unique_ptr<OESystem::OESkewGrid> calc_grid(calc.Calculate(mol, *padded, 1.60));
+
+const density::DensityScoreResult result =
+    density::rscc(mol, *padded, 1.60, nullptr, calc_grid.get());
+std::cout << "Overall RSCC: " << result.overall << std::endl;
+```
+
+> **Orthorhombic cells only.** `DensityCalculator` and `fc_density` support
+> orthorhombic unit cells (all angles 90 degrees). Monoclinic and triclinic
+> cells raise `CellError`. General lattice support is planned.
+
+The scoring functions take `mask=`, an OpenEye atom predicate that restricts
+the atoms scored. `rscc`, `rsr`, `qscore` and `coverage` take `options=`
+(`RsccOptions`, `RsrOptions`, `QScoreOptions`, `CoverageOptions`; `AtomRadius`
+and `RadialSampling` pick the radius model and the Q-score sampling). `rscc`
+and `rsr` also take `calc_grid=` and `atom_radius=` (an `AtomRadius` value or
+`"fixed"`, `"scaled"` or `"binned"`). `AtomRadius.ADAPTIVE` is for `rsr` only.
+`coverage` takes no resolution.
+
+Errors are typed. `vallis.bio.density.StructureError` derives from
+`vallis.bio.density.Error`. Grid, cell and symmetry failures raise
+`vallis.chem.grid.GridError`, `CellError` and `SymOpError`, which derive from
+`vallis.chem.grid.Error`. The two bases share no parent, so catch both to
+handle every typed failure.
+
+### From maptitude
+
+`vallis.bio.density` and `vallis.chem.grid` replace the `maptitude` package.
+Names keep maptitude's spelling, and its modules move as follows.
+
+| maptitude | vallis |
+|---|---|
+| `Grid`, `GridOps`, `MapIO` (`read_map`, `write_map`) | `vallis.chem.grid` (`vallis::chem::grid`) |
+| `UnitCell`, `SymOp` | `vallis.chem.grid` |
+| `GridError`, `CellError`, `SymOpError` | `vallis.chem.grid` |
+| `ScatteringFactors` | `vallis.bio.density` (`scattering_factors.h`) |
+| `DensityCalculator`, `fc_density` | `vallis.bio.density` (`density_calculator.h`) |
+| `diff_to_calc`, `wrap_and_pad_grid`, `PAD_INTERVAL_COUNT_TOL` | `vallis.bio.density` (`map_ops.h`) |
+| `rscc`, `rsr`, `qscore`, `ediam`, `coverage` | `vallis.bio.density` (`metric.h`) |
+| `RsccOptions`, `RsrOptions`, `QScoreOptions`, `CoverageOptions` | `vallis.bio.density` (`options.h`) |
+| `DensityScoreResult`, `Residue` | `vallis.bio.density` (`result.h`, `residue.h`) |
+| `StructureError`, `require_usable_resolution` | `vallis.bio.density` (`error.h`) |
+| `SpatialIndex`, `ScoringHelpers` | internal (`src/density/detail/`) |
+| `maptitude.h` umbrella and version macros | dropped; `vallis/chem/grid.h` and `vallis/bio/density.h` are the umbrellas |
+
+The maptitude base exception `MaptitudeError` becomes `vallis.bio.density.Error`
+for density failures and `vallis.chem.grid.Error` for grid failures. C++ code
+that used `maptitude::` now uses `vallis::chem::grid::` or
+`vallis::bio::density::`.
+
+### Build dependencies
+
+PocketFFT (BSD-3-Clause), vendored in `third_party/pocketfft` without
+multithreading, does the FFT, and nanoflann v1.5.5 (BSD-2-Clause), fetched at
+configure time, backs the kd-tree behind the atom neighbor search. Both are
+compiled into `libvallis_bio`. OpenMP is optional: when CMake finds it, the
+structure-factor accumulation runs in parallel (`VALLIS_BIO_USE_OPENMP`);
+otherwise the same loops run serially.
+
 ## Command line
 
 Installing the package installs the `structure_doctor` command. `python -m
@@ -568,17 +688,23 @@ The layout of vallis-chem and vallis-bio, the shared-library link between them
 and the rename from oehealth are described in vallis-chem's
 `docs/hyperpowers/specs/2026-12-15-vallis-repository-layout-design.md`, which
 is not copied here. Decision records for the link, the module names and the
-protein checks are in `docs/hyperpowers/decisions/`.
+protein checks are in `docs/hyperpowers/decisions/`. The density module and
+vallis-chem's `grid` module are described in
+`docs/hyperpowers/specs/2026-12-18-maptitude-integration-design.md`.
 
 ## Project layout
 
 ```
 include/vallis/bio/health/           Public headers (health.h includes them all and holds the version macros)
 include/vallis/bio/annotation/       UniProtKB entry and annotator headers (annotation.h includes them all)
+include/vallis/bio/density/          Density calculator, scoring metrics, options and results (density.h includes them all)
 src/health/                          Checks, reference tables, geometry and hydrogen-bond helpers
 src/annotation/                      UniProtKB parsing, feature mapping and the annotator
+src/density/                         Fourier synthesis, scoring metrics, map preparation and the spatial index
 swig/health.i                        SWIG interface; %imports vallis-chem's health.i
 swig/annotation.i                    SWIG interface; %imports vallis-chem's annotation.i
+swig/density.i                       SWIG interface; %imports vallis-chem's grid.i
+third_party/pocketfft/               Vendored PocketFFT (BSD-3-Clause)
 python/vallis/bio/                   The Python package and its build outputs
 tests/cpp/, tests/python/            GoogleTest and pytest suites
 scripts/                             Reference-data generators, C++ lint script
@@ -587,6 +713,13 @@ examples/                            The marimo demo
 
 ## License
 
-MIT, except `src/health/data/metalcoord_reference.cpp`. That file is
-generated from MetalCoord's data and gemmi's covalent radii and is licensed under
-MPL-2.0, as they are. Everything else in vallis-bio is MIT.
+MIT, except for three pieces of third-party code:
+
+- `src/health/data/metalcoord_reference.cpp` is generated from MetalCoord's data
+  and gemmi's covalent radii and is licensed under MPL-2.0, as they are.
+- `third_party/pocketfft` is PocketFFT, licensed under BSD-3-Clause.
+- nanoflann v1.5.5, fetched at build time and compiled into the density module,
+  is licensed under BSD-2-Clause.
+
+Everything else in vallis-bio, including the code ported from maptitude 0.6.5
+(MIT), is MIT. `THIRD_PARTY_NOTICES.txt` and `LICENSES/` carry the notices.

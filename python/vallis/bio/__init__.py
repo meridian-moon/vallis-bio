@@ -16,8 +16,8 @@ from typing import Any
 import vallis.chem
 from vallis.chem._openeye_runtime import prepare as _prepare
 
-__version__ = "0.3.0"
-__version_info__ = (0, 3, 0)
+__version__ = "0.4.0"
+__version_info__ = (0, 4, 0)
 
 # Handles from os.add_dll_directory. They are kept at module level because
 # releasing a handle unregisters its directory.

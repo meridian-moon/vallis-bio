@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- New `density` module, `vallis.bio.density` in Python and `vallis::bio::density` in C++ (umbrella header `vallis/bio/density.h`), with its own SWIG extension `_density_ext` that `%import`s vallis-chem's `grid.i`. It is maptitude 0.6.5 (commit f21800c, MIT), imported without its history, and its numerical behavior is unchanged. The release is additive: nothing in `health` or `annotation` changes.
+- `fc_density` and `DensityCalculator` compute model electron density by Fourier synthesis (orthorhombic cells only); `rscc`, `rsr`, `qscore`, `ediam` and `coverage` score a model against a map, with `RsccOptions`, `RsrOptions`, `QScoreOptions`, `CoverageOptions`, `AtomRadius` and `RadialSampling`; `diff_to_calc` and `wrap_and_pad_grid` prepare maps. Results are `DensityScoreResult` and `Residue`.
+- Density errors derive from `vallis.bio.density.Error` (`StructureError`). Grid, cell and symmetry errors are `vallis.chem.grid.GridError`, `CellError` and `SymOpError`, which derive from `vallis.chem.grid.Error`; the two bases share no parent.
+- vallis-bio now requires `vallis-chem==0.5.0`, for `vallis.chem.grid` (unit cells, symmetry operators, map I/O and grid sampling, which maptitude held itself).
+- New compiled-in dependencies: PocketFFT (BSD-3-Clause), vendored in `third_party/pocketfft` without multithreading, and nanoflann v1.5.5 (BSD-2-Clause), fetched at build time. The license expression in `pyproject.toml` is now `MIT AND MPL-2.0 AND BSD-3-Clause AND BSD-2-Clause`, and both notices are in `THIRD_PARTY_NOTICES.txt` and `LICENSES/`.
+- OpenMP is used when CMake finds it (`VALLIS_BIO_USE_OPENMP`); otherwise the same loops run serially. CI asserts that OpenMP was found in the C++ job on Linux.
+- `scripts/check_wheel.py` requires the `_density_ext` extension, the `density` package and its files in the wheel.
+
 ## 0.3.0
 
 - The `StructureHealth` module is renamed `health`. In C++, `Vallis::StructureHealth` is now `vallis::bio::health`, the headers move from `vallis/bio/StructureHealth/` to `vallis/bio/health/`, and the umbrella header `vallis/bio/StructureHealth/StructureHealth.h` is now `vallis/bio/health.h`, which still holds the `VALLIS_BIO_VERSION_*` macros. Header guards and macros use `VALLIS_BIO_HEALTH_*` instead of `VALLIS_STRUCTUREHEALTH_*`.

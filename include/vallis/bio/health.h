@@ -3,7 +3,7 @@
 
 // Version information
 #define VALLIS_BIO_VERSION_MAJOR 0
-#define VALLIS_BIO_VERSION_MINOR 3
+#define VALLIS_BIO_VERSION_MINOR 4
 #define VALLIS_BIO_VERSION_PATCH 0
 
 #include "vallis/bio/health/assessments/bond_angles.h"

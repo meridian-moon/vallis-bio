@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 # vallis-chem, so there is no vallis/__init__.py.
 [project]
 name = "vallis-bio"
-version = "0.3.0"
+version = "0.4.0"
 requires-python = ">=3.11"
 # Unpinned until wheels exist; then the exact vallis-chem version built
 # against.
