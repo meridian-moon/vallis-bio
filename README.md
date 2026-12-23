@@ -586,7 +586,7 @@ Modules move as follows.
 
 The maptitude base exception `MaptitudeError` becomes `vallis.bio.density.Error`
 for density failures and `vallis.chem.grid.Error` for grid failures. C++ code
-that used `maptitude::` now uses `vallis::chem::grid::` or
+that used `Maptitude::` now uses `vallis::chem::grid::` or
 `vallis::bio::density::`.
 
 ### Build dependencies
