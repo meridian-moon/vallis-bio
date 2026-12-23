@@ -1,8 +1,8 @@
-#include "maptitude/Residue.h"
+#include "vallis/bio/density/residue.h"
 
 #include <oechem.h>
 
-namespace Maptitude {
+namespace vallis::bio::density {
 
 Residue::Residue(std::string name, int number, std::string chain,
                  std::string insert_code)
@@ -40,10 +40,10 @@ bool Residue::operator<(const Residue& other) const {
     return name < other.name;
 }
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density
 
 namespace std {
-size_t hash<Maptitude::Residue>::operator()(const Maptitude::Residue& r) const {
+size_t hash<vallis::bio::density::Residue>::operator()(const vallis::bio::density::Residue& r) const {
     size_t h = 0;
     h ^= hash<string>()(r.name) + 0x9e3779b9 + (h << 6) + (h >> 2);
     h ^= hash<int>()(r.number) + 0x9e3779b9 + (h << 6) + (h >> 2);

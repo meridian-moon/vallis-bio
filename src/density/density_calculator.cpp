@@ -1,9 +1,12 @@
-#include "maptitude/DensityCalculator.h"
-#include "maptitude/detail/ScoringHelpers.h"
-#include "maptitude/Error.h"
-#include "maptitude/Grid.h"
-#include "maptitude/ScatteringFactors.h"
-#include "maptitude/UnitCell.h"
+#include "vallis/bio/density/density_calculator.h"
+
+#include "detail/miller.h"
+#include "detail/scoring_helpers.h"
+#include "vallis/bio/density/error.h"
+#include "vallis/bio/density/scattering_factors.h"
+#include "vallis/chem/grid/error.h"
+#include "vallis/chem/grid/grid.h"
+#include "vallis/chem/grid/unit_cell.h"
 
 #include <oechem.h>
 #include <oegrid.h>
@@ -16,11 +19,11 @@
 #include <sstream>
 #include <vector>
 
-#ifdef MAPTITUDE_USE_OPENMP
+#ifdef VALLIS_BIO_USE_OPENMP
 #include <omp.h>
 #endif
 
-namespace Maptitude {
+namespace vallis::bio::density {
 
 static constexpr double TWO_PI = 6.283185307179586;
 static constexpr double DEFAULT_BFACTOR = 20.0;
@@ -31,7 +34,7 @@ static constexpr double DEG_TO_RAD = 3.14159265358979323846 / 180.0;
 /// (h/a)^2 + (k/b)^2 + (l/c)^2 in four places, which is only correct for an
 /// orthorhombic lattice. Non-orthorhombic cells would return a plausible wrong
 /// answer; reject them until general lattice support lands.
-static void RequireOrthorhombic(const UnitCell& cell) {
+static void RequireOrthorhombic(const grid::UnitCell& cell) {
     constexpr double COSINE_TOLERANCE = 1e-9;
     const double cosines[3] = {std::cos(cell.alpha * DEG_TO_RAD), std::cos(cell.beta * DEG_TO_RAD),
                                std::cos(cell.gamma * DEG_TO_RAD)};
@@ -42,7 +45,7 @@ static void RequireOrthorhombic(const UnitCell& cell) {
             message << "DensityCalculator supports orthorhombic cells only; angle " << names[i]
                     << " is " << (i == 0 ? cell.alpha : (i == 1 ? cell.beta : cell.gamma))
                     << " degrees";
-            throw CellError(message.str());
+            throw grid::CellError(message.str());
         }
     }
 }
@@ -50,19 +53,19 @@ static void RequireOrthorhombic(const UnitCell& cell) {
 // ---- Impl ----
 
 struct DensityCalculator::Impl {
-    UnitCell cell;
-    std::vector<SymOp> symops;
+    grid::UnitCell cell;
+    std::vector<grid::SymOp> symops;
 
-    Impl(const UnitCell& cell, const std::vector<SymOp>& symops)
+    Impl(const grid::UnitCell& cell, const std::vector<grid::SymOp>& symops)
         : cell(cell), symops(symops) {}
 };
 
-DensityCalculator::DensityCalculator(const UnitCell& cell,
-                                     const std::vector<SymOp>& symops)
+DensityCalculator::DensityCalculator(const grid::UnitCell& cell,
+                                     const std::vector<grid::SymOp>& symops)
     : pimpl_(std::make_unique<Impl>(cell, symops)) {
     // The members of UnitCell are public and mutable, so a cell can be
     // invalidated after construction. Re-check at the consumption point.
-    validate_cell(pimpl_->cell);
+    grid::validate_cell(pimpl_->cell);
     RequireOrthorhombic(pimpl_->cell);
 }
 
@@ -83,7 +86,7 @@ using detail::MillerIndex;
 
 // ---- Miller index generation ----
 
-std::vector<MillerIndex> detail::GenerateMillerIndices(
+std::vector<MillerIndex> detail::generate_miller_indices(
     const double a, const double b, const double c, const double resolution) {
     const double s_max = 1.0 / resolution;
     const double s_max2 = s_max * s_max;
@@ -106,7 +109,7 @@ std::vector<MillerIndex> detail::GenerateMillerIndices(
                 << b << " A, c = " << c << " A needs a Miller-index box of " << box_points
                 << " points, over the " << MAX_MILLER_BOX_POINTS
                 << " limit (MAX_MILLER_BOX_POINTS); raise the resolution or use a smaller cell";
-        throw GridError(message.str());
+        throw grid::GridError(message.str());
     }
 
     const int h_max = static_cast<int>(h_extent);
@@ -150,7 +153,7 @@ static std::vector<double> BuildSolventMask(
     const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask,
     const double a, const double b, const double c,
     const int nx, const int ny, const int nz,
-    const std::vector<SymOp>& symops) {
+    const std::vector<grid::SymOp>& symops) {
     std::vector<double> sol_mask(nx * ny * nz, 1.0);
 
     // Fractional grid coordinates
@@ -218,7 +221,7 @@ static void InterpolateUCToGrid(
     const double a, const double b, const double c,
     const OESystem::OESkewGrid& out_template,
     OESystem::OESkewGrid& out_grid) {
-    const GridParams gp = get_grid_params(out_template);
+    const grid::GridParams gp = grid::get_grid_params(out_template);
     float* out_values = out_grid.GetValues();
 
     for (unsigned int iz = 0; iz < gp.z_dim; ++iz) {
@@ -292,7 +295,7 @@ ComplexVolume MakeVolume(size_t grid_size, const char* what) {
         std::ostringstream msg;
         msg << "allocation failed for " << what << " (" << grid_size
             << " complex elements)";
-        throw GridError(msg.str());
+        throw grid::GridError(msg.str());
     }
 }
 
@@ -351,7 +354,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
                    "shell-edge table holds n_scale_shells + 1 doubles, so a value near "
                    "UINT_MAX asks for tens of gigabytes, and at UINT_MAX itself the unsigned "
                    "addition wraps to zero";
-        throw GridError(message.str());
+        throw grid::GridError(message.str());
     }
 
     // The bulk-solvent mask reads each atom's radius. A molecule fresh from a
@@ -361,7 +364,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     // every other element.
     detail::assign_missing_radii(mol);
 
-    const UnitCell& cell = pimpl_->cell;
+    const grid::UnitCell& cell = pimpl_->cell;
     const auto& symops = pimpl_->symops;
     const double a = cell.a, b = cell.b, c = cell.c;
 
@@ -420,7 +423,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     // ----------------------------------------------------------------
     // Step 2: Generate Miller indices within resolution sphere
     // ----------------------------------------------------------------
-    auto miller = detail::GenerateMillerIndices(a, b, c, resolution);
+    auto miller = detail::generate_miller_indices(a, b, c, resolution);
     const size_t n_refl = miller.size();
 
     // ----------------------------------------------------------------
@@ -477,7 +480,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     std::vector<double> Fc_real(n_refl, 0.0);
     std::vector<double> Fc_imag(n_refl, 0.0);
 
-#ifdef MAPTITUDE_USE_OPENMP
+#ifdef VALLIS_BIO_USE_OPENMP
     #pragma omp parallel for schedule(dynamic, 64)
 #endif
     for (std::ptrdiff_t i = 0; i < static_cast<std::ptrdiff_t>(n_refl); ++i) {
@@ -516,7 +519,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     // orders of magnitude inside this limit.
     constexpr double SAMPLING_AGREEMENT_TOLERANCE = 1e-3;
 
-    const GridParams obs_gp = get_grid_params(obs_grid);
+    const grid::GridParams obs_gp = grid::get_grid_params(obs_grid);
     const double edges[3] = {a, b, c};
     const double intervals[3] = {obs_gp.x_spacing, obs_gp.y_spacing, obs_gp.z_spacing};
     const char* const EDGE_NAMES[3] = {"a", "b", "c"};
@@ -536,7 +539,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
                     << MAX_FFT_GRID_POINTS
                     << " limit (MAX_FFT_GRID_POINTS); use a map with coarser sampling or a "
                        "smaller cell";
-            throw GridError(message.str());
+            throw grid::GridError(message.str());
         }
         counts[i] = static_cast<int>(samples);
         if (counts[i] < 1) continue;  // reported by the existing check below
@@ -550,7 +553,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
                     << implied << " A, a relative disagreement of " << disagreement
                     << " (limit " << SAMPLING_AGREEMENT_TOLERANCE
                     << "). The map and the cell describe different samplings";
-            throw GridError(message.str());
+            throw grid::GridError(message.str());
         }
     }
     const int nx = counts[0];
@@ -570,7 +573,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
                 << EDGE_NAMES[failing] << " = " << edges[failing]
                 << " A: the FFT grid would be " << counts[failing]
                 << " points along that axis. Use a spacing below half the shortest cell edge";
-        throw GridError(message.str());
+        throw grid::GridError(message.str());
     }
 
     // Three counts that each pass the per-axis bound can still multiply past it, and the
@@ -589,7 +592,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
                 << " points, over the " << MAX_FFT_GRID_POINTS
                 << " limit (MAX_FFT_GRID_POINTS); use a map with coarser sampling or a "
                    "smaller cell";
-        throw GridError(message.str());
+        throw grid::GridError(message.str());
     }
 
     const size_t grid_size = static_cast<size_t>(nx) * ny * nz;
@@ -610,7 +613,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     // ----------------------------------------------------------------
     if (k_sol != 0.0) {
         auto sol_mask = BuildSolventMask(mol, mask, a, b, c, nx, ny, nz,
-            symops.empty() ? std::vector<SymOp>{SymOp()} : symops);
+            symops.empty() ? std::vector<grid::SymOp>{grid::SymOp()} : symops);
 
         // FFT the solvent mask
         ComplexVolume mask_fft = MakeVolume(grid_size, "the solvent mask FFT");
@@ -685,7 +688,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
                                      (static_cast<double>(k) / nz) * c;
                     const size_t flat = i * ny * nz + j * nz + k;
                     obs_in[flat] =
-                        interpolate_density_at(obs_gp, obs_values, x, y, z, 0.0);
+                        grid::interpolate_density_at(obs_gp, obs_values, x, y, z, 0.0);
                 }
             }
         }
@@ -796,7 +799,7 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     float scale_coords[3];
     double sum_obs_calc = 0.0, sum_calc2 = 0.0;
 
-    const GridParams calc_gp = get_grid_params(*calc_grid);
+    const grid::GridParams calc_gp = grid::get_grid_params(*calc_grid);
     const float* obs_values = obs_grid.GetValues();
     const float* calc_values = calc_grid->GetValues();
 
@@ -807,9 +810,9 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
         mol.GetCoords(&(*atom), scale_coords);
         const float fx = scale_coords[0], fy = scale_coords[1], fz = scale_coords[2];
 
-        if (grid_contains(obs_gp, fx, fy, fz)) {
-            const double obs_val = interpolate_density_at(obs_gp, obs_values, fx, fy, fz, 0.0);
-            const double calc_val = interpolate_density_at(calc_gp, calc_values, fx, fy, fz, 0.0);
+        if (grid::grid_contains(obs_gp, fx, fy, fz)) {
+            const double obs_val = grid::interpolate_density_at(obs_gp, obs_values, fx, fy, fz, 0.0);
+            const double calc_val = grid::interpolate_density_at(calc_gp, calc_values, fx, fy, fz, 0.0);
             sum_obs_calc += obs_val * calc_val;
             sum_calc2 += calc_val * calc_val;
         }
@@ -827,4 +830,4 @@ OESystem::OESkewGrid* DensityCalculator::Calculate(
     return calc_grid;
 }
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density

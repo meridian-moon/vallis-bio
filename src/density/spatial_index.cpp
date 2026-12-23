@@ -1,11 +1,11 @@
-#include "maptitude/SpatialIndex.h"
+#include "detail/spatial_index.h"
 
 #include <oechem.h>
 #include <nanoflann.hpp>
 
 #include <vector>
 
-namespace Maptitude {
+namespace vallis::bio::density::detail {
 
 // Point cloud adaptor for nanoflann
 struct PointCloud {
@@ -97,4 +97,4 @@ size_t SpatialIndex::Size() const {
     return pimpl_->cloud.num_points;
 }
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density::detail

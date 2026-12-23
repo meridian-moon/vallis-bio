@@ -1,5 +1,10 @@
-#ifndef MAPTITUDE_DETAIL_SCORINGHELPERS_H
-#define MAPTITUDE_DETAIL_SCORINGHELPERS_H
+/**
+ * @file scoring_helpers.h
+ * @brief Map statistics and sampling helpers shared by the density metrics.
+ */
+
+#ifndef VALLIS_DENSITY_DETAIL_SCORING_HELPERS_H
+#define VALLIS_DENSITY_DETAIL_SCORING_HELPERS_H
 
 #include <array>
 #include <cmath>
@@ -11,8 +16,7 @@ namespace OEChem {
 class OEMolBase;
 }
 
-namespace Maptitude {
-namespace detail {
+namespace vallis::bio::density::detail {
 
 static constexpr double TWO_PI = 6.283185307179586;
 
@@ -167,7 +171,6 @@ inline std::vector<std::array<double, 3>> fibonacci_sphere_points(
 /// already carries a radius the molecule is left as it is.
 void assign_missing_radii(OEChem::OEMolBase& mol);
 
-}  // namespace detail
-}  // namespace Maptitude
+}  // namespace vallis::bio::density::detail
 
-#endif  // MAPTITUDE_DETAIL_SCORINGHELPERS_H
+#endif  // VALLIS_DENSITY_DETAIL_SCORING_HELPERS_H

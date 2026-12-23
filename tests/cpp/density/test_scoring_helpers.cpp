@@ -1,11 +1,11 @@
 #include <gtest/gtest.h>
-#include "maptitude/detail/ScoringHelpers.h"
+#include "detail/scoring_helpers.h"
 
 #include <cmath>
 #include <numeric>
 #include <set>
 
-using namespace Maptitude::detail;
+using namespace vallis::bio::density::detail;
 
 // =====================================================================
 // PearsonCorrelation

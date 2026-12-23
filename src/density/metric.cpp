@@ -1,8 +1,10 @@
-#include "maptitude/Metric.h"
-#include "maptitude/Error.h"
-#include "maptitude/Grid.h"
-#include "maptitude/SpatialIndex.h"
-#include "maptitude/detail/ScoringHelpers.h"
+#include "vallis/bio/density/metric.h"
+
+#include "detail/scoring_helpers.h"
+#include "detail/spatial_index.h"
+#include "vallis/bio/density/error.h"
+#include "vallis/chem/grid/error.h"
+#include "vallis/chem/grid/grid.h"
 
 #include <oechem.h>
 #include <oegrid.h>
@@ -17,13 +19,14 @@
 #include <unordered_map>
 #include <vector>
 
-namespace Maptitude {
+namespace vallis::bio::density {
 
 // Import detail helpers into this TU
 using detail::MapStats;
 using detail::pearson_correlation;
 using detail::ediam_sigmoid;
 using detail::fibonacci_sphere_points;
+using detail::SpatialIndex;
 
 // ---- Radial sweep validation ----
 
@@ -143,7 +146,7 @@ static void RequireUsableSweep(RadialSampling mode, double step, double max_r,
                                unsigned int num_points) {
     const std::string reason = DescribeUnusableSweep(mode, step, max_r, num_points);
     if (!reason.empty()) {
-        throw GridError(reason);
+        throw grid::GridError(reason);
     }
 }
 
@@ -314,10 +317,10 @@ DensityScoreResult rscc(
     // If no calc_grid provided, we would compute one via DensityCalculator.
     // For now, require calc_grid to be provided.
     if (calc_grid == nullptr) {
-        throw GridError("calc_grid is required (auto-generation not yet supported)");
+        throw grid::GridError("calc_grid is required (auto-generation not yet supported)");
     }
 
-    const GridParams gp = get_grid_params(grid);
+    const grid::GridParams gp = grid::get_grid_params(grid);
     const float* obs_values = grid.GetValues();
     const float* calc_values = calc_grid->GetValues();
 
@@ -331,7 +334,7 @@ DensityScoreResult rscc(
             double x, y, z;
             GetAtomCoords(mol, *atom, x, y, z);
 
-            if (!grid_contains(gp, x, y, z)) {
+            if (!grid::grid_contains(gp, x, y, z)) {
                 result.by_atom[atom->GetIdx()] =
                     std::numeric_limits<double>::quiet_NaN();
                 continue;
@@ -339,7 +342,7 @@ DensityScoreResult rscc(
 
             const double radius = rscc_atom_radius(options, *atom, resolution);
 
-            auto pts = get_atom_grid_points(grid, x, y, z, radius);
+            auto pts = grid::get_atom_grid_points(grid, x, y, z, radius);
             if (pts.empty()) {
                 result.by_atom[atom->GetIdx()] =
                     std::numeric_limits<double>::quiet_NaN();
@@ -402,10 +405,10 @@ DensityScoreResult rsr(
     }
 
     if (calc_grid == nullptr) {
-        throw GridError("calc_grid is required (auto-generation not yet supported)");
+        throw grid::GridError("calc_grid is required (auto-generation not yet supported)");
     }
 
-    const GridParams gp = get_grid_params(grid);
+    const grid::GridParams gp = grid::get_grid_params(grid);
     const float* obs_values = grid.GetValues();
     const float* calc_values = calc_grid->GetValues();
 
@@ -419,7 +422,7 @@ DensityScoreResult rsr(
             double x, y, z;
             GetAtomCoords(mol, *atom, x, y, z);
 
-            if (!grid_contains(gp, x, y, z)) {
+            if (!grid::grid_contains(gp, x, y, z)) {
                 result.by_atom[atom->GetIdx()] =
                     std::numeric_limits<double>::quiet_NaN();
                 continue;
@@ -427,7 +430,7 @@ DensityScoreResult rsr(
 
             const double radius = rsr_atom_radius(options, *atom, resolution);
 
-            auto pts = get_atom_grid_points(grid, x, y, z, radius);
+            auto pts = grid::get_atom_grid_points(grid, x, y, z, radius);
             if (pts.empty()) {
                 result.by_atom[atom->GetIdx()] =
                     std::numeric_limits<double>::quiet_NaN();
@@ -518,13 +521,13 @@ static void RequireSomeAtomCanSweep(
     const OEChem::OEMolBase& mol, const OESystem::OESkewGrid& grid,
     const std::map<Residue, std::vector<const OEChem::OEAtomBase*>>& residue_atoms, double step,
     unsigned int num_points) {
-    const GridParams gp = get_grid_params(grid);
+    const grid::GridParams gp = grid::get_grid_params(grid);
     std::string first_failure;
     for (const auto& [res, atoms] : residue_atoms) {
         for (const auto* atom : atoms) {
             double x, y, z;
             GetAtomCoords(mol, *atom, x, y, z);
-            if (!grid_contains(gp, x, y, z)) {
+            if (!grid::grid_contains(gp, x, y, z)) {
                 continue;
             }
             const double max_r = atom->GetRadius() * 2.0;
@@ -542,7 +545,7 @@ static void RequireSomeAtomCanSweep(
         }
     }
     if (!first_failure.empty()) {
-        throw GridError(first_failure +
+        throw grid::GridError(first_failure +
                         "; no atom in this molecule can be swept at this step, which comes from "
                         "the resolution and the grid spacing rather than from any atom");
     }
@@ -579,7 +582,7 @@ DensityScoreResult qscore(
     }
 
     constexpr int MIN_SHELLS = 7;
-    const GridParams gp = get_grid_params(grid);
+    const grid::GridParams gp = grid::get_grid_params(grid);
     // The finest sampled direction sets the shell interval: a step taken from a
     // coarser axis would skip nodes along the fine one.
     const double grid_spacing = std::min({gp.x_spacing, gp.y_spacing, gp.z_spacing});
@@ -597,7 +600,7 @@ DensityScoreResult qscore(
         const double step = std::min(grid_spacing, resolution / MIN_SHELLS);
         const std::string reason = DescribeUnusableStep("Adaptive", step);
         if (!reason.empty()) {
-            throw GridError(reason);
+            throw grid::GridError(reason);
         }
         RequireSomeAtomCanSweep(mol, grid, residue_atoms, step, options.GetNumPoints());
     }
@@ -643,7 +646,7 @@ DensityScoreResult qscore(
             double x, y, z;
             GetAtomCoords(mol, *atom, x, y, z);
 
-            if (!grid_contains(gp, x, y, z)) {
+            if (!grid::grid_contains(gp, x, y, z)) {
                 result.by_atom[atom->GetIdx()] =
                     std::numeric_limits<double>::quiet_NaN();
                 continue;
@@ -786,7 +789,7 @@ DensityScoreResult qscore(
             std::vector<double> map_vals;
             std::vector<double> map_refs;
             for (size_t i = 0; i < sample_x.size(); ++i) {
-                const double val = interpolate_density_at(
+                const double val = grid::interpolate_density_at(
                     gp, values, sample_x[i], sample_y[i], sample_z[i],
                     std::numeric_limits<double>::quiet_NaN());
                 if (!std::isnan(val)) {
@@ -846,7 +849,7 @@ DensityScoreResult ediam(
 
     const double rho_expected = 1.5 / (resolution * resolution);
 
-    const GridParams gp = get_grid_params(grid);
+    const grid::GridParams gp = grid::get_grid_params(grid);
     const float* values = grid.GetValues();
 
     DensityScoreResult result;
@@ -859,7 +862,7 @@ DensityScoreResult ediam(
             double x, y, z;
             GetAtomCoords(mol, *atom, x, y, z);
 
-            if (!grid_contains(gp, x, y, z)) {
+            if (!grid::grid_contains(gp, x, y, z)) {
                 result.by_atom[atom->GetIdx()] =
                     std::numeric_limits<double>::quiet_NaN();
                 continue;
@@ -867,7 +870,7 @@ DensityScoreResult ediam(
 
             // Sample at atom center
             std::vector<double> sigmoid_vals;
-            const double rho = interpolate_density_at(gp, values, x, y, z,
+            const double rho = grid::interpolate_density_at(gp, values, x, y, z,
                                                   std::numeric_limits<double>::quiet_NaN());
             if (!std::isnan(rho) && rho_expected > 0.0) {
                 sigmoid_vals.push_back(ediam_sigmoid(rho / rho_expected));
@@ -885,7 +888,7 @@ DensityScoreResult ediam(
                 const double my = (y + ny) / 2.0;
                 const double mz = (z + nz) / 2.0;
 
-                const double mid_rho = interpolate_density_at(gp, values, mx, my, mz,
+                const double mid_rho = grid::interpolate_density_at(gp, values, mx, my, mz,
                     std::numeric_limits<double>::quiet_NaN());
                 if (!std::isnan(mid_rho) && rho_expected > 0.0) {
                     sigmoid_vals.push_back(
@@ -943,7 +946,7 @@ DensityScoreResult coverage(
     const MapStats stats = compute_map_stats(grid);
     const double threshold = stats.mean + sigma * stats.stddev;
 
-    const GridParams gp = get_grid_params(grid);
+    const grid::GridParams gp = grid::get_grid_params(grid);
     const float* values = grid.GetValues();
 
     DensityScoreResult result;
@@ -956,13 +959,13 @@ DensityScoreResult coverage(
             double x, y, z;
             GetAtomCoords(mol, *atom, x, y, z);
 
-            if (!grid_contains(gp, x, y, z)) {
+            if (!grid::grid_contains(gp, x, y, z)) {
                 result.by_atom[atom->GetIdx()] =
                     std::numeric_limits<double>::quiet_NaN();
                 continue;
             }
 
-            const double rho = interpolate_density_at(gp, values, x, y, z);
+            const double rho = grid::interpolate_density_at(gp, values, x, y, z);
             if (std::isnan(rho)) {
                 result.by_atom[atom->GetIdx()] =
                     std::numeric_limits<double>::quiet_NaN();
@@ -996,4 +999,4 @@ DensityScoreResult coverage(
     return result;
 }
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density

@@ -1,16 +1,16 @@
 /**
- * @file DensityScoreResult.h
+ * @file result.h
  * @brief Container for density scoring results.
  */
 
-#ifndef MAPTITUDE_DENSITYSCORERESULT_H
-#define MAPTITUDE_DENSITYSCORERESULT_H
+#ifndef VALLIS_DENSITY_RESULT_H
+#define VALLIS_DENSITY_RESULT_H
 
 #include <map>
 
-#include "maptitude/Residue.h"
+#include "vallis/bio/density/residue.h"
 
-namespace Maptitude {
+namespace vallis::bio::density {
 
 /**
  * @brief Result of a density scoring operation.
@@ -38,6 +38,6 @@ struct DensityScoreResult {
     [[nodiscard]] std::string ToString() const;
 };
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density
 
-#endif  // MAPTITUDE_DENSITYSCORERESULT_H
+#endif  // VALLIS_DENSITY_RESULT_H

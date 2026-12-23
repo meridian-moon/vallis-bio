@@ -1,6 +1,8 @@
-#include "maptitude/GridOps.h"
-#include "maptitude/Error.h"
-#include "maptitude/Grid.h"
+#include "vallis/bio/density/map_ops.h"
+
+#include "vallis/bio/density/error.h"
+#include "vallis/chem/grid/error.h"
+#include "vallis/chem/grid/grid.h"
 
 #include <oechem.h>
 #include <oegrid.h>
@@ -13,7 +15,7 @@
 #include <sstream>
 #include <string>
 
-namespace Maptitude {
+namespace vallis::bio::density {
 
 namespace {
 
@@ -38,7 +40,7 @@ void RequireSetter(const bool ok, const char* setter, Args... args) {
         }
     }
     message << ") while building the padded grid";
-    throw GridError(message.str());
+    throw grid::GridError(message.str());
 }
 
 /// Largest node-interval count wrap_and_pad_grid may convert to a grid dimension.
@@ -79,7 +81,7 @@ constexpr double MAX_SHIFTED_COORD =
 
 /// Render a grid's geometry for an error message: dimensions, centre, spacing.
 static std::string DescribeGeometry(const OESystem::OESkewGrid& grid) {
-    const GridParams gp = get_grid_params(grid);
+    const grid::GridParams gp = grid::get_grid_params(grid);
     std::ostringstream out;
     out << std::setprecision(std::numeric_limits<float>::max_digits10);
     out << gp.x_dim << "x" << gp.y_dim << "x" << gp.z_dim
@@ -89,56 +91,11 @@ static std::string DescribeGeometry(const OESystem::OESkewGrid& grid) {
     return out.str();
 }
 
-void scale_map(OESystem::OESkewGrid& grid, const double factor) {
-    const unsigned int size = grid.GetSize();
-    float* values = grid.GetValues();
-    for (unsigned int i = 0; i < size; ++i) {
-        values[i] = static_cast<float>(values[i] * factor);
-    }
-}
-
-OESystem::OESkewGrid* combine_maps(
-    const OESystem::OESkewGrid& lhs,
-    const OESystem::OESkewGrid& rhs,
-    const MapOp op) {
-    // same_grid_geometry compares dimensions, node origin, per-axis spacing and
-    // the unit cell. The previous hand-rolled check ignored the origin, so grids
-    // of the same shape at different positions were combined element-wise --
-    // mixing densities from different points in space.
-    if (!same_grid_geometry(lhs, rhs)) {
-        throw GridError("Grids must have identical geometry for combination: left is " +
-                        DescribeGeometry(lhs) + ", right is " + DescribeGeometry(rhs));
-    }
-
-    auto* result = new OESystem::OESkewGrid(lhs);
-    const unsigned int size = result->GetSize();
-    const float* lv = lhs.GetValues();
-    const float* rv = rhs.GetValues();
-    float* out = result->GetValues();
-
-    for (unsigned int i = 0; i < size; ++i) {
-        const float lval = lv[i];
-        const float rval = rv[i];
-        float combined = 0.0f;
-
-        switch (op) {
-            case MapOp::ADD:      combined = lval + rval;          break;
-            case MapOp::SUBTRACT: combined = lval - rval;          break;
-            case MapOp::MIN:      combined = std::min(lval, rval); break;
-            case MapOp::MAX:      combined = std::max(lval, rval); break;
-        }
-
-        out[i] = combined;
-    }
-
-    return result;
-}
-
 OESystem::OESkewGrid* diff_to_calc(
     const OESystem::OESkewGrid& obs_grid,
     const OESystem::OESkewGrid& diff_grid) {
-    if (!same_grid_geometry(obs_grid, diff_grid)) {
-        throw GridError("Observed and difference grids must have identical geometry: observed is " +
+    if (!grid::same_grid_geometry(obs_grid, diff_grid)) {
+        throw grid::GridError("Observed and difference grids must have identical geometry: observed is " +
                         DescribeGeometry(obs_grid) + ", difference is " + DescribeGeometry(diff_grid));
     }
 
@@ -173,7 +130,7 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
             std::ostringstream message;
             message << "wrap_and_pad_grid requires a finite positive " << edge_names[i]
                     << " (got " << edges[i] << ")";
-            throw CellError(message.str());
+            throw grid::CellError(message.str());
         }
     }
 
@@ -190,17 +147,17 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
         std::ostringstream message;
         message << "wrap_and_pad_grid requires a finite non-negative padding (got "
                 << padding << ")";
-        throw GridError(message.str());
+        throw grid::GridError(message.str());
     }
 
-    const GridParams gp = get_grid_params(grid);
+    const grid::GridParams gp = grid::get_grid_params(grid);
 
     // The padded grid is filled by periodic sampling, so an incommensurate cell
     // makes this call fail whatever else happens. Reject it before the shift
     // rather than after: the shift is by whole multiples of the given edges and
     // is applied in place, so a throw from further down would leave the caller's
     // molecule moved by a lattice that was never the grid's.
-    require_commensurate_cell(gp, cell_a, cell_b, cell_c);
+    grid::require_commensurate_cell(gp, cell_a, cell_b, cell_c);
 
     // Compute heavy-atom centroid
     double cx = 0.0, cy = 0.0, cz = 0.0;
@@ -264,7 +221,7 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
                             << " limit is " << MAX_SHIFTED_COORD << " A in magnitude): the atom"
                             << " sits at " << coords[i] << " A there and centring the heavy-atom"
                             << " centroid on the grid moves it by " << shifts[i] << " A";
-                    throw GridError(message.str());
+                    throw grid::GridError(message.str());
                 }
             }
         }
@@ -375,7 +332,7 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
                     << " A there, a padding of " << padding << " A widens that to "
                     << extent << " A, and the grid samples the axis at a "
                     << src_spacing[i] << " A node interval";
-            throw GridError(message.str());
+            throw grid::GridError(message.str());
         }
 
         pad_dim[i] = static_cast<unsigned int>(count) + 1u;
@@ -391,7 +348,7 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
                     << " A there and a padding of " << padding
                     << " A does not widen that past the " << src_spacing[i]
                     << " A node interval the grid is sampled at";
-            throw GridError(message.str());
+            throw grid::GridError(message.str());
         }
 
         // A dimension inside the interval bound multiplied by a coarse enough node
@@ -426,7 +383,7 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
                     << " A there, a padding of " << padding << " A widens that to "
                     << extent << " A, and the grid samples the axis at a "
                     << src_spacing[i] << " A node interval";
-            throw GridError(message.str());
+            throw grid::GridError(message.str());
         }
     }
 
@@ -447,7 +404,7 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
                                  static_cast<float>(pad_mid[2])),
                   "SetMid", pad_mid[0], pad_mid[1], pad_mid[2]);
 
-    const GridParams pad_gp = get_grid_params(*padded);
+    const grid::GridParams pad_gp = grid::get_grid_params(*padded);
     const float* src_values = grid.GetValues();
     float* out = padded->GetValues();
     const unsigned int size = padded->GetSize();
@@ -464,11 +421,11 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
         // public periodic entry points call. Restating it here is what let the two
         // copies disagree with the interpolator's domain and bake the disagreement
         // into the padded grid as zero density.
-        out[i] = static_cast<float>(interpolate_density_periodic_at(
+        out[i] = static_cast<float>(grid::interpolate_density_periodic_at(
             gp, src_values, sx, sy, sz, cell_a, cell_b, cell_c, 0.0));
     }
 
     return padded.release();
 }
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density

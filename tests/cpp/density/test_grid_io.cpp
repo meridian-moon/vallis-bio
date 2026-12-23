@@ -11,17 +11,18 @@
 #include <oegrid.h>
 #include <oesystem.h>
 
-#include "maptitude/Grid.h"
-#include "maptitude/Metric.h"
+#include "vallis/bio/density/metric.h"
+#include "vallis/chem/grid/grid.h"
 
 #include "fixtures.h"
 
-using namespace Maptitude;
-using namespace MaptitudeTest;
+using namespace vallis::bio::density;
+using namespace vallis::chem::grid;
+using namespace vallis::bio::density::test;
 
 namespace {
 std::string TestMapPath() {
-    return std::string(MAPTITUDE_TEST_DATA_DIR) + "/test_map.ccp4";
+    return std::string(VALLIS_DENSITY_TEST_DATA_DIR) + "/test_map.ccp4";
 }
 }  // namespace
 

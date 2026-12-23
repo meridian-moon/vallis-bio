@@ -1,10 +1,10 @@
 #include <gtest/gtest.h>
-#include "maptitude/SpatialIndex.h"
+#include "detail/spatial_index.h"
 
 // SpatialIndex tests require OEMolBase objects.
 // These tests will be populated once OEChem is available in the test environment.
 
-using namespace Maptitude;
+using namespace vallis::bio::density::detail;
 
 // Placeholder test to verify compilation
 TEST(SpatialIndexTest, Placeholder) {

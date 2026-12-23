@@ -3,18 +3,17 @@
 #include <string>
 #include <vector>
 
-#include "maptitude/CoverageOptions.h"
-#include "maptitude/Error.h"
-#include "maptitude/Grid.h"
-#include "maptitude/Metric.h"
-#include "maptitude/QScoreOptions.h"
-#include "maptitude/RsccOptions.h"
-#include "maptitude/RsrOptions.h"
+#include "vallis/bio/density/error.h"
+#include "vallis/bio/density/metric.h"
+#include "vallis/bio/density/options.h"
+#include "vallis/chem/grid/error.h"
+#include "vallis/chem/grid/grid.h"
 
 #include "fixtures.h"
 
-using namespace Maptitude;
-using namespace MaptitudeTest;
+using namespace vallis::bio::density;
+using namespace vallis::chem::grid;
+using namespace vallis::bio::density::test;
 
 namespace {
 constexpr double HALF_WIDTH = 4.0;

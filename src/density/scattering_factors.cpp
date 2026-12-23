@@ -1,9 +1,9 @@
-#include "maptitude/ScatteringFactors.h"
+#include "vallis/bio/density/scattering_factors.h"
 
 #include <cmath>
 #include <iterator>
 
-namespace Maptitude {
+namespace vallis::bio::density {
 
 double CromerMannCoeffs::Evaluate(const double s_squared) const {
     double result = c;
@@ -568,4 +568,4 @@ const ScatteringFactorEntry* get_scattering_factor_table(size_t& count) {
     return SCATTERING_TABLE;
 }
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density

@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
-#include "maptitude/DensityScoreResult.h"
+#include "vallis/bio/density/result.h"
 
-using namespace Maptitude;
+using namespace vallis::bio::density;
 
 TEST(DensityScoreResultTest, DefaultValues) {
     DensityScoreResult result;

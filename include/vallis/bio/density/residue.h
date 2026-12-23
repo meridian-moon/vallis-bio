@@ -1,10 +1,10 @@
 /**
- * @file Residue.h
+ * @file residue.h
  * @brief Residue identifier for per-residue scoring results.
  */
 
-#ifndef MAPTITUDE_RESIDUE_H
-#define MAPTITUDE_RESIDUE_H
+#ifndef VALLIS_DENSITY_RESIDUE_H
+#define VALLIS_DENSITY_RESIDUE_H
 
 #include <cstddef>
 #include <functional>
@@ -14,7 +14,7 @@ namespace OEChem {
 class OEAtomBase;
 }
 
-namespace Maptitude {
+namespace vallis::bio::density {
 
 /**
  * @brief Identifies a unique residue by name, number, chain, and insertion code.
@@ -67,14 +67,14 @@ struct Residue {
     bool operator<(const Residue& other) const;
 };
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density
 
 // Hash specialization for use in unordered containers
 namespace std {
 template <>
-struct hash<Maptitude::Residue> {
-    size_t operator()(const Maptitude::Residue& r) const;
+struct hash<vallis::bio::density::Residue> {
+    size_t operator()(const vallis::bio::density::Residue& r) const;
 };
 }  // namespace std
 
-#endif  // MAPTITUDE_RESIDUE_H
+#endif  // VALLIS_DENSITY_RESIDUE_H

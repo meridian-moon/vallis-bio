@@ -1,8 +1,8 @@
-#include "maptitude/DensityScoreResult.h"
+#include "vallis/bio/density/result.h"
 
 #include <sstream>
 
-namespace Maptitude {
+namespace vallis::bio::density {
 
 std::string DensityScoreResult::ToString() const {
     std::ostringstream oss;
@@ -14,4 +14,4 @@ std::string DensityScoreResult::ToString() const {
     return oss.str();
 }
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density

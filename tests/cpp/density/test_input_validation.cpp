@@ -13,22 +13,25 @@
 
 #include <oegrid.h>
 
-#include "maptitude/CoverageOptions.h"
-#include "maptitude/DensityCalculator.h"
-#include "maptitude/Error.h"
-#include "maptitude/Grid.h"
-#include "maptitude/GridOps.h"
-#include "maptitude/Metric.h"
-#include "maptitude/QScoreOptions.h"
-#include "maptitude/SymOp.h"
-#include "maptitude/UnitCell.h"
+#include "detail/miller.h"
+#include "vallis/bio/density/density_calculator.h"
+#include "vallis/bio/density/error.h"
+#include "vallis/bio/density/map_ops.h"
+#include "vallis/bio/density/metric.h"
+#include "vallis/bio/density/options.h"
+#include "vallis/chem/grid/error.h"
+#include "vallis/chem/grid/grid.h"
+#include "vallis/chem/grid/grid_ops.h"
+#include "vallis/chem/grid/symop.h"
+#include "vallis/chem/grid/unit_cell.h"
 
 #include "fixtures.h"
 
-using namespace Maptitude;
-using MaptitudeTest::MakeAtomMol;
-using MaptitudeTest::MakeEmptyGrid;
-using MaptitudeTest::MakeGaussianGrid;
+using namespace vallis::bio::density;
+using namespace vallis::chem::grid;
+using vallis::bio::density::test::MakeAtomMol;
+using vallis::bio::density::test::MakeEmptyGrid;
+using vallis::bio::density::test::MakeGaussianGrid;
 
 // ---- Acceptance tests: valid cells must pass ----
 
@@ -773,7 +776,7 @@ TEST(DensityCalculatorValidationTest, StillAcceptsRealCrystallographicMillerBoxe
     // gigabytes, so calling Calculate on it would make this a memory test rather than a
     // bound test. Narrowing MAX_MILLER_BOX_POINTS to anything under 6.5e7 -- the kind of
     // "tighten it a bit" edit this guard invites -- fails here. The expressions mirror
-    // GenerateMillerIndices' own `a * (1.0 / resolution)` so a rounding difference in
+    // generate_miller_indices' own `a * (1.0 / resolution)` so a rounding difference in
     // ceil cannot make the test disagree with the code it pins.
     const auto box_points = [](double edge, double resolution) {
         const double extent = std::ceil(edge * (1.0 / resolution));
@@ -806,7 +809,7 @@ TEST(DensityCalculatorValidationTest, KeepsEveryMillerIndexInsideTheResolutionSh
     const double a = 50000.0, b = 1.0, c = 1.0, resolution = 1.0;
     const double s_max2 = (1.0 / resolution) * (1.0 / resolution);
 
-    const auto indices = detail::GenerateMillerIndices(a, b, c, resolution);
+    const auto indices = detail::generate_miller_indices(a, b, c, resolution);
     ASSERT_FALSE(indices.empty());
 
     // Largest |h| whose square still fits in an int, floor(sqrt(INT_MAX)) = 46340.

@@ -1,5 +1,5 @@
 /**
- * @file ScatteringFactors.h
+ * @file scattering_factors.h
  * @brief Cromer-Mann atomic scattering factor coefficients.
  *
  * Provides compile-time tables of Cromer-Mann parameterization for
@@ -10,14 +10,14 @@
  * where s = sin(theta)/lambda = |h|/2.
  */
 
-#ifndef MAPTITUDE_SCATTERINGFACTORS_H
-#define MAPTITUDE_SCATTERINGFACTORS_H
+#ifndef VALLIS_DENSITY_SCATTERING_FACTORS_H
+#define VALLIS_DENSITY_SCATTERING_FACTORS_H
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 
-namespace Maptitude {
+namespace vallis::bio::density {
 
 /**
  * @brief Cromer-Mann coefficients for a single atomic form factor.
@@ -67,6 +67,6 @@ const CromerMannCoeffs* get_scattering_factors(
  */
 const ScatteringFactorEntry* get_scattering_factor_table(size_t& count);
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density
 
-#endif  // MAPTITUDE_SCATTERINGFACTORS_H
+#endif  // VALLIS_DENSITY_SCATTERING_FACTORS_H

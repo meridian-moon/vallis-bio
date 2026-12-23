@@ -1,20 +1,120 @@
 /**
- * @file QScoreOptions.h
- * @brief Configuration options for Q-score computation.
+ * @file options.h
+ * @brief Configuration options for the RSCC, RSR, Q-score and coverage metrics.
+ *
+ * AtomRadius selects how RSCC and RSR size each atom's sampling sphere, and
+ * RadialSampling how Q-score lays out its radial shells.
  */
 
-#ifndef MAPTITUDE_QSCOREOPTIONS_H
-#define MAPTITUDE_QSCOREOPTIONS_H
+#ifndef VALLIS_DENSITY_OPTIONS_H
+#define VALLIS_DENSITY_OPTIONS_H
 
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 
-namespace Maptitude {
+namespace vallis::bio::density {
+
+/**
+ * @brief Atom radius computation method for density scoring.
+ */
+enum class AtomRadius {
+    FIXED,     ///< Same radius for all atoms
+    SCALED,    ///< atom->GetRadius() * scaling factor
+    BINNED,    ///< Resolution-dependent bin (Phenix/CCTBX)
+    ADAPTIVE   ///< B-factor and resolution dependent (Tickle 2012)
+};
+
+namespace detail {
+/// Reject an `AtomRadius` value the enum does not declare, naming the setter.
+///
+/// `AtomRadius` is a scoped enum with underlying type `int`, so
+/// `static_cast<AtomRadius>(42)` is a valid value of the type and SWIG passes one
+/// through from `SetAtomRadiusMethod(42)` without a cast. It matches no arm of the
+/// radius switches in `rscc` and `rsr`, which would leave their `radius` indeterminate.
+/// Validating at the setter fails at the point of the mistake and is what makes those
+/// switches exhaustive over the values the type can hold rather than only over the ones
+/// it declares.
+///
+/// The switch below deliberately carries no `default:` label, so a new enumerator is a
+/// -Wswitch warning here as well; the throw sits after it, where only an undeclared
+/// value can arrive.
+inline void RequireDeclaredAtomRadius(const char* what, AtomRadius method) {
+    switch (method) {
+        case AtomRadius::FIXED:
+        case AtomRadius::SCALED:
+        case AtomRadius::BINNED:
+        case AtomRadius::ADAPTIVE:
+            return;
+    }
+    std::ostringstream message;
+    message << what << " requires a declared AtomRadius value (got " << static_cast<int>(method)
+            << ")";
+    throw std::invalid_argument(message.str());
+}
+}  // namespace detail
+
+/**
+ * @brief Configuration for RSCC density scoring.
+ *
+ * @code
+ * RsccOptions opts;
+ * opts.SetAtomRadiusMethod(AtomRadius::BINNED);
+ * auto result = rscc(mol, grid, resolution, nullptr, nullptr, opts);
+ * @endcode
+ */
+class RsccOptions {
+public:
+    void SetAtomRadiusMethod(AtomRadius method) {
+        detail::RequireDeclaredAtomRadius("RsccOptions::SetAtomRadiusMethod", method);
+        method_ = method;
+    }
+    AtomRadius GetAtomRadiusMethod() const { return method_; }
+
+    void SetFixedAtomRadius(double radius) { fixed_radius_ = radius; }
+    double GetFixedAtomRadius() const { return fixed_radius_; }
+
+    void SetAtomRadiusScaling(double scaling) { scaling_ = scaling; }
+    double GetAtomRadiusScaling() const { return scaling_; }
+
+private:
+    AtomRadius method_ = AtomRadius::BINNED;
+    double fixed_radius_ = 1.5;
+    double scaling_ = 1.0;
+};
+
+/**
+ * @brief Configuration for RSR density scoring.
+ *
+ * @code
+ * RsrOptions opts;
+ * opts.SetAtomRadiusMethod(AtomRadius::ADAPTIVE);
+ * auto result = rsr(mol, grid, resolution, nullptr, nullptr, opts);
+ * @endcode
+ */
+class RsrOptions {
+public:
+    void SetAtomRadiusMethod(AtomRadius method) {
+        detail::RequireDeclaredAtomRadius("RsrOptions::SetAtomRadiusMethod", method);
+        method_ = method;
+    }
+    AtomRadius GetAtomRadiusMethod() const { return method_; }
+
+    void SetFixedAtomRadius(double radius) { fixed_radius_ = radius; }
+    double GetFixedAtomRadius() const { return fixed_radius_; }
+
+    void SetAtomRadiusScaling(double scaling) { scaling_ = scaling; }
+    double GetAtomRadiusScaling() const { return scaling_; }
+
+private:
+    AtomRadius method_ = AtomRadius::ADAPTIVE;
+    double fixed_radius_ = 1.5;
+    double scaling_ = 1.0;
+};
 
 /// The Q-score radial sweep keys each shell as `static_cast<int>(std::round(R * 1e6))`
-/// (`src/Metric.cpp`). Two shells closer together than 1e-6 A collide on that key and the
+/// (`src/density/metric.cpp`). Two shells closer together than 1e-6 A collide on that key and the
 /// sweep silently merges them; below roughly 1e-13 the accumulator `R += step` stops
 /// advancing altogether and the loop never terminates.
 constexpr double MIN_RADIAL_STEP = 1e-6;
@@ -34,7 +134,7 @@ constexpr int MAX_SHELLS = 1000000;
 /// `num_points` centre samples besides. Published Q-score sampling uses 8
 /// (Pintilie 2020); this bound is far above any real use and keeps the per-atom sample
 /// vectors bounded. Values above INT_MAX additionally wrap the three
-/// `static_cast<int>(options.GetNumPoints())` conversions in `qscore` (`src/Metric.cpp`),
+/// `static_cast<int>(options.GetNumPoints())` conversions in `qscore` (`src/density/metric.cpp`),
 /// which is why this is named rather than cited by line: the line number moved twice
 /// during Phase 1 while the construct did not.
 constexpr unsigned int MAX_NUM_POINTS = 10000;
@@ -191,6 +291,40 @@ private:
     RadialSampling radial_sampling_ = RadialSampling::FIXED;  ///< Radial sampling strategy
 };
 
-}  // namespace Maptitude
+/**
+ * @brief Configuration for Coverage density scoring.
+ *
+ * @code
+ * CoverageOptions opts;
+ * opts.SetSigma(1.5);
+ * auto result = coverage(mol, grid, nullptr, opts);
+ * @endcode
+ */
+class CoverageOptions {
+public:
+    /// Reject only a non-finite sigma.
+    ///
+    /// Deliberately weaker than `QScoreOptions::SetSigma`, which also refuses zero and
+    /// negatives. The two sigmas are different quantities: Q-score's is a Gaussian width,
+    /// which has to be positive, while coverage's is a multiplier in the threshold
+    /// `mean + sigma * stddev`. There zero means "threshold at the mean" and a negative
+    /// value means "threshold below the mean" -- both meaningful requests, so the
+    /// asymmetry is intended and must not be "fixed". NaN is not: it makes every
+    /// `rho >= threshold` comparison false and coverage returns a plausible 0.0.
+    void SetSigma(double sigma) {
+        if (!std::isfinite(sigma)) {
+            std::ostringstream message;
+            message << "CoverageOptions::SetSigma requires a finite value (got " << sigma << ")";
+            throw std::invalid_argument(message.str());
+        }
+        sigma_ = sigma;
+    }
+    double GetSigma() const { return sigma_; }
 
-#endif  // MAPTITUDE_QSCOREOPTIONS_H
+private:
+    double sigma_ = 1.0;
+};
+
+}  // namespace vallis::bio::density
+
+#endif  // VALLIS_DENSITY_OPTIONS_H

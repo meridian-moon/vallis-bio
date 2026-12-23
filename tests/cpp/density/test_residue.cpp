@@ -1,10 +1,10 @@
 #include <gtest/gtest.h>
-#include "maptitude/Residue.h"
+#include "vallis/bio/density/residue.h"
 
 #include <map>
 #include <unordered_set>
 
-using namespace Maptitude;
+using namespace vallis::bio::density;
 
 TEST(ResidueTest, Construction) {
     Residue r("ALA", 123, "A", " ");

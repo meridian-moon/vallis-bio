@@ -16,18 +16,20 @@
 #include <thread>
 #include <vector>
 
-#include "maptitude/DensityCalculator.h"
-#include "maptitude/Error.h"
-#include "maptitude/Grid.h"
-#include "maptitude/SymOp.h"
-#include "maptitude/UnitCell.h"
+#include "vallis/bio/density/density_calculator.h"
+#include "vallis/bio/density/error.h"
+#include "vallis/chem/grid/error.h"
+#include "vallis/chem/grid/grid.h"
+#include "vallis/chem/grid/symop.h"
+#include "vallis/chem/grid/unit_cell.h"
 
 #include "fixtures.h"
 #include "grid_summary.h"
 #include "pin_values.h"
 
-using namespace Maptitude;
-using namespace MaptitudeTest;
+using namespace vallis::bio::density;
+using namespace vallis::chem::grid;
+using namespace vallis::bio::density::test;
 
 TEST(DensityCalculatorCharacterizationTest, OrthorhombicP1) {
     UnitCell cell(20.0, 25.0, 30.0, 90.0, 90.0, 90.0);
@@ -40,11 +42,11 @@ TEST(DensityCalculatorCharacterizationTest, OrthorhombicP1) {
     ASSERT_NE(fc, nullptr);
 
     const GridSummary s = Summarize(*fc);
-    ExpectPinned(s.sum, MaptitudePins::FC_ORTHORHOMBIC_SUM);
-    ExpectPinned(s.sum_sq, MaptitudePins::FC_ORTHORHOMBIC_SUM_SQ);
-    ExpectPinned(s.min, MaptitudePins::FC_ORTHORHOMBIC_MIN);
-    ExpectPinned(s.max, MaptitudePins::FC_ORTHORHOMBIC_MAX);
-    ExpectPinned(s.index_moment, MaptitudePins::FC_ORTHORHOMBIC_INDEX_MOMENT);
+    ExpectPinned(s.sum, pins::FC_ORTHORHOMBIC_SUM);
+    ExpectPinned(s.sum_sq, pins::FC_ORTHORHOMBIC_SUM_SQ);
+    ExpectPinned(s.min, pins::FC_ORTHORHOMBIC_MIN);
+    ExpectPinned(s.max, pins::FC_ORTHORHOMBIC_MAX);
+    ExpectPinned(s.index_moment, pins::FC_ORTHORHOMBIC_INDEX_MOMENT);
 }
 
 // Was a pin. Phase 1 narrows the supported domain: a monoclinic cell now
@@ -69,11 +71,11 @@ TEST(DensityCalculatorCharacterizationTest, OrthorhombicShells4) {
     ASSERT_NE(fc, nullptr);
 
     const GridSummary s = Summarize(*fc);
-    ExpectPinned(s.sum, MaptitudePins::FC_ORTHORHOMBIC_SHELLS4_SUM);
-    ExpectPinned(s.sum_sq, MaptitudePins::FC_ORTHORHOMBIC_SHELLS4_SUM_SQ);
-    ExpectPinned(s.min, MaptitudePins::FC_ORTHORHOMBIC_SHELLS4_MIN);
-    ExpectPinned(s.max, MaptitudePins::FC_ORTHORHOMBIC_SHELLS4_MAX);
-    ExpectPinned(s.index_moment, MaptitudePins::FC_ORTHORHOMBIC_SHELLS4_INDEX_MOMENT);
+    ExpectPinned(s.sum, pins::FC_ORTHORHOMBIC_SHELLS4_SUM);
+    ExpectPinned(s.sum_sq, pins::FC_ORTHORHOMBIC_SHELLS4_SUM_SQ);
+    ExpectPinned(s.min, pins::FC_ORTHORHOMBIC_SHELLS4_MIN);
+    ExpectPinned(s.max, pins::FC_ORTHORHOMBIC_SHELLS4_MAX);
+    ExpectPinned(s.index_moment, pins::FC_ORTHORHOMBIC_SHELLS4_INDEX_MOMENT);
 }
 
 // Asymmetric atom position breaks the permutation symmetry that makes the
@@ -93,11 +95,11 @@ TEST(DensityCalculatorCharacterizationTest, OrthorhombicAsym) {
     ASSERT_NE(fc, nullptr);
 
     const GridSummary s = Summarize(*fc);
-    ExpectPinned(s.sum, MaptitudePins::FC_ORTHORHOMBIC_ASYM_SUM);
-    ExpectPinned(s.sum_sq, MaptitudePins::FC_ORTHORHOMBIC_ASYM_SUM_SQ);
-    ExpectPinned(s.min, MaptitudePins::FC_ORTHORHOMBIC_ASYM_MIN);
-    ExpectPinned(s.max, MaptitudePins::FC_ORTHORHOMBIC_ASYM_MAX);
-    ExpectPinned(s.index_moment, MaptitudePins::FC_ORTHORHOMBIC_ASYM_INDEX_MOMENT);
+    ExpectPinned(s.sum, pins::FC_ORTHORHOMBIC_ASYM_SUM);
+    ExpectPinned(s.sum_sq, pins::FC_ORTHORHOMBIC_ASYM_SUM_SQ);
+    ExpectPinned(s.min, pins::FC_ORTHORHOMBIC_ASYM_MIN);
+    ExpectPinned(s.max, pins::FC_ORTHORHOMBIC_ASYM_MAX);
+    ExpectPinned(s.index_moment, pins::FC_ORTHORHOMBIC_ASYM_INDEX_MOMENT);
 }
 
 // Calculate allocates nine FFT volumes. They are std::vector, so a throw
@@ -119,7 +121,7 @@ TEST(DensityCalculatorCharacterizationTest, ThrowingPathDoesNotDestabilizeThePro
     // The pipeline must still work afterwards.
     std::unique_ptr<OESystem::OESkewGrid> fc(calc.Calculate(mol, obs, 2.0));
     ASSERT_NE(fc, nullptr);
-    ExpectPinned(Summarize(*fc).sum, MaptitudePins::FC_ORTHORHOMBIC_SUM);
+    ExpectPinned(Summarize(*fc).sum, pins::FC_ORTHORHOMBIC_SUM);
 }
 
 // PocketFFT holds no planner state between calls, so concurrent Calculate
@@ -148,7 +150,7 @@ TEST(DensityCalculatorCharacterizationTest, ConcurrentCalculateIsSafe) {
     }
 
     for (double sum : sums) {
-        ExpectPinned(sum, MaptitudePins::FC_ORTHORHOMBIC_SUM);
+        ExpectPinned(sum, pins::FC_ORTHORHOMBIC_SUM);
     }
 }
 

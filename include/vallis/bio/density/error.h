@@ -1,17 +1,25 @@
 /**
- * @file Error.h
- * @brief Exception types for Maptitude operations.
+ * @file error.h
+ * @brief Exception types and argument checks for density operations.
+ *
+ * Grid-level failures are reported with vallis-chem's grid exceptions
+ * (vallis::chem::grid::GridError, CellError and SymOpError), which density code
+ * throws and propagates rather than redefining.
  */
 
-#ifndef MAPTITUDE_ERROR_H
-#define MAPTITUDE_ERROR_H
+#ifndef VALLIS_DENSITY_ERROR_H
+#define VALLIS_DENSITY_ERROR_H
 
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 
-namespace Maptitude {
+#include "vallis/chem/grid/error.h"
+
+namespace vallis::bio::density {
+
+namespace grid = vallis::chem::grid;
 
 /**
  * @brief Exception thrown when structure preparation or validation fails.
@@ -30,31 +38,6 @@ public:
         : std::runtime_error(message) {}
 };
 
-/**
- * @brief Exception thrown when grid operations encounter invalid state.
- */
-class GridError : public std::runtime_error {
-public:
-    explicit GridError(const std::string& message)
-        : std::runtime_error(message) {}
-};
-
-/**
- * @brief Exception thrown when symmetry operator parsing fails.
- */
-class SymOpError : public std::runtime_error {
-public:
-    explicit SymOpError(const std::string& message)
-        : std::runtime_error(message) {}
-};
-
-/// Thrown when unit-cell parameters are geometrically invalid or describe a
-/// lattice this library does not support.
-class CellError : public std::runtime_error {
-public:
-    explicit CellError(const std::string& message) : std::runtime_error(message) {}
-};
-
 /// Reject a resolution that is not a finite positive value.
 ///
 /// Five public entry points take a resolution, and what reaches the argument differs.
@@ -68,10 +51,10 @@ inline void require_usable_resolution(double resolution) {
     if (!std::isfinite(resolution) || resolution <= 0.0) {
         std::ostringstream message;
         message << "Resolution must be a finite positive value (got " << resolution << ")";
-        throw GridError(message.str());
+        throw grid::GridError(message.str());
     }
 }
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density
 
-#endif  // MAPTITUDE_ERROR_H
+#endif  // VALLIS_DENSITY_ERROR_H

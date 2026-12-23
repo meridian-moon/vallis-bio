@@ -1,7 +1,9 @@
 #include <gtest/gtest.h>
-#include "maptitude/Grid.h"
-#include "maptitude/GridOps.h"
-#include "maptitude/Error.h"
+#include "vallis/bio/density/error.h"
+#include "vallis/bio/density/map_ops.h"
+#include "vallis/chem/grid/error.h"
+#include "vallis/chem/grid/grid.h"
+#include "vallis/chem/grid/grid_ops.h"
 
 #include <oechem.h>
 #include <oegrid.h>
@@ -14,7 +16,8 @@
 #include <string>
 #include <vector>
 
-using namespace Maptitude;
+using namespace vallis::bio::density;
+using namespace vallis::chem::grid;
 
 // Placeholder: verify MapOp enum values compile
 TEST(GridOpsTest, MapOpEnumValues) {
@@ -221,7 +224,7 @@ const char* const MAP_ASSETS[] = {
 
 OESystem::OESkewGrid ReadMapAsset(const char* const name) {
     OESystem::OESkewGrid grid;
-    const std::string path = std::string(MAPTITUDE_TEST_ASSET_DIR) + "/" + name;
+    const std::string path = std::string(VALLIS_DENSITY_TEST_DATA_DIR) + "/" + name;
     EXPECT_TRUE(OESystem::OEReadGrid(path, grid)) << "failed to read " << path;
     return grid;
 }
@@ -327,7 +330,7 @@ TEST(GridOpsTest, InterpolateDensityPeriodicRejectsAGridCoveringPartOfItsCell) {
     // nodes nor the 20 intervals the rule admits. Widening the rule to admit
     // n - 1 must not have widened it to this.
     OESystem::OESkewGrid grid;
-    const std::string path = std::string(MAPTITUDE_TEST_DATA_DIR) + "/test_map.ccp4";
+    const std::string path = std::string(VALLIS_DENSITY_TEST_DATA_DIR) + "/test_map.ccp4";
     ASSERT_TRUE(OESystem::OEReadGrid(path, grid)) << "failed to read " << path;
 
     const GridParams gp = get_grid_params(grid);

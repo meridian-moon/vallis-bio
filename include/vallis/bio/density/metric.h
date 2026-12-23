@@ -1,5 +1,5 @@
 /**
- * @file Metric.h
+ * @file metric.h
  * @brief Real-space density scoring metrics.
  *
  * Provides functions for computing RSCC, RSR, Q-score, EDIAm,
@@ -7,14 +7,11 @@
  * an experimental electron density map.
  */
 
-#ifndef MAPTITUDE_METRIC_H
-#define MAPTITUDE_METRIC_H
+#ifndef VALLIS_DENSITY_METRIC_H
+#define VALLIS_DENSITY_METRIC_H
 
-#include "maptitude/DensityScoreResult.h"
-#include "maptitude/QScoreOptions.h"
-#include "maptitude/RsccOptions.h"
-#include "maptitude/RsrOptions.h"
-#include "maptitude/CoverageOptions.h"
+#include "vallis/bio/density/options.h"
+#include "vallis/bio/density/result.h"
 
 namespace OEChem {
 class OEMolBase;
@@ -29,7 +26,7 @@ namespace OESystem {
 template <class T> class OEUnaryPredicate;
 }
 
-namespace Maptitude {
+namespace vallis::bio::density {
 
 /**
  * @brief Real-Space Correlation Coefficient.
@@ -129,6 +126,6 @@ DensityScoreResult coverage(
     const OESystem::OEUnaryPredicate<OEChem::OEAtomBase>* mask = nullptr,
     const CoverageOptions& options = CoverageOptions());
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density
 
-#endif  // MAPTITUDE_METRIC_H
+#endif  // VALLIS_DENSITY_METRIC_H

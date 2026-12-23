@@ -1,10 +1,10 @@
 /**
- * @file GridOps.h
- * @brief Grid manipulation operations (scale, combine, diff-to-calc).
+ * @file map_ops.h
+ * @brief Map preparation for density scoring (diff-to-calc, wrap-and-pad).
  */
 
-#ifndef MAPTITUDE_GRIDOPS_H
-#define MAPTITUDE_GRIDOPS_H
+#ifndef VALLIS_DENSITY_MAP_OPS_H
+#define VALLIS_DENSITY_MAP_OPS_H
 
 namespace OESystem {
 class OESkewGrid;
@@ -14,17 +14,7 @@ namespace OEChem {
 class OEMolBase;
 }
 
-namespace Maptitude {
-
-/**
- * @brief Supported grid combination operations.
- */
-enum class MapOp {
-    ADD,       ///< Element-wise addition
-    SUBTRACT,  ///< Element-wise subtraction
-    MIN,       ///< Element-wise minimum
-    MAX        ///< Element-wise maximum
-};
+namespace vallis::bio::density {
 
 /// Relative tolerance wrap_and_pad_grid uses to recognise a whole number of node
 /// intervals in the extent it must cover.
@@ -37,37 +27,6 @@ enum class MapOp {
 /// contract, not an accident: it is a hundred-thousandth of an Angstrom on a
 /// ten-Angstrom extent, and no caller's padding is specified to that precision.
 constexpr double PAD_INTERVAL_COUNT_TOL = 1e-6;
-
-/**
- * @brief Scale a grid by multiplying all values by a scalar.
- *
- * Modifies the grid in place.
- *
- * @param grid Grid to scale (modified in place).
- * @param factor Scale factor.
- */
-void scale_map(OESystem::OESkewGrid& grid, double factor);
-
-/**
- * @brief Combine two grids element-wise.
- *
- * Both grids must have identical geometry (dimensions, node
- * origin, and per-axis spacing) as determined by same_grid_geometry. The
- * returned grid has the same geometry as the input grids.
- *
- * @param lhs Left-hand side grid.
- * @param rhs Right-hand side grid.
- * @param op Combination operation.
- * @return New grid with combined values. Caller owns the pointer.
- * @throws GridError if grids have different geometry.
- * @throws GridError, CellError If either grid's geometry cannot be derived.
- *         same_grid_geometry raises here where OEGridSameGeometry returned
- *         false for a grid it could not compare.
- */
-OESystem::OESkewGrid* combine_maps(
-    const OESystem::OESkewGrid& lhs,
-    const OESystem::OESkewGrid& rhs,
-    MapOp op);
 
 /**
  * @brief Derive calculated density from observed and difference maps.
@@ -166,6 +125,6 @@ OESystem::OESkewGrid* wrap_and_pad_grid(
     double cell_a, double cell_b, double cell_c,
     double padding = 3.0);
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density
 
-#endif  // MAPTITUDE_GRIDOPS_H
+#endif  // VALLIS_DENSITY_MAP_OPS_H

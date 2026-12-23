@@ -1,13 +1,13 @@
 /**
- * @file SpatialIndex.h
+ * @file spatial_index.h
  * @brief K-d tree spatial index for efficient radius queries.
  *
  * SpatialIndex wraps nanoflann to provide O(log n) radius queries
  * used by Q-score point isolation and distance-based operations.
  */
 
-#ifndef MAPTITUDE_SPATIALINDEX_H
-#define MAPTITUDE_SPATIALINDEX_H
+#ifndef VALLIS_DENSITY_DETAIL_SPATIAL_INDEX_H
+#define VALLIS_DENSITY_DETAIL_SPATIAL_INDEX_H
 
 #include <cstddef>
 #include <memory>
@@ -18,7 +18,7 @@ class OEMolBase;
 class OEAtomBase;
 }
 
-namespace Maptitude {
+namespace vallis::bio::density::detail {
 
 /**
  * @brief K-d tree based spatial index for efficient atom distance queries.
@@ -83,6 +83,6 @@ private:
     std::unique_ptr<Impl> pimpl_;
 };
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density::detail
 
-#endif  // MAPTITUDE_SPATIALINDEX_H
+#endif  // VALLIS_DENSITY_DETAIL_SPATIAL_INDEX_H

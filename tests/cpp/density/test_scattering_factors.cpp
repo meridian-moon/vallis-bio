@@ -1,10 +1,10 @@
 #include <gtest/gtest.h>
-#include "maptitude/ScatteringFactors.h"
+#include "vallis/bio/density/scattering_factors.h"
 
 #include <cmath>
 #include <set>
 
-using namespace Maptitude;
+using namespace vallis::bio::density;
 
 TEST(ScatteringFactorsTest, CarbonExists) {
     auto* coeffs = get_scattering_factors(6, 0);

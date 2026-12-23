@@ -1,5 +1,5 @@
 /**
- * @file DensityCalculator.h
+ * @file density_calculator.h
  * @brief Electron density computation via Fourier synthesis.
  *
  * DensityCalculator computes model electron density from atomic coordinates
@@ -7,15 +7,15 @@
  * and per-shell amplitude scaling.
  */
 
-#ifndef MAPTITUDE_DENSITYCALCULATOR_H
-#define MAPTITUDE_DENSITYCALCULATOR_H
+#ifndef VALLIS_DENSITY_DENSITY_CALCULATOR_H
+#define VALLIS_DENSITY_DENSITY_CALCULATOR_H
 
 #include <memory>
 #include <string>
 #include <vector>
 
-#include "maptitude/SymOp.h"
-#include "maptitude/UnitCell.h"
+#include "vallis/chem/grid/symop.h"
+#include "vallis/chem/grid/unit_cell.h"
 
 namespace OEChem {
 class OEMolBase;
@@ -30,7 +30,9 @@ namespace OESystem {
 template <class T> class OEUnaryPredicate;
 }
 
-namespace Maptitude {
+namespace vallis::bio::density {
+
+namespace grid = vallis::chem::grid;
 
 /// Per-shell scaling bins partition the resolution range; even a 0.5 A dataset has
 /// far fewer independent resolution shells than this. The bound also keeps
@@ -84,34 +86,6 @@ constexpr double MAX_MILLER_BOX_POINTS = 2e8;
 /// arbitrary numbers.
 constexpr double MAX_FFT_GRID_POINTS = 2e8;
 
-namespace detail {
-
-/// One Miller index and the `sin^2(theta)/lambda^2` that placed it in the shell.
-struct MillerIndex {
-    int h, k, l;
-    double stol2;  ///< sin^2(theta)/lambda^2 = s^2/4
-};
-
-/// Enumerate the Miller indices of an orthorhombic cell that lie inside the resolution
-/// shell, that is those with `(h/a)^2 + (k/b)^2 + (l/c)^2 <= (1/resolution)^2`.
-///
-/// Exposed here rather than left at file scope in `DensityCalculator.cpp` so that the
-/// shell property can be asserted on the returned indices directly. Going through
-/// `Calculate` cannot assert it: the indices are summed into structure factors and never
-/// surface, so an index admitted from outside the shell shows up only as a small shift in
-/// a density value, which is indistinguishable from the interpolation and solvent terms
-/// applied after it.
-///
-/// @param a Cell edge a in Angstroms; finite and positive.
-/// @param b Cell edge b in Angstroms; finite and positive.
-/// @param c Cell edge c in Angstroms; finite and positive.
-/// @param resolution Resolution limit in Angstroms; finite and positive.
-/// @return In-shell indices, excluding (0, 0, 0). Order is h-major, then k, then l.
-/// @throws GridError if the enclosing box exceeds MAX_MILLER_BOX_POINTS.
-std::vector<MillerIndex> GenerateMillerIndices(double a, double b, double c, double resolution);
-
-}  // namespace detail
-
 /**
  * @brief Computes model electron density using Fourier synthesis.
  *
@@ -126,8 +100,8 @@ std::vector<MillerIndex> GenerateMillerIndices(double a, double b, double c, dou
  * 8. Trilinear interpolation onto output grid
  *
  * @code
- * UnitCell cell(50.0, 60.0, 70.0, 90.0, 90.0, 90.0);
- * auto symops = SymOp::ParseAll("x,y,z\n-x,y+1/2,-z+1/2");
+ * grid::UnitCell cell(50.0, 60.0, 70.0, 90.0, 90.0, 90.0);
+ * auto symops = grid::SymOp::ParseAll("x,y,z\n-x,y+1/2,-z+1/2");
  *
  * DensityCalculator calc(cell, symops);
  * OESystem::OESkewGrid* result = calc.Calculate(
@@ -142,7 +116,7 @@ public:
      * @param cell Unit cell parameters.
      * @param symops Symmetry operators (in fractional coordinates).
      */
-    DensityCalculator(const UnitCell& cell, const std::vector<SymOp>& symops);
+    DensityCalculator(const grid::UnitCell& cell, const std::vector<grid::SymOp>& symops);
 
     /// @brief Destructor.
     ~DensityCalculator();
@@ -187,6 +161,6 @@ private:
     std::unique_ptr<Impl> pimpl_;
 };
 
-}  // namespace Maptitude
+}  // namespace vallis::bio::density
 
-#endif  // MAPTITUDE_DENSITYCALCULATOR_H
+#endif  // VALLIS_DENSITY_DENSITY_CALCULATOR_H

@@ -10,17 +10,14 @@
 
 #include <gtest/gtest.h>
 
-#include "maptitude/CoverageOptions.h"
-#include "maptitude/Metric.h"
-#include "maptitude/QScoreOptions.h"
-#include "maptitude/RsccOptions.h"
-#include "maptitude/RsrOptions.h"
+#include "vallis/bio/density/metric.h"
+#include "vallis/bio/density/options.h"
 
 #include "fixtures.h"
 #include "pin_values.h"
 
-using namespace Maptitude;
-using namespace MaptitudeTest;
+using namespace vallis::bio::density;
+using namespace vallis::bio::density::test;
 
 namespace {
 
@@ -69,7 +66,7 @@ TEST(MetricCharacterizationTest, RsccCarbonBinned) {
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
     const OESystem::OESkewGrid obs = ObsGrid();
     const OESystem::OESkewGrid calc = CalcGrid();
-    ExpectPinned(rscc(mol, obs, RESOLUTION, nullptr, &calc).overall, MaptitudePins::RSCC_CARBON_BINNED);
+    ExpectPinned(rscc(mol, obs, RESOLUTION, nullptr, &calc).overall, pins::RSCC_CARBON_BINNED);
 }
 
 TEST(MetricCharacterizationTest, RsccCarbonFixed) {
@@ -80,7 +77,7 @@ TEST(MetricCharacterizationTest, RsccCarbonFixed) {
     const OESystem::OESkewGrid obs = ObsGrid();
     const OESystem::OESkewGrid calc = CalcGrid();
     ExpectPinned(rscc(mol, obs, RESOLUTION, nullptr, &calc, options).overall,
-                 MaptitudePins::RSCC_CARBON_FIXED);
+                 pins::RSCC_CARBON_FIXED);
 }
 
 TEST(MetricCharacterizationTest, RsccCarbonScaled) {
@@ -94,14 +91,14 @@ TEST(MetricCharacterizationTest, RsccCarbonScaled) {
     const OESystem::OESkewGrid obs = ObsGrid();
     const OESystem::OESkewGrid calc = CalcGrid();
     ExpectPinned(rscc(mol, obs, RESOLUTION, nullptr, &calc, options).overall,
-                 MaptitudePins::RSCC_CARBON_SCALED);
+                 pins::RSCC_CARBON_SCALED);
 }
 
 TEST(MetricCharacterizationTest, RsccOxygenOffset) {
     OEChem::OEGraphMol mol = MakeAtomMol(8, 0.3, 0.0, 0.0);
     const OESystem::OESkewGrid obs = ObsGrid();
     const OESystem::OESkewGrid calc = CalcGrid();
-    ExpectPinned(rscc(mol, obs, RESOLUTION, nullptr, &calc).overall, MaptitudePins::RSCC_OXYGEN_OFFSET);
+    ExpectPinned(rscc(mol, obs, RESOLUTION, nullptr, &calc).overall, pins::RSCC_OXYGEN_OFFSET);
 }
 
 // Was a pin. Phase 1 narrows the supported domain: RSCC now rejects an adaptive
@@ -130,7 +127,7 @@ TEST(MetricCharacterizationTest, RsrCarbonBinned) {
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
     const OESystem::OESkewGrid obs = ObsGrid();
     const OESystem::OESkewGrid calc = CalcGrid();
-    ExpectPinned(rsr(mol, obs, RESOLUTION, nullptr, &calc, options).overall, MaptitudePins::RSR_CARBON_BINNED);
+    ExpectPinned(rsr(mol, obs, RESOLUTION, nullptr, &calc, options).overall, pins::RSR_CARBON_BINNED);
 }
 
 TEST(MetricCharacterizationTest, RsrCarbonAdaptive) {
@@ -140,7 +137,7 @@ TEST(MetricCharacterizationTest, RsrCarbonAdaptive) {
     const OESystem::OESkewGrid obs = ObsGrid();
     const OESystem::OESkewGrid calc = CalcGrid();
     ExpectPinned(rsr(mol, obs, RESOLUTION, nullptr, &calc, options).overall,
-                 MaptitudePins::RSR_CARBON_ADAPTIVE);
+                 pins::RSR_CARBON_ADAPTIVE);
 }
 
 TEST(MetricCharacterizationTest, RsrCarbonDefault) {
@@ -152,7 +149,7 @@ TEST(MetricCharacterizationTest, RsrCarbonDefault) {
     const OESystem::OESkewGrid obs = ObsGrid();
     const OESystem::OESkewGrid calc = CalcGrid();
     ExpectPinned(rsr(mol, obs, RESOLUTION, nullptr, &calc, options).overall,
-                 MaptitudePins::RSR_CARBON_DEFAULT);
+                 pins::RSR_CARBON_DEFAULT);
 }
 
 TEST(MetricCharacterizationTest, RsrCarbonFixed) {
@@ -163,7 +160,7 @@ TEST(MetricCharacterizationTest, RsrCarbonFixed) {
     const OESystem::OESkewGrid obs = ObsGrid();
     const OESystem::OESkewGrid calc = CalcGrid();
     ExpectPinned(rsr(mol, obs, RESOLUTION, nullptr, &calc, options).overall,
-                 MaptitudePins::RSR_CARBON_FIXED);
+                 pins::RSR_CARBON_FIXED);
 }
 
 TEST(MetricCharacterizationTest, RsrCarbonScaled) {
@@ -174,12 +171,12 @@ TEST(MetricCharacterizationTest, RsrCarbonScaled) {
     const OESystem::OESkewGrid obs = ObsGrid();
     const OESystem::OESkewGrid calc = CalcGrid();
     ExpectPinned(rsr(mol, obs, RESOLUTION, nullptr, &calc, options).overall,
-                 MaptitudePins::RSR_CARBON_SCALED);
+                 pins::RSR_CARBON_SCALED);
 }
 
 TEST(MetricCharacterizationTest, QScoreCarbonDefault) {
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
-    ExpectPinned(qscore(mol, ObsGrid(), RESOLUTION).overall, MaptitudePins::QSCORE_CARBON_DEFAULT);
+    ExpectPinned(qscore(mol, ObsGrid(), RESOLUTION).overall, pins::QSCORE_CARBON_DEFAULT);
 }
 
 TEST(MetricCharacterizationTest, QScoreCarbonSigma08) {
@@ -188,17 +185,17 @@ TEST(MetricCharacterizationTest, QScoreCarbonSigma08) {
     options.SetNumPoints(16);
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
     ExpectPinned(qscore(mol, ObsGrid(), RESOLUTION, nullptr, options).overall,
-                 MaptitudePins::QSCORE_CARBON_SIGMA08);
+                 pins::QSCORE_CARBON_SIGMA08);
 }
 
 TEST(MetricCharacterizationTest, EdiamCarbonDefault) {
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
-    ExpectPinned(ediam(mol, ObsGrid(), RESOLUTION).overall, MaptitudePins::EDIAM_CARBON_DEFAULT);
+    ExpectPinned(ediam(mol, ObsGrid(), RESOLUTION).overall, pins::EDIAM_CARBON_DEFAULT);
 }
 
 TEST(MetricCharacterizationTest, CoverageCarbonDefault) {
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
-    ExpectPinned(coverage(mol, ObsGrid()).overall, MaptitudePins::COVERAGE_CARBON_DEFAULT);
+    ExpectPinned(coverage(mol, ObsGrid()).overall, pins::COVERAGE_CARBON_DEFAULT);
 }
 
 TEST(MetricCharacterizationTest, CoverageCarbonSigma24) {
@@ -209,7 +206,7 @@ TEST(MetricCharacterizationTest, CoverageCarbonSigma24) {
     options.SetSigma(24.0);
     OEChem::OEGraphMol mol = MakeAtomMol(6, 0.0, 0.0, 0.0);
     ExpectPinned(coverage(mol, ObsGrid(), nullptr, options).overall,
-                 MaptitudePins::COVERAGE_CARBON_SIGMA24);
+                 pins::COVERAGE_CARBON_SIGMA24);
 }
 
 TEST(MetricCharacterizationTest, CoverageTwoAtomSplit) {
@@ -220,5 +217,5 @@ TEST(MetricCharacterizationTest, CoverageTwoAtomSplit) {
     options.SetSigma(4.0);
     OEChem::OEGraphMol mol = MakeTwoCarbonMol();
     ExpectPinned(coverage(mol, ObsGrid(), nullptr, options).overall,
-                 MaptitudePins::COVERAGE_TWO_ATOM_SPLIT);
+                 pins::COVERAGE_TWO_ATOM_SPLIT);
 }
