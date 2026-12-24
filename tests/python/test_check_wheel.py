@@ -107,12 +107,19 @@ def test_forbidden_paths_allows_grafted_libgomp():
     assert check.forbidden_paths(["vallis_bio.libs/libgomp-a34b3233.so.1"]) == []
 
 
+def test_forbidden_paths_allows_the_directory_entry_auditwheel_writes():
+    names = ["vallis_bio.libs/", "vallis_bio.libs/libgomp-a34b3233.so.1.0.0"]
+    assert check.forbidden_paths(names) == []
+
+
 @pytest.mark.parametrize(
     "name",
     [
         "vallis_bio.libs/libz-123.so.1",
         "vallis/bio/vallis_bio.libs/libgomp-a34b3233.so.1",
         "vallis_bio.libs/libgompx-a34b3233.so.1",
+        "vallis/bio/vallis_bio.libs/",
+        "other.libs/",
     ],
 )
 def test_forbidden_paths_rejects_other_vendored_libs(name):
